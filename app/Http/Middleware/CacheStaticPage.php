@@ -28,7 +28,10 @@ class CacheStaticPage
         // de (Setting senkronu sayesinde) eski önbellek kendiliğinden devre dışı kalır.
         // 19 Ekim 2026: gizli kategori listesi de anahtara dahil - admin bir
         // kategoriyi gizleyip açınca önbellekteki eski sayfalar kullanılmaz.
-        $key = 'static-page:v1:'.(membership_live() ? 'm1:' : 'm0:').(doctors_live() ? 'd1:' : '').substr(md5(implode(',', hidden_category_ids())), 0, 6).':'.md5($request->getHost().'|'.$request->getRequestUri().'|'.($request->ajax() ? 'ajax' : ''));
+        // 2 Aralık 2026: kart/detay/alt bilgi yeniden düzeni canlıya alındıktan sonra eski HTML'in 60 dk gösterilmemesi için
+        // sürüm v2 (eski önbellek kullanılmaz; diğer önbellekler - Google verisi, site haritası - etkilenmez). Şablonda
+        // herkese görünen büyük bir değişiklikten sonra sürümü artırmak, tüm sayfa önbelleğini anında yeniler.
+        $key = 'static-page:v2:'.(membership_live() ? 'm1:' : 'm0:').(doctors_live() ? 'd1:' : '').substr(md5(implode(',', hidden_category_ids())), 0, 6).':'.md5($request->getHost().'|'.$request->getRequestUri().'|'.($request->ajax() ? 'ajax' : ''));
         $staleOnly = $mode === 'stale';
 
         $fresh = $staleOnly ? null : Cache::get($key);
