@@ -23,6 +23,11 @@ class PriceGuideController extends Controller
 
         $section = active_service_section($sectionSlug, $brand);
         abort_if(($section['slug'] ?? null) !== $sectionSlug, 404);
+        // 2 Aralık 2026 (kullanıcı onayı): bölümün sahibi başka siteyse kalıcı yönlendirme (canonical yetmedi -
+        // Google Ekim'de taradığı kopyaları ayrı sayfa olarak tutup aynı aramada sahip siteyle yarıştırıyordu).
+        if ($__sahip = bolum_sahibi_url($sectionSlug)) {
+            return redirect()->away($__sahip, 301);
+        }
 
         $city = (City::findBySlugCached($citySlug) ?? abort(404));
         $districtName = $this->resolveDistrict($city, $districtSlug);
@@ -55,6 +60,11 @@ class PriceGuideController extends Controller
 
         $section = active_service_section($sectionSlug, $brand);
         abort_if(($section['slug'] ?? null) !== $sectionSlug, 404);
+        // 2 Aralık 2026 (kullanıcı onayı): bölümün sahibi başka siteyse kalıcı yönlendirme (canonical yetmedi -
+        // Google Ekim'de taradığı kopyaları ayrı sayfa olarak tutup aynı aramada sahip siteyle yarıştırıyordu).
+        if ($__sahip = bolum_sahibi_url($sectionSlug)) {
+            return redirect()->away($__sahip, 301);
+        }
 
         $category = FacilityCategory::findBySlugCached($categorySlug, $brand['category_scope']) ?? abort(404);
         abort_if((service_section_for_scope($category->brand_scope)['slug'] ?? null) !== $sectionSlug, 404);
@@ -86,6 +96,11 @@ class PriceGuideController extends Controller
         $sectionSlug = $request->route('sectionSlug');
         $section = active_service_section($sectionSlug, $brand);
         abort_if(($section['slug'] ?? null) !== $sectionSlug, 404);
+        // 2 Aralık 2026 (kullanıcı onayı): bölümün sahibi başka siteyse kalıcı yönlendirme (canonical yetmedi -
+        // Google Ekim'de taradığı kopyaları ayrı sayfa olarak tutup aynı aramada sahip siteyle yarıştırıyordu).
+        if ($__sahip = bolum_sahibi_url($sectionSlug)) {
+            return redirect()->away($__sahip, 301);
+        }
 
         return $this->renderNational($brand, $section, null);
     }
@@ -96,6 +111,11 @@ class PriceGuideController extends Controller
         $sectionSlug = $request->route('sectionSlug');
         $section = active_service_section($sectionSlug, $brand);
         abort_if(($section['slug'] ?? null) !== $sectionSlug, 404);
+        // 2 Aralık 2026 (kullanıcı onayı): bölümün sahibi başka siteyse kalıcı yönlendirme (canonical yetmedi -
+        // Google Ekim'de taradığı kopyaları ayrı sayfa olarak tutup aynı aramada sahip siteyle yarıştırıyordu).
+        if ($__sahip = bolum_sahibi_url($sectionSlug)) {
+            return redirect()->away($__sahip, 301);
+        }
         $category = FacilityCategory::findBySlugCached($request->route('categorySlug'), $brand['category_scope']) ?? abort(404);
         abort_if((service_section_for_scope($category->brand_scope)['slug'] ?? null) !== $sectionSlug, 404);
 

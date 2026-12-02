@@ -449,7 +449,7 @@ class PlatformFeatureTest extends TestCase
 
     public function test_location_guide_and_map_panel_open(): void
     {
-        $this->get('/site/bakimevleri/rehber/rehabilitasyon/istanbul')
+        $this->get('/site/bakimeviara/rehber/rehabilitasyon/istanbul')
             ->assertOk()
             ->assertSee('İl / ilçe rehberi')
             ->assertSee('Rehabilitasyon');
@@ -2417,18 +2417,18 @@ class PlatformFeatureTest extends TestCase
 
     public function test_location_guide_renders_dynamic_guide_intro_and_category_description(): void
     {
-        $response = $this->get('/site/bakimeviara/rehber/yasli-bakim/'.$this->city->slug.'/kategori/'.$this->elderlyCategory->slug);
+        $response = $this->get('/site/bakimevibul/rehber/yasli-bakim/'.$this->city->slug.'/kategori/'.$this->elderlyCategory->slug);
         $response->assertOk();
 
         // guide_page_content() ciktisi (marka sesi + gercek kurum sayisi enjekte
         // edilmis paragraf) artik sayfada olmali - eskiden sadece 9 sabit
         // (marka x bolum) varyanttan biri gorunuyordu, coğrafya/kategoriye gore
         // hic degismiyordu.
-        $brand = config('brands.brands.bakimeviara');
+        $brand = config('brands.brands.bakimevibul');   // 2 Aralık 2026: yaşlı bakım sayfası sahip sitede (bakimevibul) açılır
         $facilityCount = Facility::published()->where('facility_category_id', $this->elderlyCategory->id)->where('city_id', $this->city->id)->count();
         $expectedIntro = guide_page_content($brand, $this->city->name, null, $this->elderlyCategory->name, $facilityCount)['intro'];
 
-        $response->assertSee($expectedIntro, false);
+        $response->assertSee($expectedIntro);   // 2 Aralık 2026: kaçışlı ara (bakimevibul şablonunda kesme işareti var)
         $response->assertSee($this->elderlyCategory->seo_description, false);
     }
 
@@ -2441,7 +2441,7 @@ class PlatformFeatureTest extends TestCase
         $realCity = City::firstOrCreate(['slug' => 'istanbul-gercek'], ['name' => 'İstanbul']);
         $this->facility('Adalar Cocuk Merkezi', $this->childCategory, true)->update(['city_id' => $realCity->id, 'district' => 'Adalar']);
 
-        $this->get('/site/bakimeviara/fiyat-rehberi/cocuk/'.$realCity->slug.'/kategori/'.$this->childCategory->slug.'/adalar')
+        $this->get('/site/bakimevleri/fiyat-rehberi/cocuk/'.$realCity->slug.'/kategori/'.$this->childCategory->slug.'/adalar')
             ->assertOk();
     }
 
@@ -5086,7 +5086,7 @@ class PlatformFeatureTest extends TestCase
             $queryCount++;
         });
 
-        $this->get('/site/bakimevleri/fiyat-rehberi/yasli-bakim/'.$this->city->slug)->assertOk();
+        $this->get('/site/bakimevibul/fiyat-rehberi/yasli-bakim/'.$this->city->slug)->assertOk();
 
         $this->assertLessThan(30, $queryCount, "Beklenenden fazla sorgu ({$queryCount}) - Fiyat Rehberi'nde N+1 geri gelmis olabilir.");
     }
@@ -5118,7 +5118,7 @@ class PlatformFeatureTest extends TestCase
             $this->facility("Fiyat Sayfalama Kurum {$i}", $this->elderlyCategory, true);
         }
 
-        $response = $this->get('/site/bakimevleri/fiyat-rehberi/yasli-bakim/'.$this->city->slug.'?page=9');
+        $response = $this->get('/site/bakimevibul/fiyat-rehberi/yasli-bakim/'.$this->city->slug.'?page=9');
 
         $response->assertRedirect();
         $this->get($response->headers->get('Location'))
@@ -9806,13 +9806,16 @@ Metin {standart_fiyat}"])->assertRedirect();
     }
 
     // 9 Kasım 2026: her bölümün tek sahibi site - sahip olmayan sitedeki rehber/fiyat/tanı sayfası asıl adres olarak sahibi gösterir.
+    // 2 Aralık 2026 (kullanıcı onayı): rehber ve fiyat sayfalarında artık 301 ile sahip siteye yönlendirilir (sayfa numarası korunur).
     public function test_bolum_sahibi_site_asil_adres(): void
     {
         $sehir = $this->city->slug;
         $kanonik = fn ($yanit) => preg_match('/<link rel="canonical" href="([^"]*)"/', $yanit->getContent(), $m) ? html_entity_decode($m[1]) : null;
-        $this->assertSame('https://bakimevleri.com/rehber/cocuk/'.$sehir, $kanonik($this->get('/site/bakimevibul/rehber/cocuk/'.$sehir)->assertOk()));
-        $this->assertSame('https://bakimevleri.com/fiyat-rehberi/cocuk/'.$sehir, $kanonik($this->get('/site/bakimeviara/fiyat-rehberi/cocuk/'.$sehir)->assertOk()));
-        $this->assertSame('https://bakimevibul.com/rehber/yasli-bakim/'.$sehir, $kanonik($this->get('/site/bakimevleri/rehber/yasli-bakim/'.$sehir)->assertOk()));
+        $this->get('/site/bakimevibul/rehber/cocuk/'.$sehir)->assertStatus(301)->assertRedirect('https://bakimevleri.com/rehber/cocuk/'.$sehir);
+        $this->get('/site/bakimeviara/fiyat-rehberi/cocuk/'.$sehir.'?page=2')->assertStatus(301)->assertRedirect('https://bakimevleri.com/fiyat-rehberi/cocuk/'.$sehir.'?page=2');
+        $this->get('/site/bakimevleri/rehber/yasli-bakim/'.$sehir)->assertStatus(301)->assertRedirect('https://bakimevibul.com/rehber/yasli-bakim/'.$sehir);
+        $this->get('/site/bakimevleri/fiyat-rehberi/rehabilitasyon')->assertStatus(301)->assertRedirect('https://bakimeviara.com/fiyat-rehberi/rehabilitasyon');
+        $this->get('/site/bakimevibul/rehber/cocuk')->assertStatus(301)->assertRedirect('https://bakimevleri.com/rehber/cocuk');
         $this->assertStringEndsWith('/rehber/cocuk/'.$sehir, $kanonik($this->get('/site/bakimevleri/rehber/cocuk/'.$sehir)->assertOk()));
         $this->assertStringStartsWith('https://bakimevleri.com/rehber/cocuk/'.$sehir, (string) $kanonik($this->get('/site/bakimevleri/kurumlar?bolum=cocuk&city='.$sehir)->assertOk()));
     }
