@@ -57,6 +57,21 @@
       $faqPreview = [...$extraFaq, ...(site_section_content($brand['slug'], $section['slug'])['faq_preview'] ?? [])];
   }
 @endphp
+@php
+  // 2 Aralık 2026 (SEO fırsatları): "0 2 yaş kreş fiyatları", "0 3 yaş kreş fiyatları", "bursa 0 2 yaş kreş fiyatları"
+  // ayda yüzlerce kez aranıyor, karşılayan bölüm yoktu. Yaşa göre RAKAM verisi yok - uydurma ücret yazılmaz; yalnız
+  // resmi yaş grupları (ASHB kreş 0-36 ay / gündüz bakımevi 37-66 ay, MEB anaokulu 3 yaştan itibaren) ve ücreti
+  // belirleyen gerçek etkenler anlatılır. Görünür bölüm + SSS (FAQ şeması görünür içerikle aynı).
+  $yasBolumu = ($section['slug'] ?? null) === 'cocuk' && (! $category || $category->brand_scope === 'cocuk-bakim');
+  if ($yasBolumu) {
+      $faqPreview = [...$faqPreview,
+          [$placeTitle.' 0-2 yaş kreş fiyatları neden daha yüksek?',
+           '0–2 yaş (bebek) grubunda bakıcı başına düşen çocuk sayısı daha az tutulduğu için kreşlerin çoğu bu yaş grubundan 3 yaş ve üzerine göre daha yüksek ücret alır. Bu yaşı her kurum kabul etmez: Aile ve Sosyal Hizmetler Bakanlığı\'na bağlı özel kreşler 0–36 ay, gündüz bakımevleri 37–66 ay arası çocukları alır; MEB\'e bağlı anaokulları ise genellikle 3 yaşından itibaren kayıt yapar.'],
+          [$placeTitle.' 0-3 yaş kreş fiyatını neler belirler?',
+           'Tam gün ya da yarım gün olması, yemek ve servisin ücrete dahil olup olmadığı, yabancı dil ve branş dersleri, kayıt ve materyal ücreti, kardeş indirimi ve peşin ödeme indirimi aylık ücreti belirleyen başlıca etkenlerdir. Teklif isterken çocuğunuzun yaşını ve ihtiyacınız olan saatleri belirtirseniz kurum size net ücret verebilir.'],
+      ];
+  }
+@endphp
 @section('title', $placeTitle.' '.$topicTitle.' Fiyatları '.$fYil.($piyasa ? ': Aylık Ortalama '.$pTl($piyasa['ort']) : ($stats['total'] > 0 ? ': '.$fSayi.' Kurum, Ücretler ve Yorumlar' : '')))
 @section('og_title', $placeTitle.' '.$topicTitle.' Fiyatları '.$fYil)
 @php
@@ -122,6 +137,27 @@
       <div class="text-2xl font-black mt-1">Ortalama {{ $pTl($piyasa['ort']) }} <span class="text-sm font-semibold text-gray-500">/ ay</span></div>
       <div class="text-sm text-gray-700 mt-1">Okulların çoğu <b>{{ $pTl($piyasa['alt']) }} – {{ $pTl($piyasa['ust']) }}</b> arasında ücret alıyor.</div>
       <p class="text-sm text-gray-600 mt-2">{{ $piyasa['n'] }} özel okulun çevrimiçi ilan ettiği aylık ücretlerden derlenmiştir (aralık verilmişse ortası alınmıştır). Ücret; yaş grubu, tam/yarım gün, yemek ve servis dahil olup olmamasına göre değişir. Kesin ücret için aşağıdaki kurumlardan ücretsiz teklif isteyin.</p>
+    </div>
+  @endif
+  @if($yasBolumu)
+    {{-- 2 Aralık 2026: yaşa göre kreş ücretleri (bkz. yukarıdaki $yasBolumu açıklaması). --}}
+    <div class="bg-white rounded-xl shadow-sm p-5 border border-gray-100 mb-6">
+      <h2 class="font-black text-xl mb-3">Yaşa Göre {{ $placeTitle }} Kreş Fiyatları (0-2, 0-3 ve 3-6 Yaş)</h2>
+      <div style="display:grid;gap:10px;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));">
+        <div class="rounded-xl border border-gray-100" style="padding:12px;">
+          <div class="font-black text-gray-950 text-sm">0-2 yaş (bebek grubu)</div>
+          <p class="text-xs text-gray-600" style="margin-top:4px;">Bakıcı başına daha az çocuk düştüğü için çoğu kurumda en yüksek ücretli grup. Özel kreşler 0–36 ay arası çocukları alır; her kurumun bebek sınıfı yoktur.</p>
+        </div>
+        <div class="rounded-xl border border-gray-100" style="padding:12px;">
+          <div class="font-black text-gray-950 text-sm">0-3 yaş (kreş)</div>
+          <p class="text-xs text-gray-600" style="margin-top:4px;">Aile ve Sosyal Hizmetler Bakanlığı'na bağlı özel kreşler. Ücrete yemek ve servisin dahil olup olmadığını ve tam/yarım gün seçeneğini mutlaka sorun.</p>
+        </div>
+        <div class="rounded-xl border border-gray-100" style="padding:12px;">
+          <div class="font-black text-gray-950 text-sm">3-6 yaş (anaokulu)</div>
+          <p class="text-xs text-gray-600" style="margin-top:4px;">MEB'e bağlı anaokulları (genellikle 3 yaşından itibaren) ve Aile ve Sosyal Hizmetler Bakanlığı'na bağlı gündüz bakımevleri (37–66 ay).</p>
+        </div>
+      </div>
+      <p class="text-xs text-gray-500" style="margin-top:10px;">Yaş gruplarına göre kurum bazında ücret verisi henüz toplanmadığı için burada rakam vermiyoruz. Teklif isterken çocuğunuzun yaşını yazmanız yeterli; kurum o yaş grubunun güncel ücretini size iletir.</p>
     </div>
   @endif
   @if($sectionCategories->isNotEmpty())

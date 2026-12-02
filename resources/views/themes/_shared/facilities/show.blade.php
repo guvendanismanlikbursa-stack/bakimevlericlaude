@@ -25,10 +25,18 @@
       ? $facility->district
       : (($facility->city->name ?? null) && ! str_contains($__sade($seoAd), $__sade($facility->city->name)) ? $facility->city->name : null);
   $seoBaslik = $seoAd.($seoKisaYer ? ' – '.$seoKisaYer : '');
-  foreach (($seoPuan ? [': Yorum, Fiyat, Telefon', ': Yorum ve Fiyat', ': Yorumlar'] : [': Fiyat ve Telefon', ': Fiyat']) as $__ek) {
-      if (mb_strlen($seoBaslik.$__ek) <= 60) {
-          $seoBaslik .= $__ek;
-          break;
+  // 2 Aralık 2026 (SEO fırsatları): adı uzun kurumlarda hiçbir ek sığmıyordu (ör. "Mini Mavi Akademi (Çocuk Etkinlik
+  // ve Oyun Evi) – Kartal": sırada 7 ama tıklanma %0,7). Ek sığmazsa adın parantez içi kısmı başlıktan atılıp yeniden
+  // denenir (sayfadaki ad ve açıklama değişmez).
+  $__ekler = $seoPuan ? [': Yorum, Fiyat, Telefon', ': Yorum ve Fiyat', ': Yorumlar'] : [': Fiyat ve Telefon', ': Fiyat'];
+  $__kisaAd = trim(preg_replace('/\s*\([^)]*\)\s*/u', ' ', $seoAd));
+  foreach (array_unique(array_filter([$seoAd, $__kisaAd])) as $__ad) {
+      $__aday = $__ad.($seoKisaYer ? ' – '.$seoKisaYer : '');
+      foreach ($__ekler as $__ek) {
+          if (mb_strlen($__aday.$__ek) <= 60) {
+              $seoBaslik = $__aday.$__ek;
+              break 2;
+          }
       }
   }
   // Açıklama: her kurumda aynı olan genel cümle yerine kuruma özgü gerçek bilgi (puan, çalışma saatleri).

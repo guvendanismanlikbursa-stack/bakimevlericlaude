@@ -9481,6 +9481,37 @@ Metin {standart_fiyat}"])->assertRedirect();
         $this->get('http://bakimevleri.com/sitemap.xml')->assertOk()->assertSee('/fiyat-rehberi/cocuk</loc>', false);
     }
 
+    // 2 Aralık 2026 (SEO fırsatları): ana sayfada "Popüler aramalar", kreş fiyat sayfasında yaşa göre bölüm, uzun adlı kurumda başlık eki.
+    public function test_seo_populer_aramalar_yas_bolumu_ve_kisa_baslik(): void
+    {
+        $sehir = $this->city;
+        \Illuminate\Support\Facades\Cache::flush();
+
+        // Ana sayfa: ülke geneli fiyat sayfasına ve il fiyat/liste sayfalarına doğrudan bağlantı (yalnız sitenin kendi bölümü)
+        $ana = $this->get('/site/bakimevleri')->assertOk()->getContent();
+        $this->assertStringContainsString('Popüler aramalar', $ana);
+        $this->assertStringContainsString('Türkiye Geneli Kreş Fiyatları', $ana);
+        $this->assertStringContainsString('/fiyat-rehberi/cocuk"', $ana);
+        if (in_array($sehir->slug, ['istanbul', 'ankara', 'izmir', 'bursa', 'antalya', 'kocaeli', 'konya', 'gaziantep', 'adana', 'kayseri'], true)) {
+            $this->assertStringContainsString($sehir->name.' Kreş Fiyatları', $ana);
+            $this->assertStringContainsString('/rehber/cocuk/'.$sehir->slug.'"', $ana);
+        }
+        $this->assertStringNotContainsString('Huzurevi ve Yaşlı Bakımevi Fiyatları', $ana);
+
+        // Kreş fiyat sayfası: yaşa göre bölüm + SSS şemasında 0-2 yaş sorusu; yaşlı bakımda yok
+        $il = $this->get('/site/bakimevleri/fiyat-rehberi/cocuk/'.$sehir->slug)->assertOk()->getContent();
+        $this->assertStringContainsString('Yaşa Göre '.$sehir->name.' Kreş Fiyatları (0-2, 0-3 ve 3-6 Yaş)', $il);
+        $this->assertStringContainsString('0-2 yaş kreş fiyatları neden daha yüksek?', $il);
+        $this->get('/site/bakimevibul/fiyat-rehberi/yasli-bakim/'.$sehir->slug)->assertOk()->assertDontSee('Yaşa Göre', false);
+
+        // Uzun adlı kurum: ek sığmazsa parantez içi atılır
+        $f = $this->facilityUser->facility->fresh(['city', 'category']);
+        $f->forceFill(['name' => 'Mini Mavi Akademi (Çocuk Etkinlik ve Oyun Evi)', 'district' => 'Kartal', 'rating' => 5.0])->save();
+        $site = ['cocuk' => 'bakimevleri', 'yasli-bakim' => 'bakimevibul', 'rehabilitasyon' => 'bakimeviara'][service_section_for_scope($f->category->brand_scope)['slug']];
+        $html = $this->get("/site/{$site}/kurumlar/".$f->slug)->assertOk()->getContent();
+        $this->assertMatchesRegularExpression('/<title>Mini Mavi Akademi – Kartal: Yorum, Fiyat, Telefon/u', $html);
+    }
+
     // 18 Kasım 2026: aile sayıları + şehir dağılımı Kullanıcılar > Aileler sayfasında; konumsuzlar "Şehri bilinmiyor".
     public function test_aileler_sayfasinda_sehir_dagilimi_ve_konum_filtresi(): void
     {

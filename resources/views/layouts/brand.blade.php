@@ -592,7 +592,8 @@ if (new URLSearchParams(window.location.search).has('page')) {
         <li><a href="{{ brand_route('engagement.compare') }}" class="hover:text-primary">Karşılaştırma</a></li>
         @if(session('family_user_id'))<li><a href="{{ brand_route('engagement.favorites') }}" class="hover:text-primary">Favoriler</a></li>@endif
         <li><a href="{{ brand_route('location-guide.index', ['sectionSlug' => $defaultSection]) }}" class="hover:text-primary">İl / İlçe Rehberi</a></li>
-        <li><a href="{{ brand_route('price-guide.index') }}" class="hover:text-primary">Ücret Rehberi</a></li>
+        {{-- 2 Aralık 2026 (SEO): bölüm seçme ekranı yerine bu sitenin ülke geneli fiyat sayfası (genel "X fiyatları" aramalarının asıl sayfası). --}}
+        <li><a href="{{ brand_route('price-guide.national', ['sectionSlug' => $brand['default_section'] ?? $defaultSection]) }}" class="hover:text-primary">Ücret Rehberi</a></li>
         <li><a href="{{ brand_route('guides.index') }}" class="hover:text-primary">Bakım Rehberi</a></li>
         <li><a href="{{ brand_route('stats.index') }}" class="hover:text-primary">Türkiye İstatistikleri</a></li>
         <li><a href="{{ brand_route('faq.index') }}" class="hover:text-primary">Sıkça Sorulan Sorular</a></li>

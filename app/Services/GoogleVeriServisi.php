@@ -29,7 +29,10 @@ class GoogleVeriServisi
     {
         $ca = config('services.google_analytics.ca_bundle');
 
-        return Http::timeout(30)->withOptions(['verify' => $ca ?: true]);
+        // 2 Aralık 2026: 30 Kasım'da Google 30 sn cevap vermedi, "son 24 saat" görevi bir kez düştü (hata maili).
+        // Yalnız bağlantı/zaman aşımı hatasında 2 kez daha denenir; Google'ın hata cevapları eskisi gibi döner (throw: false).
+        return Http::timeout(30)->withOptions(['verify' => $ca ?: true])
+            ->retry(3, 3000, fn ($e) => $e instanceof \Illuminate\Http\Client\ConnectionException, throw: false);
     }
 
     private function token(string $kapsam): string
