@@ -575,15 +575,23 @@ if (new URLSearchParams(window.location.search).has('page')) {
   @yield('content')
 </main>
 
-<footer class="{{ $theme === 'bakimeviara' ? 'bg-gray-50 text-gray-600 border-t border-gray-100' : 'bg-gray-950 text-gray-300' }} mt-16">
-  <div class="max-w-6xl mx-auto px-4 py-10 grid grid-cols-2 md:grid-cols-4 gap-8 text-sm">
-    <div>
+<footer class="{{ $theme === 'bakimeviara' ? 'bg-gray-50 text-gray-600 border-t border-gray-100' : 'bg-gray-950 text-gray-300' }} mt-8">
+  {{-- 2 Aralık 2026 (kullanıcının talebi): telefonda alt bilgi gereksiz boşluklarla çok yer kaplıyordu (logo yanındaki ve
+       2 satırlık "Diğer Sitelerimiz" yanındaki boş sütunlar). Logo üstte tam genişlik; listeler CSS sütunlarıyla dengeli
+       yerleşir: telefonda "Keşfet | Kurumsal" ve "Kurum Vitrini | Diğer Sitelerimiz", geniş ekranda 4 sütun; boşluklar küçüldü. --}}
+  <style>
+    .alt-bilgi-listeler { display: grid; grid-template-columns: 1fr 1fr; gap: 20px 20px; align-items: start; }
+    @media (min-width: 768px) { .alt-bilgi-listeler { grid-template-columns: repeat(4, 1fr); gap: 24px 32px; } }
+  </style>
+  <div class="max-w-6xl mx-auto px-4 text-sm" style="padding-top:28px;padding-bottom:10px;">
+    <div style="max-width:520px;">
       <div class="flex items-center gap-2 {{ $theme === 'bakimeviara' ? 'text-gray-950' : 'text-white' }} font-black text-lg mb-2">
         <img src="{{ asset('images/logo-'.$brand['slug'].'-64.webp') }}" width="64" height="64" alt="{{ $brand['name'] }}" class="w-7 h-7 flex-shrink-0">
         <span>{{ $brand['logo_text'] }}</span>
       </div>
       <p>{{ $brand['tagline'] }}</p>
     </div>
+    <div class="alt-bilgi-listeler" style="margin-top:20px;">
     <div>
       <div class="{{ $theme === 'bakimeviara' ? 'text-gray-950' : 'text-white' }} font-bold mb-2">Keşfet</div>
       <ul class="space-y-1">
@@ -602,17 +610,7 @@ if (new URLSearchParams(window.location.search).has('page')) {
       </ul>
     </div>
     <div>
-      <div class="{{ $theme === 'bakimeviara' ? 'text-gray-950' : 'text-white' }} font-bold mb-2">Kurum Vitrini</div>
-      <ul class="space-y-1">
-        <li><a href="{{ brand_route('discovery.verified') }}" class="hover:text-primary">Doğrulanmış Kurumlar</a></li>
-        <li><a href="{{ brand_route('discovery.new') }}" class="hover:text-primary">Yeni Eklenen Kurumlar</a></li>
-        <li><a href="{{ brand_route('discovery.recent-updated') }}" class="hover:text-primary">Son Güncellenen Kurumlar</a></li>
-        <li><a href="{{ brand_route('discovery.recent-claimed') }}" class="hover:text-primary">Son Sahiplenilen Kurumlar</a></li>
-        <li><a href="{{ brand_route('discovery.most-viewed') }}" class="hover:text-primary">En Çok Görüntülenenler</a></li>
-        <li><a href="{{ brand_route('discovery.most-searched') }}" class="hover:text-primary">En Çok Aranan Bölgeler</a></li>
-        <li><a href="{{ brand_route('discovery.recent-photos') }}" class="hover:text-primary">Son Eklenen Fotoğraflar</a></li>
-      </ul>
-      <div class="{{ $theme === 'bakimeviara' ? 'text-gray-950' : 'text-white' }} font-bold mb-2 mt-5">Kurumsal</div>
+      <div class="{{ $theme === 'bakimeviara' ? 'text-gray-950' : 'text-white' }} font-bold mb-2">Kurumsal</div>
       <ul class="space-y-1">
         <li><a href="{{ brand_route('pages.show', ['slug' => 'hakkimizda']) }}" class="hover:text-primary">Hakkımızda</a></li>
         @if(membership_live())<li><a href="{{ brand_route('pages.membership') }}" class="hover:text-primary">💛 İyilik Hareketi</a></li>@endif
@@ -629,6 +627,18 @@ if (new URLSearchParams(window.location.search).has('page')) {
       </ul>
     </div>
     <div>
+      <div class="{{ $theme === 'bakimeviara' ? 'text-gray-950' : 'text-white' }} font-bold mb-2">Kurum Vitrini</div>
+      <ul class="space-y-1">
+        <li><a href="{{ brand_route('discovery.verified') }}" class="hover:text-primary">Doğrulanmış Kurumlar</a></li>
+        <li><a href="{{ brand_route('discovery.new') }}" class="hover:text-primary">Yeni Eklenen Kurumlar</a></li>
+        <li><a href="{{ brand_route('discovery.recent-updated') }}" class="hover:text-primary">Son Güncellenen Kurumlar</a></li>
+        <li><a href="{{ brand_route('discovery.recent-claimed') }}" class="hover:text-primary">Son Sahiplenilen Kurumlar</a></li>
+        <li><a href="{{ brand_route('discovery.most-viewed') }}" class="hover:text-primary">En Çok Görüntülenenler</a></li>
+        <li><a href="{{ brand_route('discovery.most-searched') }}" class="hover:text-primary">En Çok Aranan Bölgeler</a></li>
+        <li><a href="{{ brand_route('discovery.recent-photos') }}" class="hover:text-primary">Son Eklenen Fotoğraflar</a></li>
+      </ul>
+    </div>
+    <div>
       <div class="{{ $theme === 'bakimeviara' ? 'text-gray-950' : 'text-white' }} font-bold mb-2">Diğer Sitelerimiz</div>
       <ul class="space-y-1">
         @foreach(config('brands.brands') as $slug => $b)
@@ -638,8 +648,9 @@ if (new URLSearchParams(window.location.search).has('page')) {
         @endforeach
       </ul>
     </div>
+    </div>
   </div>
-  <div class="text-center text-xs py-4 {{ $theme === 'bakimeviara' ? 'border-t border-gray-200' : 'border-t border-white/10' }}">© {{ date('Y') }} {{ $brand['logo_text'] }}. Tüm hakları saklıdır. <span aria-hidden="true">·</span> Web tasarım: <a href="https://guvenwebhizmetleri.com/" rel="noopener" style="text-decoration:underline">Güven Web Hizmetleri</a></div>
+  <div class="text-center text-xs py-3 {{ $theme === 'bakimeviara' ? 'border-t border-gray-200' : 'border-t border-white/10' }}">© {{ date('Y') }} {{ $brand['logo_text'] }}. Tüm hakları saklıdır. <span aria-hidden="true">·</span> Web tasarım: <a href="https://guvenwebhizmetleri.com/" rel="noopener" style="text-decoration:underline">Güven Web Hizmetleri</a></div>
 </footer>
 
 {{-- Pusula'nın kendi sayfasındayken aynı sayfaya giden kayan butonu

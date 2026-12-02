@@ -73,6 +73,11 @@ class BoostFacilityViews extends Command
                     'boosted_views_count' => DB::raw('boosted_views_count + '.$add),
                     'boosted_views_count_weekly' => DB::raw('boosted_views_count_weekly + '.$add),
                 ]);
+                // 2 Aralık 2026: son 24 saat / 7 gün / 30 gün pencereleri için gün başına kayıt (bkz. Facility::gorunumPencereleri).
+                DB::table('facility_view_boosts')->upsert(
+                    [['facility_id' => $f->id, 'date' => $date, 'added' => $added]],
+                    ['facility_id', 'date'], ['added']
+                );
                 $updated++;
 
                 continue;

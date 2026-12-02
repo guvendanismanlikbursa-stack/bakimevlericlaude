@@ -461,8 +461,7 @@ class PlatformFeatureTest extends TestCase
 
         $this->get('/site/bakimevleri/kurumlar/'.$this->rehabFacility->slug)
             ->assertOk()
-            ->assertSee('Detaylı kontrol listesi')
-            ->assertSee('Terapi planını sor');
+            ->assertSee('Detaylı kontrol listesi');   // 2 Aralık 2026: "sorulacak aksiyonlar" kutusu kaldırıldı (kullanıcı onayı)
     }
 
     public function test_reviews_and_visit_requests_can_be_created_and_managed(): void
@@ -519,7 +518,7 @@ class PlatformFeatureTest extends TestCase
 
         $this->get('/site/bakimevleri/kurumlar/'.$this->rehabFacilityClaimed->slug)
             ->assertOk()
-            ->assertSee('Veri kalite skoru')
+            ->assertDontSee('Veri kalite skoru')   // 2 Aralık 2026: iç skor ailelere gösterilmez (kullanıcı onayı)
             ->assertSee('Sitemizdeki Aile Yorumları')
             ->assertSee('Ziyaret / randevu talebi');
     }
@@ -772,9 +771,11 @@ class PlatformFeatureTest extends TestCase
 
         $response = $this->get('/site/bakimevleri/kurumlar?bolum=rehabilitasyon');
 
+        // 2 Aralık 2026 (kart sadeleştirme, kullanıcı onayı): görüntülenme sayıları karttan kaldırıldı (iki ayrı rakam
+        // çelişkili görünüyordu); kurum sayfasındaki performans bölümünde duruyor.
         $response->assertOk()
-            ->assertSee('1.234 kez görüntülendi')
-            ->assertDontSee('1,234 kez görüntülendi');
+            ->assertDontSee('kez görüntülendi')
+            ->assertDontSee('1,234');
     }
 
     public function test_sitemap_and_profile_quality_surfaces_are_visible(): void
@@ -1253,20 +1254,17 @@ class PlatformFeatureTest extends TestCase
         $this->assertSame('12 öğrenci', $details['sinif-mevcudu']);
         $this->assertSame('Montessori destekli karma program', $details['egitim-programi']);
 
-        // 31 Agustos 2026: kullanicinin talebi - "bos dahi olsa BUTUN
-        // ozellik ve alanlari kullanicilar gorsun". Kurum 8 ozellikten
-        // sadece 3'unu, 6 detay alanindan sadece 3'unu doldurdu - genel
-        // sayfada YINE DE hepsinin ETIKETI gorunmeli (doldurulmayanlar
-        // "Belirtilmedi"/soluk isaretle), gizlenmemeli.
+        // 2 Aralık 2026 (kullanıcı onayı, 31 Ağustos kararının yerine): genel sayfada yalnız kurumda OLAN özellikler ve
+        // doldurulmuş detay alanları görünür; "—" ve "Belirtilmedi" yok. Yaş biçimi tek tip ("3–6 yaş").
         $response = $this->get('/site/bakimeviara/kurumlar/'.$facility->slug)->assertOk();
         $content = $response->getContent();
-        foreach (['Yaş grubu', 'Oyun alanı', 'Rehberlik servisi', 'Servis imkanı', 'Yemek programı', 'Uyku odası', 'Özel eğitim', 'Dil/atölye programı'] as $feature) {
-            $this->assertStringContainsString($feature, $content, "\"{$feature}\" ozelligi (isaretlenmemis olsa da) sayfada gorunmuyor.");
+        foreach (['Yaş grubu', 'Drama atölyesi'] as $feature) {
+            $this->assertStringContainsString($feature, $content, "\"{$feature}\" ozelligi sayfada gorunmuyor.");
         }
-        foreach (['Yaş aralığı', 'Sınıf mevcudu', 'Eğitim programı', 'Rehberlik/psikolog', 'Servis güzergahı', 'Yemek/uyku düzeni'] as $label) {
-            $this->assertStringContainsString($label, $content, "\"{$label}\" detay alani sayfada gorunmuyor.");
+        foreach (['Yaş aralığı', 'Sınıf mevcudu', 'Eğitim programı', '3–6 yaş', '12 öğrenci', 'Montessori destekli karma program'] as $metin) {
+            $this->assertStringContainsString($metin, $content, "\"{$metin}\" sayfada gorunmuyor.");
         }
-        $this->assertStringContainsString('Belirtilmedi', $content);
+        $this->assertStringNotContainsString('Belirtilmedi', $content);
     }
 
     public function test_facility_can_update_general_vacancy_status_and_it_shows_publicly(): void
@@ -1352,10 +1350,11 @@ class PlatformFeatureTest extends TestCase
             ->assertSee('10/10 görsel yüklü')
             ->assertSee('10 görsel limiti doldu');
 
-        $this->get('/site/bakimeviara/kurumlar/'.$this->childFacility->slug)
-            ->assertOk()
-            ->assertSee('Fotoğraf galerisi')
-            ->assertSee('10/10 görsel');
+        // 2 Aralık 2026: gerçek fotoğrafı olan kurumda galeri sayfanın en üstünde, başlık satırı yok (kullanıcının talebi).
+        $sayfa = $this->get('/site/bakimeviara/kurumlar/'.$this->childFacility->slug)->assertOk()->getContent();
+        $this->assertStringContainsString('id="ps-gallery-'.$this->childFacility->id.'"', $sayfa);
+        $this->assertSame(10, substr_count($sayfa, 'data-image-id='));
+        $this->assertLessThan(strpos($sayfa, '<h1'), strpos($sayfa, 'id="ps-gallery-'.$this->childFacility->id.'"'));
     }
 
     public function test_claim_and_wallet_upload_flows_accept_real_png_files(): void
@@ -1826,7 +1825,7 @@ class PlatformFeatureTest extends TestCase
         $updatedListing = $this->get('/site/bakimevibul/kurumlar?bolum=yasli-bakim');
         $updatedListing->assertOk()
             ->assertSee('Uskudar Ornek Huzurevi')
-            ->assertSee('Onaylı', false);
+            ->assertSee('ÖNERİLEN', false);   // 2 Aralık 2026: sahiplenilmiş kurumun kartında durum köşe rozetinde (kart sadeleştirme)
     }
 
     public function test_facility_card_shows_google_attribution_for_scraped_rating(): void
@@ -8475,8 +8474,8 @@ class PlatformFeatureTest extends TestCase
     {
         $this->withHeaders(['User-Agent' => 'Mozilla/5.0'])->get('/site/bakimevleri/uzmanlar')->assertOk()
             ->assertSee('ℹ️ Bilgilendirme', false)
-            ->assertSee('Bu bölümde hiçbir hekimin reklamı yapılmamaktadır', false)
-            ->assertSeeInOrder(['Özel Doktorlar Bölümüne Hoş Geldiniz', 'ℹ️ Bilgilendirme'], false)
+            ->assertSee('Bu bölümde hiçbir hekimin ya da fizyoterapistin reklamı yapılmamaktadır', false)   // 15 Kasım: metin fizyoterapistleri de anıyor
+            ->assertSeeInOrder(['Özel Doktorlar ve Bireysel Fizyoterapistler', 'ℹ️ Bilgilendirme'], false)   // 15 Kasım: başlık fizyoterapistleri de kapsıyor
             ->assertDontSee('💛 Teşekkür', false);
 
         \App\Models\Expert::create([
@@ -8488,7 +8487,7 @@ class PlatformFeatureTest extends TestCase
             'city_id' => $this->city->id, 'phone' => '0533 111 22 98', 'is_published' => true, 'supporter_until' => now()->subDay(),
         ]);
         $this->withHeaders(['User-Agent' => 'Mozilla/5.0'])->get('/site/bakimevleri/uzmanlar')->assertOk()
-            ->assertSeeInOrder(['Sayfa içeriği sadece bilgilendirme amaçlıdır, reklam ve yönlendirme kesinlikle yasaktır.', 'Özel Doktorlar Bölümüne Hoş Geldiniz', 'ℹ️ Bilgilendirme'], false)
+            ->assertSeeInOrder(['Sayfa içeriği sadece bilgilendirme amaçlıdır, reklam ve yönlendirme kesinlikle yasaktır.', 'Özel Doktorlar ve Bireysel Fizyoterapistler', 'ℹ️ Bilgilendirme'], false)
             ->assertDontSee('💛 Teşekkür', false)->assertDontSee('Uzm. Dr. Deniz Kaya', false)
             ->assertDontSee('Eski Destekci', false);
     }
@@ -8718,7 +8717,7 @@ class PlatformFeatureTest extends TestCase
         \App\Models\Setting::set('doctor_reviews_visible', '0');
 
         // Ana Doktorlar sayfası: popüler aramalar; filtre sonuçları dizine alınmaz; asıl adres bakimevleri.com
-        $this->withHeaders($ua)->get('/site/bakimevibul/uzmanlar')->assertOk()->assertSee('Popüler aramalar', false)
+        $this->withHeaders($ua)->get('/site/bakimevibul/uzmanlar')->assertOk()->assertSee('Popüler doktor aramaları', false)   // 15 Kasım: başlık değişti
             ->assertSee('<link rel="canonical" href="https://bakimevleri.com/uzmanlar">', false);
         $this->withHeaders($ua)->get('/site/bakimevleri/uzmanlar?city='.$il)->assertOk()->assertSee('noindex,follow', false);
         $this->withHeaders($ua)->get('/site/bakimevleri/uzmanlar?uzman=ayse-kar')->assertOk()->assertSee('https://bakimevleri.com/doktor/ayse-kar">', false);
@@ -8887,7 +8886,8 @@ class PlatformFeatureTest extends TestCase
         $this->get('/robots.txt')->assertOk()->assertSee('Sitemap:', false)->assertHeaderMissing('X-Robots-Tag');
         config(['app.bekleme' => true]);
         $this->get('/robots.txt')->assertOk()->assertSee("Disallow: /
-", false)->assertDontSee('Sitemap:', false)
+", false)   /* 2 Aralık 2026: satır sonu metin içine gömülüydü, Windows'ta 
+ olup eşleşmiyordu */->assertDontSee('Sitemap:', false)
             ->assertHeader('X-Robots-Tag', 'noindex, nofollow');
         $this->get('/site/bakimevleri/')->assertOk()->assertHeader('X-Robots-Tag', 'noindex, nofollow');
     }
@@ -9560,6 +9560,36 @@ Metin {standart_fiyat}"])->assertRedirect();
         }
         // İl sayfasında (ilçesiz) liste yok
         $this->get('/site/bakimevleri/rehber/cocuk/'.$sehir->slug)->assertOk()->assertDontSee('(A–Z)', false);
+    }
+
+    // 2 Aralık 2026: kurum performansı son 24 saat / 7 gün / 30 gün (tüm açılışlar + eklenen görüntülemeler); kutuyu yalnız yetkili görür.
+    public function test_kurum_performansi_pencereleri_ve_yalniz_yetkili_gorur(): void
+    {
+        $f = $this->facilityUser->facility->fresh(['city', 'category']);
+        $olay = fn (string $tur, $zaman) => DB::table('facility_engagement_events')->insert(['facility_id' => $f->id, 'type' => $tur, 'created_at' => $zaman]);
+        $olay('view', now()->subHours(2));
+        $olay('view', now()->subDays(3));
+        $olay('view', now()->subDays(20));
+        $olay('view', now()->subDays(40));          // pencere dışı
+        $olay('phone_click', now()->subDays(2));
+        $olay('phone_intent', now()->subDays(10));
+        $olay('whatsapp_click', now()->subHours(1));
+        DB::table('facility_view_boosts')->insert([
+            ['facility_id' => $f->id, 'date' => now()->toDateString(), 'added' => 4],
+            ['facility_id' => $f->id, 'date' => now()->subDays(5)->toDateString(), 'added' => 6],
+            ['facility_id' => $f->id, 'date' => now()->subDays(25)->toDateString(), 'added' => 7],
+        ]);
+        $p = $f->gorunumPencereleri();
+        $this->assertSame(1 + 4, $p['24s']['goruntuleme']);
+        $this->assertSame(2 + 4 + 6, $p['7g']['goruntuleme']);
+        $this->assertSame(3 + 4 + 6 + 7, $p['30g']['goruntuleme']);
+        $this->assertSame([0, 1, 2], [$p['24s']['telefon'], $p['7g']['telefon'], $p['30g']['telefon']]);
+        $this->assertSame(1, $p['24s']['whatsapp']);
+
+        $site = ['cocuk' => 'bakimevleri', 'yasli-bakim' => 'bakimevibul', 'rehabilitasyon' => 'bakimeviara'][service_section_for_scope($f->category->brand_scope)['slug']];
+        $this->get("/site/{$site}/kurumlar/".$f->slug)->assertOk()->assertDontSee('Kurum Performansı');
+        $this->withSession(['facility_user_id' => $this->facilityUser->id])->get("/site/{$site}/kurumlar/".$f->slug)->assertOk()
+            ->assertSee('Kurum Performansı')->assertSee('Son 30 gün')->assertSee('Telefonla ulaşmak isteyen');
     }
 
     // 18 Kasım 2026: aile sayıları + şehir dağılımı Kullanıcılar > Aileler sayfasında; konumsuzlar "Şehri bilinmiyor".

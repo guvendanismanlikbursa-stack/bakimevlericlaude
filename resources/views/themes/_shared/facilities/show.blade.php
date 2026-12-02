@@ -98,6 +98,46 @@
   // "Bu kurum henüz sahiplenilmedi" diyordu. Facility::scopeAcceptsFamilyRequests()
   // ile AYNI kural (bkz. o scope'un yorumu) burada da uygulanir.
   $acceptsFamilyRequests = $facility->is_claimed || $facility->is_broker_managed;
+  // 2 Aralık 2026 (detay sayfası sadeleştirme, kullanıcı onayı): üstte 11'e varan etiket vardı (fiyat seviyeleri,
+  // görüntülenme, yanıt süresi, bölüm adı dahil). Artık 1 durum rozeti + önem sırasıyla en fazla 3 etiket; ad düzgün
+  // yazımla ($seoAd, bkz. dosya başı); puan ve yorum sayısı adın hemen altında (bkz. partials/ust-bilgi).
+  $ustDurum = $facility->is_broker_managed ? ['🤝 Anlaşmalı kurum', 'background:#2563eb;color:#ffffff;']
+      : (($facility->is_featured || $facility->isActiveSubscriber()) && ! $facility->isHealthProvider() ? ['⭐ Öne Çıkan Kurum', 'background:#f59e0b;color:#451a03;']
+      : ($facility->is_claimed ? ['✓ Onaylı kurum', 'background:#16a34a;color:#ffffff;'] : null));
+  $ustEtiketler = [];
+  if ($ministryBadge = $facility->ministryVerificationBadge()) {
+      $ustEtiketler[] = '<span class="'.e($ministryBadge['classes']).' text-xs font-semibold px-2 py-1 rounded-full">'.e($ministryBadge['label']).'</span>';
+  }
+  // Kazanılmış rozet (gerçek ortalama yanıt süresi) - "10-30 dk içinde yanıt" sözü değil.
+  if ($facility->hasFastResponseBadge()) {
+      $ustEtiketler[] = '<span class="text-xs font-semibold px-2 py-1 rounded-full" style="background:#dbeafe;color:#1d4ed8;">⚡ Hızlı Yanıt</span>';
+  }
+  if ($facility->hasFreeChildAccidentInsurance()) {
+      $ustEtiketler[] = '<span class="text-xs font-black px-2 py-1 rounded-full" style="background:#0f766e;color:#ffffff;">🛡️ Ücretsiz Ferdi Kaza Sigortası</span>';
+  }
+  if ($facility->site_visited_at) {
+      $ustEtiketler[] = '<span class="text-xs font-semibold px-2 py-1 rounded-full" style="background:#d1fae5;color:#065f46;">✓ Yerinde Ziyaret Edildi</span>';
+  }
+  if ($facility->isActiveSubscriber()) {
+      $ustEtiketler[] = view('themes._shared.partials.membership-badge', ['facility' => $facility, 'size' => 'md', 'linked' => true])->render();
+  }
+  if (! $facility->hidesPatientReviews() && ($rankLabel = $facility->reviewRankLabel())) {
+      $ustEtiketler[] = '<span class="bg-slate-200 text-slate-800 text-xs font-semibold px-2 py-1 rounded-full">🏆 '.e($rankLabel).'</span>';
+  }
+  $ustEtiketler = array_slice(array_values(array_filter(array_map('trim', $ustEtiketler))), 0, 3);
+  $ustYorumSayisi = $facility->hidesPatientReviews() ? 0 : $facility->totalReviewCount();
+  // Kartla aynı kural: kurumun puanı (çoğunlukla Google'dan), yoksa sitedeki onaylı yorumların ortalaması.
+  $ustPuan = ! $facility->hidesPatientReviews() ? ($facility->rating > 0 ? $facility->rating : ($facility->approved_reviews_avg_rating ?: null)) : null;
+  $ustPuanGoogle = $ustPuan && $facility->rating > 0 && $facility->source === 'google_maps_veri_cekici';
+  // "2, 7 yaş aralığı", "2-6", "0 6" gibi serbest metinler tek biçimde: "2–7 yaş".
+  $yasMetni = function ($v) {
+      if (! is_string($v) || ! preg_match('/^\s*(\d{1,2})\s*[,\-–\s]\s*(\d{1,2})\s*(yaş)?\s*(aralığı)?\s*$/u', $v, $m)) {
+          return $v;
+      }
+      return $m[1].'–'.$m[2].' yaş';
+  };
+  // 2 Aralık 2026: gerçek (örnek olmayan) fotoğrafı varsa sayfa galeriyle açılır, koyu fotoğraf bandı kullanılmaz.
+  $galeriUstte = $facility->realImageCount() > 0;
 @endphp
 
 {{-- 12 Agustos 2026: kullanicinin talebi - kurum detay sayfasi "yarim
@@ -106,94 +146,24 @@
      bir fotografla (kurumun kendi gorseli varsa o, yoksa bolumun temsili
      fotografi) acilan bir hero ile basliyor - anasayfa/Hakkimizda ile
      ayni gorsel dil. --}}
-@if($heroImage)
+@if($heroImage && ! $galeriUstte)
 <section class="relative bg-gray-950 text-white overflow-hidden">
   <img src="{{ $heroImage }}" alt="{{ $facility->imageAltText() }}" class="absolute inset-0 w-full h-full object-cover opacity-75">
   <div class="absolute inset-0 bg-gradient-to-t from-gray-950 via-gray-950/55 to-gray-950/15"></div>
   <div class="relative max-w-6xl mx-auto px-4 py-10 md:py-14">
-    <div class="flex items-center gap-2 mb-3 flex-wrap">
-      @if($facility->is_claimed)
-        <span class="bg-white/15 border border-white/20 text-white text-xs font-semibold px-2 py-1 rounded-full">✓ Onaylı / sahiplenilmiş kurum</span>
-      @elseif($facility->is_broker_managed)
-        <span class="bg-blue-500/25 border border-blue-300/40 text-white text-xs font-semibold px-2 py-1 rounded-full">🤝 Anlaşmalı kurum</span>
-      @endif
-      {{-- 20 Eylul 2026: kullanicinin talebi - "Ön kayıtlı profil" etiketi
-           (ve benzer "ön kayit/henuz sahiplenilmedi" ifadeleri) sayfanin
-           "isE yaramaz/guvenilmez" hissettirmesine, ailenin formu
-           gondermekten vazgecmesine yol aciyordu - kaldirildi. --}}
-      @if($facility->is_featured && ! $facility->isHealthProvider())
-        <span class="bg-gradient-to-r from-amber-400 via-yellow-400 to-amber-500 text-amber-950 text-xs font-black px-2 py-1 rounded-full shadow-sm">⭐ Öne Çıkan Kurum</span>
-      @endif
-      {{-- 29 Agustos 2026: kullanicinin talebi - anlasmali kurumlarin
-           ekip tarafindan YERINDE ziyaret edildigini durust bir sekilde
-           gostermek. SADECE gercekten isaretlenmisse (bkz. Facility::
-           site_visited_at, Admin\FacilityController) - bos bir vaat degil. --}}
-      @if($facility->site_visited_at)
-        <span class="bg-emerald-500/90 text-white text-xs font-semibold px-2 py-1 rounded-full">🤝 Yerinde Ziyaret Edildi</span>
-      @endif
-      @if($facility->isActiveSubscriber())
-        @include('themes._shared.partials.membership-badge', ['facility' => $facility, 'size' => 'md', 'linked' => true])
-      @endif
-      @if($facility->hasFastResponseBadge())
-        <span class="bg-blue-500/90 text-white text-xs font-semibold px-2 py-1 rounded-full">⚡ Hızlı Yanıt</span>
-      @elseif($promiseBadge = $facility->responseTimePromiseBadge())
-        <span class="bg-blue-500/90 text-white text-xs font-semibold px-2 py-1 rounded-full">⚡ {{ $promiseBadge }}</span>
-      @endif
-      @if($viewsBadge = $facility->viewsBoostBadge())
-        <span class="bg-amber-500/90 text-white text-xs font-semibold px-2 py-1 rounded-full">👀 {{ $viewsBadge }}</span>
-      @endif
-      @if($facility->hasFreeChildAccidentInsurance())
-        <span class="text-xs font-black px-2 py-1 rounded-full" style="background:#0f766e;color:#ffffff;">🛡️ Ücretsiz Ferdi Kaza Sigortası</span>
-      @endif
-      @if($section)<span class="text-xs font-semibold px-2 py-1 rounded-full bg-white text-gray-950">{{ $section['title'] }}</span>@endif
-      @include('themes._shared.partials.price-tier-badge', ['facility' => $facility])
-      @if($ministryBadge = $facility->ministryVerificationBadge())<span class="{{ $ministryBadge['classes'] }} text-xs font-semibold px-2 py-1 rounded-full">{{ $ministryBadge['label'] }}</span>@endif
-      {{-- 18 Eylul 2026: kullanicinin talebi - rakip site kiyasindan gelen
-           sosyal kanit rozeti, bkz. Facility::reviewRankLabel() yorumu. --}}
-      @if(! $facility->hidesPatientReviews() && ($rankLabel = $facility->reviewRankLabel()))<span class="bg-slate-200 text-slate-800 text-xs font-semibold px-2 py-1 rounded-full">🏆 {{ $rankLabel }}</span>@endif
-    </div>
-    <h1 class="text-3xl md:text-4xl font-black text-balance">{{ $facility->name }}</h1>
-    <p class="text-white/80 mt-2">{{ $facility->city->name }} · {{ $facility->district }} · {{ $facility->category->name }}</p>
+    @include('themes._shared.facilities.partials.ust-bilgi', ['koyu' => true])
   </div>
 </section>
 @endif
 
 <div class="max-w-6xl mx-auto px-4 py-10 grid md:grid-cols-3 gap-8">
   <div class="md:col-span-2">
-    @unless($heroImage)
-    <div class="flex items-center gap-2 mb-2 flex-wrap">
-      @if($facility->is_claimed)
-        <span class="bg-green-100 text-green-700 text-xs font-semibold px-2 py-1 rounded-full">Onaylı / sahiplenilmiş kurum</span>
-      @elseif($facility->is_broker_managed)
-        <span class="bg-blue-100 text-blue-700 text-xs font-semibold px-2 py-1 rounded-full">🤝 Anlaşmalı kurum</span>
-      @endif
-      @if($facility->is_featured && ! $facility->isHealthProvider())
-        <span class="bg-gradient-to-r from-amber-400 via-yellow-400 to-amber-500 text-amber-950 text-xs font-black px-2 py-1 rounded-full shadow-sm">⭐ Öne Çıkan Kurum</span>
-      @endif
-      @if($facility->site_visited_at)
-        <span class="bg-emerald-100 text-emerald-800 text-xs font-semibold px-2 py-1 rounded-full">🤝 Yerinde Ziyaret Edildi</span>
-      @endif
-      @if($facility->isActiveSubscriber())
-        @include('themes._shared.partials.membership-badge', ['facility' => $facility, 'size' => 'md', 'linked' => true])
-      @endif
-      @if($facility->hasFastResponseBadge())
-        <span class="bg-blue-100 text-blue-700 text-xs font-semibold px-2 py-1 rounded-full">⚡ Hızlı Yanıt</span>
-      @endif
-      @if($facility->hasFreeChildAccidentInsurance())
-        <span class="text-xs font-black px-2 py-1 rounded-full" style="background:#0f766e;color:#ffffff;">🛡️ Ücretsiz Ferdi Kaza Sigortası</span>
-      @endif
-      @if($section)<span class="text-xs font-semibold px-2 py-1 rounded-full" style="background: {{ $colors['soft'] }}; color: {{ $colors['primary'] }};">{{ $section['title'] }}</span>@endif
-      @include('themes._shared.partials.price-tier-badge', ['facility' => $facility])
-      @include('themes._shared.partials.segment-info-icon', ['categories' => [$facility->category], 'id' => 'segment-info-facility-'.$facility->id])
-      @if($ministryBadge = $facility->ministryVerificationBadge())<span class="{{ $ministryBadge['classes'] }} text-xs font-semibold px-2 py-1 rounded-full">{{ $ministryBadge['label'] }}</span>@endif
-      {{-- 18 Eylul 2026: kullanicinin talebi - rakip site kiyasindan gelen
-           sosyal kanit rozeti, bkz. Facility::reviewRankLabel() yorumu. --}}
-      @if(! $facility->hidesPatientReviews() && ($rankLabel = $facility->reviewRankLabel()))<span class="bg-slate-200 text-slate-800 text-xs font-semibold px-2 py-1 rounded-full">🏆 {{ $rankLabel }}</span>@endif
-    </div>
-    <h1 class="text-3xl font-black text-gray-950">{{ $facility->name }}</h1>
-    <p class="text-gray-500 mt-1">{{ $facility->city->name }} · {{ $facility->district }} · {{ $facility->category->name }}</p>
-    @endunless
-    <p class="text-sm text-gray-600 {{ $heroImage ? 'mt-5' : 'mt-3' }} italic">{{ facility_brand_framing($facility, $brand)['intro'] }}</p>
+    @if($galeriUstte)
+      @include('themes._shared.facilities.partials.galeri', ['ust' => true])
+      <div class="mt-5">@include('themes._shared.facilities.partials.ust-bilgi', ['koyu' => false])</div>
+    @elseif(! $heroImage)
+      @include('themes._shared.facilities.partials.ust-bilgi', ['koyu' => false])
+    @endif
 
     {{-- 11 Ekim 2026: kullanicinin talebi - okul.com.tr analizinden sonra
          "hizli bakis" (yas araligi/calisma saatleri/yaz okulu gibi) bilgiler
@@ -211,17 +181,34 @@
       };
       $quickGlanceValues = $quickGlanceDetail->details ?? [];
       $quickGlanceFields = match($sectionSlug) {
-        'cocuk' => [['icon' => '🎈', 'label' => 'Yaş aralığı'], ['icon' => '🕒', 'label' => 'Çalışma saatleri']],
+        // 2 Aralık 2026: çalışma saati artık adın altındaki "bugün" satırında (partials/ust-bilgi) - burada tekrar edilmez.
+        'cocuk' => [['icon' => '🎈', 'label' => 'Yaş aralığı']],
         'yasli-bakim' => [['icon' => '🛏️', 'label' => 'Kapasite'], ['icon' => '🕒', 'label' => 'Ziyaret saatleri']],
         'rehabilitasyon' => [['icon' => '⏱️', 'label' => 'Seans süresi'], ['icon' => '🏠', 'label' => 'Evde hizmet']],
         default => [],
       };
       $quickGlanceChips = collect($quickGlanceFields)
-        ->map(fn ($f) => ['icon' => $f['icon'], 'label' => $f['label'], 'value' => $quickGlanceValues[\Illuminate\Support\Str::slug($f['label'])] ?? null])
+        ->map(fn ($f) => ['icon' => $f['icon'], 'label' => $f['label'], 'value' => $yasMetni($quickGlanceValues[\Illuminate\Support\Str::slug($f['label'])] ?? null)])
         ->filter(fn ($f) => filled($f['value']));
       $hasSummerSchool = $sectionSlug === 'cocuk' && in_array('Yaz okulu programı', $facility->services ?? [], true);
+      // 2 Aralık 2026 (sayfa sadeleştirme): anlaşmalı kurumda "boş yer var" bilgisi büyük yeşil kutu yerine bu satırda
+      // küçük etiket (29 Ağustos kuralı aynen: yalnız olumlu durum, rakam yok).
+      $vacancyHighlight = null;
+      if ($facility->is_broker_managed) {
+          if ($facility->usesGenderSplitVacancy()) {
+            if ($facility->vacancy_male === true && $facility->vacancy_female === true) {
+              $vacancyHighlight = 'Bay ve Bayan için boş yer mevcut';
+            } elseif ($facility->vacancy_male === true) {
+              $vacancyHighlight = 'Bay için boş yer mevcut';
+            } elseif ($facility->vacancy_female === true) {
+              $vacancyHighlight = 'Bayan için boş yer mevcut';
+            }
+          } elseif ($facility->vacancy_general === true) {
+            $vacancyHighlight = 'Boş yer mevcut';
+          }
+      }
     @endphp
-    @if($quickGlanceChips->isNotEmpty() || $hasSummerSchool)
+    @if($quickGlanceChips->isNotEmpty() || $hasSummerSchool || $vacancyHighlight)
       <div class="mt-4 flex items-center gap-2 flex-wrap">
         @foreach($quickGlanceChips as $chip)
           <span class="inline-flex items-center gap-1.5 bg-gray-50 border border-gray-200 text-gray-700 text-xs font-bold px-3 py-1.5 rounded-full">
@@ -233,61 +220,13 @@
             <span class="text-base leading-none">☀️</span>Yaz okulu programı
           </span>
         @endif
+        @if($vacancyHighlight)
+          <span class="inline-flex items-center gap-1.5 text-xs font-black px-3 py-1.5 rounded-full" style="background:#ecfdf5;border:1px solid #a7f3d0;color:#065f46;">✓ {{ $vacancyHighlight }}</span>
+        @endif
       </div>
     @endif
 
-    {{-- 29 Agustos 2026: kullanicinin talebi - anlasmali kurumlarda boş yer
-         bilgisinin guncel tutulma ihtimali daha yuksek (biz yonetiyoruz),
-         bu yuzden POZITIF (Var) durumda sayfanin EN USTUNDE, kacirilamaz
-         bir seride vurgulanir. Rakam YOK, sadece Var/Yok - bkz. onceki
-         Facility::usesGenderSplitVacancy() yorumu, kurumlar birbirine
-         tam doluluk sayisini gostermek istemiyor. Sadece "Yok" durumunda
-         hic gosterilmez (asagidaki detay tabloda zaten var), cesaret
-         kirici bir sey one cikarilmaz. --}}
-    @if($facility->is_broker_managed)
-      @php
-        $vacancyHighlight = null;
-        if ($facility->usesGenderSplitVacancy()) {
-          if ($facility->vacancy_male === true && $facility->vacancy_female === true) {
-            $vacancyHighlight = 'Bay ve Bayan için boş yer mevcut';
-          } elseif ($facility->vacancy_male === true) {
-            $vacancyHighlight = 'Bay için boş yer mevcut';
-          } elseif ($facility->vacancy_female === true) {
-            $vacancyHighlight = 'Bayan için boş yer mevcut';
-          }
-        } elseif ($facility->vacancy_general === true) {
-          $vacancyHighlight = 'Boş yer mevcut';
-        }
-      @endphp
-      @if($vacancyHighlight)
-        <div class="mt-4 flex items-center gap-2 rounded-xl bg-emerald-50 border border-emerald-200 px-4 py-3">
-          <span class="text-emerald-600 font-black">✓</span>
-          <span class="text-sm font-black text-emerald-800">{{ $vacancyHighlight }}</span>
-        </div>
-      @endif
-    @endif
 
-    {{-- 10 Eylul 2026: kullanicinin talebi - anlasmali kres/anaokullarina
-         kayit yaptiran cocuk icin bakimevleri.com'un UCRETSIZ yaptirdigi
-         1 yillik ferdi kaza sigortasini dikkat cekici sekilde anlatan
-         kutu. Kosul: Facility::hasFreeChildAccidentInsurance() (SADECE
-         anlasmali + 'kres-ve-anaokulu' kategorisi). --}}
-    @if($facility->hasFreeChildAccidentInsurance())
-      <div class="mt-5 rounded-2xl border-2 p-5 shadow-sm" style="border-color:#5eead4;background:#f0fdfa;">
-        <div class="flex items-start gap-3">
-          <span class="text-3xl leading-none">🛡️</span>
-          <div>
-            <h3 class="font-black text-lg" style="color:#134e4a;">Çocuğunuza 1 Yıl Ücretsiz Ferdi Kaza Sigortası</h3>
-            {{-- 28 Ekim 2026: kullanıcının talebi - uzun açıklama metni kaldırıldı (ana sayfadaki kutuda olduğu gibi). --}}
-            <p class="text-xs mt-2" style="color:#0f766e;">
-              Bu ayrıcalıktan yararlanabilmeniz için kurumla doğrudan değil, platformumuz üzerinden iletişime geçmeniz gerekir;
-              sigorta süreci yalnızca bu şekilde tamamlanan kayıtlar için bakimevleri.com tarafından başlatılır.
-              Yalnızca anlaşmalı kreş ve anaokullarında geçerlidir.
-            </p>
-          </div>
-        </div>
-      </div>
-    @endif
 
     {{-- 12 Agustos 2026: kullanicinin talebi - "ucret bilgisi al" formu
          sayfada VAR ama sag sutunda (mobilde galeri/yorum/soru/benzer
@@ -300,72 +239,24 @@
         💬 Ücret / Teklif Bilgisi Al
       </a>
     @endif
-    <div class="mt-3 grid sm:grid-cols-3 gap-3">
+    {{-- 2 Aralık 2026 (kullanıcının talebi): 3 ikincil buton alt alta büyük kutular olarak sayfayı uzatıyordu - tek satır, küçük. --}}
+    <div class="mt-3" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(0,1fr));gap:8px;">
       @if($acceptsFamilyRequests)
-        <button type="button" class="js-engagement-toggle rounded-xl border border-gray-200 bg-white px-4 py-3 text-sm font-black text-gray-700" data-mode="favorites" data-id="{{ $facility->id }}" data-slug="{{ $facility->slug }}">Favori</button>
-        <button type="button" class="js-engagement-toggle rounded-xl border border-gray-200 bg-white px-4 py-3 text-sm font-black text-gray-700" data-mode="compare" data-id="{{ $facility->id }}">Karşılaştır</button>
+        <button type="button" class="js-engagement-toggle rounded-lg border border-gray-200 bg-white px-1 py-2 text-xs font-black text-gray-700" data-mode="favorites" data-id="{{ $facility->id }}" data-slug="{{ $facility->slug }}">Favori</button>
+        <button type="button" class="js-engagement-toggle rounded-lg border border-gray-200 bg-white px-1 py-2 text-xs font-black text-gray-700" data-mode="compare" data-id="{{ $facility->id }}">Karşılaştır</button>
       @endif
-      <a href="{{ brand_route('engagement.wizard', $sectionSlug ? ['bolum' => $sectionSlug] : []) }}" class="rounded-xl border border-gray-200 bg-white px-4 py-3 text-sm font-black text-center text-gray-700">Sihirbaza git</a>
+      <a href="{{ brand_route('engagement.wizard', $sectionSlug ? ['bolum' => $sectionSlug] : []) }}" class="rounded-lg border border-gray-200 bg-white px-1 py-2 text-xs font-black text-center text-gray-700">Sihirbaza git</a>
     </div>
 
+    {{-- 2 Aralık 2026: kurumun kendi tanıtımı başlıklı ve üstte (eskiden ~50 satırlık özellik listesinin altında, başlıksızdı). --}}
+    @if(filled($facility->publicDescription()))
+      <section class="mt-6">
+        <h2 class="text-xl font-black text-gray-950 mb-2">{{ $seoAd }} Hakkında</h2>
+        <p class="text-gray-700 leading-relaxed" style="white-space: pre-line;">{{ $facility->publicDescription() }}</p>
+      </section>
+    @endif
 
-    @php
-      $brandTheme = current_brand()['theme'];
-      $quality = $facility->profileQuality();
-      $scoreBase = $quality['score'];
-      $scoreLabel = $brandTheme === 'bakimeviara' ? 'Aile uygunluk skoru' : ($brandTheme === 'bakimevleri' ? 'Veri kalite skoru' : 'Hızlı skor');
-    @endphp
-    <div class="mt-6 grid sm:grid-cols-3 gap-3">
-      <div class="rounded-xl border border-gray-100 bg-white p-4 shadow-sm">
-        <div class="text-sm font-black text-gray-500">{{ $scoreLabel }}</div>
-        <div class="text-3xl font-black mt-1" style="color: {{ $colors['primary'] }};">{{ round($scoreBase) }}/100</div>
-      </div>
-      <div class="rounded-xl border border-gray-100 bg-white p-4 shadow-sm">
-        @if($facility->hidesPatientReviews())
-          {{-- 28 Ekim 2026: TTB kılavuzu - sağlık kuruluşlarında puan gösterilmez. --}}
-          <div class="text-sm font-black text-gray-500">Değerlendirmeler</div>
-          @if($facility->google_maps_url)<a href="{{ $facility->google_maps_url }}" target="_blank" rel="noopener nofollow" class="block text-base font-black mt-2 underline" style="color: {{ $colors['primary'] }};">Google'da gör →</a>@else<div class="text-lg font-black text-gray-400 mt-2">—</div>@endif
-        @elseif($facility->approved_reviews_avg_rating)
-          <div class="text-sm font-black text-gray-500">Yorum puanı</div>
-          <div class="text-3xl font-black text-amber-500 mt-1">★ {{ number_format($facility->approved_reviews_avg_rating, 1) }}</div>
-        @elseif($facility->rating > 0)
-          <div class="text-sm font-black text-gray-500">Google puanı</div>
-          <div class="text-3xl font-black text-amber-500 mt-1">★ {{ number_format($facility->rating, 1) }}</div>
-        @else
-          <div class="text-sm font-black text-gray-500">Yorum puanı</div>
-          <div class="text-lg font-black text-gray-400 mt-2">Henüz puan yok</div>
-        @endif
-      </div>
-      <div class="rounded-xl border border-gray-100 bg-white p-4 shadow-sm">
-        <div class="text-sm font-black text-gray-500">Güven sinyali</div>
-        @if($facility->site_visited_at)
-          <div class="text-lg font-black text-emerald-700 mt-2">Ekibimizce ziyaret edildi</div>
-        @else
-          <div class="text-lg font-black text-gray-950 mt-2">{{ $acceptsFamilyRequests ? 'Onaylı kurum' : 'Profil doğrulama bekliyor' }}</div>
-        @endif
-      </div>
-    </div>
-    @php
-      $galleryImages = $facility->images->take(10);
-      $galleryCount = $galleryImages->count();
-      // 19 Agustos 2026: kullanicinin talebi - admin/kurum yetkilisi hangi
-      // gorselin ANA (kapak) gorsel oldugunu secebiliyor (bkz.
-      // Facility::primaryImage()). Ana gorsel her zaman BUYUK alanda
-      // gosterilir, galerideki dogal sirasi (kucuk resim seridi) BOZULMAZ -
-      // sadece hangisinin baslangicta acik oldugu degisir.
-      $primaryImage = $facility->primaryImage();
-      $primaryIndex = 0;
-      $secondaryEntries = [];
-      foreach ($galleryImages as $idx => $img) {
-        if ($primaryImage && $img->id === $primaryImage->id) {
-          $primaryIndex = $idx;
-          continue;
-        }
-        if (count($secondaryEntries) < 4) {
-          $secondaryEntries[] = ['index' => $idx, 'image' => $img];
-        }
-      }
-    @endphp
+    {{-- 2 Aralık 2026 (kullanıcının talebi): tanıtım videosu "Hakkında" yazısının altında. --}}
     {{-- 27 Agustos 2026: kullanicinin talebi - SADECE anlasmali kurumlar
          icin tanitim videosu (bkz. Admin\FacilityController::storeUploadedVideo()
          ayni tarihli yorum). Galeriden ONCE, cunku video fotografdan
@@ -429,360 +320,10 @@
       </section>
     @endif
 
-    <section class="mt-6 rounded-2xl border border-gray-100 bg-white p-4 shadow-sm">
-      <div class="flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between mb-4">
-        <div>
-          <div class="text-sm font-black" style="color: {{ $colors['primary'] }};">Kurum görselleri</div>
-          <h2 class="text-xl font-black text-gray-950">Fotoğraf galerisi</h2>
-        </div>
-        <div class="text-xs font-semibold text-gray-500">{{ $galleryCount }}/10 görsel</div>
-      </div>
 
-      @php $galleryId = 'ps-gallery-'.$facility->id; @endphp
-      @if($galleryImages->isNotEmpty())
-        {{-- 19 Agustos 2026: kullanicinin bildirdigi gercek hata - 5'ten az
-             gorsel oldugunda kalan slotlar "Ek görsel alanı" yazan bos,
-             kesik cizgili kutularla doldueruluyordu; ziyaretcilere bozuk/
-             eksik gorunuyordu. Bu doldurma kaldirildi - sadece GERCEKTEN var
-             olan gorseller gosterilir. Ayrica kullanicinin talebi: ana
-             gorselin uzerine sol/sag ok (tiklayinca sayfa icinde diger
-             gorsele gecer, sayfa yenilenmez) ve sag ustte "x/toplam" sayaci
-             eklendi - buyutme (lightbox) davranisi ayni sekilde calismaya
-             devam ediyor, sadece tiklanan gorselin GUNCEL index'inden acilir. --}}
-        <div class="grid lg:grid-cols-[1.5fr_1fr] gap-3">
-          <div class="relative">
-            <img id="{{ $galleryId }}-main" src="{{ facility_asset(($primaryImage ?? $galleryImages->first())->path) }}" onclick="openFacilityGalleryAt('{{ $galleryId }}', window.facilityGalleryIndex['{{ $galleryId }}'] ?? {{ $primaryIndex }})" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();openFacilityGalleryAt('{{ $galleryId }}', window.facilityGalleryIndex['{{ $galleryId }}'] ?? {{ $primaryIndex }});}" tabindex="0" role="button" aria-label="Galeriyi büyük görüntüle" class="h-72 w-full rounded-xl object-cover border border-gray-100 cursor-zoom-in hover:opacity-90 transition focus:outline-none focus:ring-2 focus:ring-offset-2" style="--tw-ring-color: {{ $colors['primary'] }};" alt="{{ $facility->imageAltText() }} - ana görsel">
-            @if($galleryCount > 1)
-              <button type="button" onclick="event.stopPropagation(); shiftFacilityMainImage('{{ $galleryId }}', -1)" aria-label="Önceki görsel" class="absolute left-2 top-1/2 -translate-y-1/2 w-9 h-9 rounded-full bg-gray-950/60 text-white text-lg flex items-center justify-center hover:bg-gray-950/80 transition">‹</button>
-              <button type="button" onclick="event.stopPropagation(); shiftFacilityMainImage('{{ $galleryId }}', 1)" aria-label="Sonraki görsel" class="absolute right-2 top-1/2 -translate-y-1/2 w-9 h-9 rounded-full bg-gray-950/60 text-white text-lg flex items-center justify-center hover:bg-gray-950/80 transition">›</button>
-              <span id="{{ $galleryId }}-counter" class="absolute top-2 right-2 bg-gray-950/70 text-white text-xs font-bold px-2 py-1 rounded-full pointer-events-none">{{ $primaryIndex + 1 }}/{{ $galleryCount }}</span>
-            @endif
-          </div>
-          @if($galleryCount > 1)
-            <div class="grid grid-cols-2 gap-3">
-              @foreach($secondaryEntries as $entry)
-                <img loading="lazy" decoding="async" src="{{ facility_asset($entry['image']->path) }}" onclick="openFacilityGalleryAt('{{ $galleryId }}', {{ $entry['index'] }})" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();openFacilityGalleryAt('{{ $galleryId }}', {{ $entry['index'] }});}" tabindex="0" role="button" aria-label="Galeri görseli, büyük görüntüle" class="h-[132px] w-full rounded-xl object-cover border border-gray-100 cursor-zoom-in hover:opacity-90 transition focus:outline-none focus:ring-2 focus:ring-offset-2" style="--tw-ring-color: {{ $colors['primary'] }};" alt="{{ $facility->imageAltText() }} - galeri görseli">
-              @endforeach
-            </div>
-          @endif
-        </div>
-        <script>
-          window.facilityGalleryImages = window.facilityGalleryImages || {};
-          window.facilityGalleryIndex = window.facilityGalleryIndex || {};
-          window.facilityGalleryIndex['{{ $galleryId }}'] = {{ $primaryIndex }};
-          window.facilityGalleryImages['{{ $galleryId }}'] = @json($galleryImages->map(fn ($img) => facility_asset($img->path))->values());
-          window.shiftFacilityMainImage = window.shiftFacilityMainImage || function (containerId, delta) {
-            var imgs = window.facilityGalleryImages[containerId];
-            if (!imgs || imgs.length < 2) return;
-            var idx = (window.facilityGalleryIndex[containerId] || 0) + delta;
-            idx = ((idx % imgs.length) + imgs.length) % imgs.length;
-            window.facilityGalleryIndex[containerId] = idx;
-            var mainImg = document.getElementById(containerId + '-main');
-            if (mainImg) mainImg.src = imgs[idx];
-            var counter = document.getElementById(containerId + '-counter');
-            if (counter) counter.textContent = (idx + 1) + '/' + imgs.length;
-          };
-        </script>
-      @else
-        <div class="h-72 rounded-xl relative overflow-hidden flex flex-col items-center justify-center text-center px-6" style="background: {{ $colors['soft'] }};">
-          @if($section['hero_image'] ?? null)
-            <img src="{{ $section['hero_image'] }}" alt="" class="absolute inset-0 w-full h-full object-cover opacity-25">
-          @endif
-          <div class="relative">
-            <span class="inline-flex rounded-xl p-3 mb-3 bg-white shadow-sm" style="color: {{ $colors['primary'] }};">
-              @if($section)@include('themes._shared.partials.section-icon', ['section' => $section, 'class' => 'w-6 h-6'])@endif
-            </span>
-            <div class="text-lg font-black text-gray-800">Bu kurum henüz galeri görseli eklememiş</div>
-            <p class="text-sm text-gray-500 mt-2 max-w-md">Kurum yetkilisi panelden en fazla 10 gerçek kurum görseli yükleyebilir. Görseller eklendiğinde ziyaretçiler odaları, ortak alanları ve hizmet ortamını burada inceleyebilir.</p>
-          </div>
-        </div>
-      @endif
-
-      <div id="{{ $galleryId }}" class="grid grid-cols-5 sm:grid-cols-10 gap-2 mt-3">
-        @foreach($galleryImages as $img)
-          <a href="{{ facility_asset($img->path) }}" data-pswp-width="1600" data-pswp-height="1200" data-image-id="{{ $img->id }}" target="_blank" rel="noopener">
-            <img loading="lazy" decoding="async" src="{{ facility_asset($img->path) }}" class="h-16 w-full rounded-lg object-cover border border-gray-100 cursor-zoom-in hover:opacity-80 transition" alt="{{ $facility->imageAltText() }} - küçük görsel">
-          </a>
-        @endforeach
-      </div>
-    </section>
-    @include('themes._shared.partials.image-lightbox')
-    <script>document.addEventListener('DOMContentLoaded', function () { initFacilityGallery('{{ $galleryId }}', @json(brand_route('facilities.image.viewed', ['slug' => $facility->slug, 'image' => '__IMAGE_ID__']))); });</script>
-
-    {{-- 19 Agustos 2026: kullanicinin talebi - kurum yetkilisinin panelden
-         yukledigi haftalik yemek listesi, ziyaretcinin tiklayip
-         buyutebilecegi sekilde kurum sayfasinda gosterilir. Kullanicinin
-         ek talebi: "farkli bir alanda yayinlanmali, dikkat cekmeli" -
-         galeriden/diger kartlardan bilerek farkli (turuncu/amber vurgulu,
-         rozetli) bir tasarim; sade beyaz kart yerine goze carpsin. --}}
-    {{-- 20 Eylul 2026: kullanicinin bildirdigi gercek mantik hatasi -
-         Rehabilitasyon bolumundeki bir kurumda (fizik tedavi merkezi vb.)
-         "Yemek Listesi" karti anlamsiz gorunuyordu, kategoriden bagimsiz
-         SADECE menu_image_path doluysa gosteriliyordu. Artik sadece yemek
-         hizmetinin gercekten anlamli oldugu bolumlerde (yasli bakim,
-         cocuk) gosterilir. --}}
-    @if($facility->menu_image_path && in_array($sectionSlug, ['yasli-bakim', 'cocuk'], true))
-      @php
-        $menuGalleryId = 'ps-menu-'.$facility->id;
-        $menuIsPdf = str_ends_with(strtolower($facility->menu_image_path), '.pdf');
-      @endphp
-      <div class="mt-6 bg-gradient-to-br from-orange-50 to-amber-50 border-2 border-orange-300 rounded-xl p-5 shadow-sm">
-        <div class="flex items-center gap-2 mb-3">
-          <span class="text-2xl leading-none">🍽️</span>
-          <h3 class="font-black text-orange-950 text-lg">Yemek Listesi</h3>
-          @if($facility->menu_image_updated_at && $facility->menu_image_updated_at->gt(now()->subDays(7)))
-            <span class="bg-orange-600 text-white text-[10px] font-black px-2 py-0.5 rounded-full">GÜNCEL</span>
-          @endif
-        </div>
-        @if($menuIsPdf)
-          <a href="{{ facility_asset($facility->menu_image_path) }}" target="_blank" rel="noopener" class="inline-flex items-center gap-2 rounded-lg bg-white border-2 border-orange-300 px-4 py-3 text-sm font-black text-orange-900 hover:bg-orange-100 transition">
-            📄 Yemek Listesini Görüntüle (PDF)
-          </a>
-        @else
-          <div id="{{ $menuGalleryId }}">
-            <a href="{{ facility_asset($facility->menu_image_path) }}" data-pswp-width="1600" data-pswp-height="2000" target="_blank" rel="noopener" class="relative inline-block group">
-              <img loading="lazy" decoding="async" src="{{ facility_asset($facility->menu_image_path) }}" class="rounded-lg h-20 object-cover border-2 border-white shadow cursor-zoom-in group-hover:opacity-90 transition" alt="{{ $facility->name }} yemek listesi">
-              <span class="absolute bottom-1 right-1 bg-gray-950/80 text-white text-[10px] font-semibold px-1.5 py-0.5 rounded-full flex items-center gap-1">🔍 Büyüt</span>
-            </a>
-          </div>
-          <script>document.addEventListener('DOMContentLoaded', function () { initFacilityGallery('{{ $menuGalleryId }}'); });</script>
-        @endif
-        @if($facility->menu_image_updated_at)
-          <p class="text-xs text-orange-800/70 mt-2">Son güncelleme: {{ $facility->menu_image_updated_at->diffForHumans() }}</p>
-        @endif
-      </div>
-    @endif
-
-    {{-- 17 Agustos 2026: kullanicinin talebi - Kurum Performansi karti
-         galerinin hemen altina tasindi. Herkese acik alanda SADECE
-         goruntulenme rakami gosterilir; telefon/WhatsApp tiklamasi baslik
-         olarak gorunur ama rakami kilitlidir - bu veriyi sadece sahiplenmis
-         kurumun yetkilisi kendi panelinden gorebilir (bkz. facility/
-         dashboard.blade.php Performans Trendi). Amac: somut talep kanitini
-         gostermek ama detayi sahiplenme icin bir tesvik olarak saklamak.
-         28 Agustos 2026: kullanicinin talebi - bu karttaki goruntulenme
-         sayisi eskiden SON 30 GUN (engagementStats30d) idi, sahiplenme
-         sayfasindaki TUM ZAMANLAR sayisiyla (views_count) FARKLI
-         gorunuyordu ("111 vs 9" gibi) ve kafa karistiriyordu. Artik HER
-         YERDE (bu kart, sahiplenme sayfasi, kurum panelinin kendi
-         gosterge paneli) AYNI TEK sayi (views_count, hic kucuk gorunmez,
-         sadece buyur) kullaniliyor - iki farkli sayi asla gorunmez. --}}
-    @php $perf = $facility->performanceSummary(); @endphp
-    <div class="mt-6 bg-white border border-gray-100 rounded-xl p-5 shadow-sm">
-      <h3 class="font-black text-gray-950 mb-1">Kurum Performansı</h3>
-      {{-- 30 Eylul 2026: kullanicinin talebi - goruntulenme artik "bu ay"
-           sayaci oldugu icin "yayina basladigindan bu yana" ifadesi
-           celisiyordu, notu asagidaki metrige tasidik (bkz. yukarida). --}}
-      <p class="text-xs text-gray-400 mb-3">Güncel performans özeti</p>
-      <div class="grid grid-cols-2 sm:grid-cols-4 gap-4 text-sm">
-        <div>
-          <div class="text-gray-500 text-xs">👁️ Profil görüntüleme</div>
-          <div class="font-black">{{ number_format($perf['views_count'], 0, ',', '.') }}</div>
-          {{-- 30 Eylul 2026: kullanicinin talebi - ana rakam "bu AY"
-               (her ay basinda sifirlanir), yaninda kucuk bir "bu hafta"
-               trend rozeti + ikisini de aciklayan kisa bir not (kucuk,
-               dikkat cekici olmali - bkz. Facility::monthlyDisplayViewsCount()/
-               displayViewsCount(), Console\Commands\ResetMonthlyViewCounters/
-               ResetWeeklyViewCounters). --}}
-          <div class="flex flex-wrap items-center gap-1 mt-1">
-            <span class="inline-block text-[10px] font-bold px-1.5 py-0.5 rounded-full bg-blue-100 text-blue-700">📅 Bu ay</span>
-            <span class="inline-block text-[10px] font-bold px-1.5 py-0.5 rounded-full bg-amber-100 text-amber-700">🔄 {{ number_format($perf['weekly_views_count'], 0, ',', '.') }} bu hafta</span>
-          </div>
-          <div class="text-[10px] text-gray-400 mt-1 max-w-[160px]">Aylık sayaç her ay başında, haftalık sayaç her Pazar akşamı yenilenir.</div>
-        </div>
-        <div>
-          <div class="text-gray-500 text-xs">📞 Telefon tıklaması</div>
-          <div class="font-black text-gray-300">🔒</div>
-        </div>
-        <div>
-          <div class="text-gray-500 text-xs">💬 WhatsApp tıklaması</div>
-          <div class="font-black text-gray-300">🔒</div>
-        </div>
-        <div>
-          <div class="text-gray-500 text-xs">Son Güncelleme</div>
-          <div class="font-black">{{ $perf['last_updated_at']->diffForHumans() }}</div>
-        </div>
-      </div>
-      <p class="text-xs text-gray-400 mt-2">🔒 Bu veriyi sadece kurum yetkilileri görebilir.</p>
-      <div class="mt-3 flex gap-2 flex-wrap">
-        @if($perf['is_claimed'])
-          <span class="bg-green-100 text-green-700 text-xs font-semibold px-2 py-0.5 rounded-full">Yetkilisi tarafından doğrulandı{{ $perf['claimed_at'] ? ' · '.$perf['claimed_at']->format('d.m.Y') : '' }}</span>
-        @elseif($facility->is_broker_managed)
-          <span class="bg-blue-100 text-blue-700 text-xs font-semibold px-2 py-0.5 rounded-full">🤝 Anlaşmalı kurum</span>
-        @endif
-      </div>
-    </div>
-
-    {{-- 30 Ekim 2026: kullanıcının talebi - çalışma saatleri. Bugünün satırı ve
-         "şu an açık/kapalı" bilgisi tarayıcıda (Türkiye saatiyle) hesaplanır;
-         sayfa önbelleğe alınsa bile doğru kalır. --}}
-    @if($saatSatirlari = $facility->openingHoursRows())
-      <div class="mt-6 bg-white border border-gray-100 rounded-xl p-5 shadow-sm" id="calisma-saatleri">
-        <div class="flex items-center justify-between gap-3 mb-3 flex-wrap">
-          <h3 class="font-black text-gray-950">🕒 Çalışma saatleri</h3>
-          <span class="js-saat-durum text-xs font-black px-2.5 py-1 rounded-full" style="display:none;"></span>
-        </div>
-        <table style="width:100%;border-collapse:collapse;font-size:14px;">
-          @foreach($saatSatirlari as $gun => $saat)
-            <tr class="js-saat-satir" data-gun="{{ $loop->index }}" data-saat="{{ $saat }}" style="border-top:1px solid #f3f4f6;">
-              <td style="padding:7px 8px;font-weight:700;color:#374151;">{{ $gun }}</td>
-              <td style="padding:7px 8px;text-align:right;color:{{ $saat === 'Kapalı' ? '#9ca3af' : '#111827' }};font-weight:600;">{{ $saat }}</td>
-            </tr>
-          @endforeach
-        </table>
-        <p class="mt-3 text-xs text-gray-500">Saatler değişebilir; ziyaretten önce kurumu arayarak teyit etmenizi öneririz.</p>
-      </div>
-      <script>
-        (function () {
-          try {
-            var simdi = new Date(new Date().toLocaleString('en-US', { timeZone: 'Europe/Istanbul' }));
-            var bugun = (simdi.getDay() + 6) % 7;
-            var dakika = simdi.getHours() * 60 + simdi.getMinutes();
-            var acik = false, satir = document.querySelector('.js-saat-satir[data-gun="' + bugun + '"]');
-            if (!satir) return;
-            satir.style.background = '#f0fdfa';
-            satir.cells[0].textContent += ' (bugün)';
-            var saat = satir.getAttribute('data-saat');
-            if (saat === '24 saat açık') { acik = true; }
-            else {
-              (saat.match(/\d{1,2}:\d{2}–\d{1,2}:\d{2}/g) || []).forEach(function (a) {
-                var p = a.split('–').map(function (x) { var s = x.split(':'); return +s[0] * 60 + +s[1]; });
-                if (p[1] <= p[0]) p[1] += 1440;
-                if (dakika >= p[0] && dakika < p[1]) acik = true;
-              });
-            }
-            var etiket = document.querySelector('.js-saat-durum');
-            etiket.textContent = acik ? '● Şu an açık' : '● Şu an kapalı';
-            etiket.style.background = acik ? '#dcfce7' : '#fee2e2';
-            etiket.style.color = acik ? '#166534' : '#991b1b';
-            etiket.style.display = 'inline-block';
-          } catch (e) {}
-        })();
-      </script>
-    @endif
-
-    @if($facility->hasPreciseLocation())
-      {{-- 17 Agustos 2026: kullanicinin talebi - Google Haritalar konumu.
-           SADECE gercek adresten geocode edilmis kurumlarda gosterilir
-           (bkz. Facility::hasPreciseLocation) - il merkezi yedek
-           koordinatiyla aileyi yanlis yere yonlendirmemek icin. --}}
-      <div class="mt-6 bg-white border border-gray-100 rounded-xl p-5 shadow-sm">
-        <h3 class="font-black text-gray-950 mb-3">Konum</h3>
-        <div class="rounded-lg overflow-hidden border border-gray-100">
-          <iframe
-            title="{{ $facility->name }} konumu"
-            src="https://maps.google.com/maps?q={{ $facility->lat }},{{ $facility->lng }}&z=15&output=embed"
-            width="100%" height="280" style="border:0" loading="lazy" referrerpolicy="no-referrer-when-downgrade">
-          </iframe>
-        </div>
-        <a href="https://www.google.com/maps/dir/?api=1&destination={{ $facility->lat }},{{ $facility->lng }}" data-kurum-iletisim="yol" target="_blank" rel="noopener" class="mt-3 inline-flex items-center gap-2 text-sm font-black" style="color: {{ $colors['primary'] }};">📍 Yol tarifi al</a>
-      </div>
-    @endif
-
-    {{-- 25 Ekim 2026: kurumun yayındaki web sitesi - ziyaretçiye ve arama motorlarına güçlü bağlantı. --}}
-    @php $kurumSitesi = \App\Models\FacilityWebsite::where('facility_id', $facility->id)->where('status', 'yayinda')->first(); @endphp
-    @if($kurumSitesi)
-      <a href="{{ $kurumSitesi->publicUrl() }}" target="_blank" rel="noopener" class="mt-6 flex items-center justify-between gap-3 rounded-xl border bg-white p-5 shadow-sm hover:shadow-md transition" style="border-color: {{ $colors['primary'] }}; text-decoration:none;">
-        <span><span class="block text-xs font-black uppercase tracking-wider" style="color: {{ $colors['primary'] }};">Kurumun web sitesi</span><span class="block font-black text-gray-950 mt-1">{{ $facility->name }} — resmi sitesini ziyaret edin</span><span class="block text-sm font-bold mt-1" style="color: {{ $colors['primary'] }}; word-break: break-all;">{{ \App\Models\FacilityWebsite::displayAddress($kurumSitesi->publicUrl()) }}</span></span>
-        <span class="text-2xl" aria-hidden="true">🌐</span>
-      </a>
-    @endif
-
-    <div class="mt-6 rounded-xl border border-gray-100 bg-white p-5 shadow-sm">
-      <div class="text-sm font-black mb-3" style="color: {{ $colors['primary'] }};">Bu bölümde sorulacak aksiyonlar</div>
-      <div class="grid sm:grid-cols-3 gap-3">
-        @foreach($sectionActions as $action)
-          <div class="rounded-lg px-3 py-3 text-sm font-semibold" style="background: {{ $colors['soft'] }}; color: {{ $colors['primary'] }};">{{ $action }}</div>
-        @endforeach
-      </div>
-    </div>
-
-    @if(!empty($sectionChecklist))
-    <div class="mt-6 rounded-xl border border-gray-100 bg-white p-5 shadow-sm">
-      <div class="flex items-center justify-between gap-4 mb-4">
-        <div>
-          <div class="text-sm font-black" style="color: {{ $colors['primary'] }};">Detaylı kontrol listesi</div>
-          <h2 class="text-xl font-black text-gray-950">Görüşmeden önce işaretleyin</h2>
-        </div>
-        <a href="{{ brand_route('engagement.compare') }}" class="text-sm font-black text-primary">Karşılaştırmaya git →</a>
-      </div>
-      <div class="grid sm:grid-cols-2 gap-3">
-        @foreach($sectionChecklist as $item)
-          <label class="flex items-start gap-3 rounded-lg border border-gray-100 bg-gray-50 px-3 py-3 text-sm font-semibold text-gray-700">
-            <input type="checkbox" class="mt-1 rounded border-gray-300">
-            <span>{{ $item }}</span>
-          </label>
-        @endforeach
-      </div>
-    </div>
-    @endif
-
-    {{-- 31 Agustos 2026: kullanicinin talebi - "kurum kartlarinda bazi
-         ozellikler yazmadan kullanicilar goremiyor, bos dahi olsa BUTUN
-         ozellik ve alanlari kullanicilar gorsun". Eskiden SADECE kurumun
-         isaretledigi ozellikler (varsa) rozet olarak goruluyordu, hicbiri
-         isaretlenmemisse bolum tamamen kayboluyordu. Artik bolumun TUM
-         olasi ozellikleri (config/brands.php service_sections.*.features)
-         her zaman listelenir, kurumda VARSA vurgulu/isaretli, YOKSA soluk
-         gorunur - "hicbir sey girilmemis" ile "hicbir ozelligi yok" farki
-         artik gorunur, bilgi eksikligi gizlenmiyor. --}}
-    {{-- 11 Ekim 2026: kullanicinin bildirdigi gercek hata - "cocuk" bolumu
-         45 ozellige cikarildiktan sonra (bkz. 11 Ekim 2026 ayni konulu
-         config/brands.php yorumu) hepsi TEK "Çocuk Özellikleri" basligi
-         altinda tek bir karma listeye donusmustu - "Yaş grubu" ile
-         "Montessori" ile "Yüzme" ile "İngilizce" ayni semsiye baslikta
-         anlamsiz duruyordu. config/brands.php'deki feature_groups (zaten
-         profile.blade.php duzenleme formunda kullaniliyordu, bkz. 11 Ekim
-         2026 ayni tarihli yorum) VARSA, her grup kendi basligiyla AYRI bir
-         bolum olarak gosterilir; YOKSA (yasli-bakim/rehabilitasyon, henuz
-         grup tanimlanmamis bolumler) eski tek-liste davranisi devam eder. --}}
-    @if(!empty($section['features']) && !empty($facility->services))
-      @if(!empty($section['feature_groups']))
-        @foreach($section['feature_groups'] as $groupTitle => $groupFeatures)
-          <div class="mt-5">
-            <div class="text-sm font-black text-gray-950 mb-2">{{ $groupTitle }}</div>
-            <div class="grid grid-cols-2 sm:grid-cols-3 gap-2">
-              @foreach($groupFeatures as $feature)
-                @php $hasFeature = in_array($feature, $facility->services ?? [], true); @endphp
-                <div class="flex items-center gap-2 text-xs px-3 py-2 rounded-lg border {{ $hasFeature ? 'bg-green-50 border-green-200 text-green-800 font-semibold' : 'bg-gray-50 border-gray-100 text-gray-400' }}">
-                  <span>{{ $hasFeature ? '✓' : '—' }}</span>
-                  <span>{{ $feature }}</span>
-                </div>
-              @endforeach
-            </div>
-          </div>
-        @endforeach
-      @else
-        <div class="mt-5">
-          <div class="text-sm font-black text-gray-950 mb-2">{{ $section['title'] ?? 'Kurum' }} Özellikleri</div>
-          <div class="grid grid-cols-2 sm:grid-cols-3 gap-2">
-            @foreach($section['features'] as $feature)
-              @php $hasFeature = in_array($feature, $facility->services ?? [], true); @endphp
-              <div class="flex items-center gap-2 text-xs px-3 py-2 rounded-lg border {{ $hasFeature ? 'bg-green-50 border-green-200 text-green-800 font-semibold' : 'bg-gray-50 border-gray-100 text-gray-400' }}">
-                <span>{{ $hasFeature ? '✓' : '—' }}</span>
-                <span>{{ $feature }}</span>
-              </div>
-            @endforeach
-          </div>
-        </div>
-      @endif
-    @endif
-
-    @php $extraServices = collect($facility->services ?? [])->diff($section['features'] ?? []); @endphp
-    @if($extraServices->isNotEmpty())
-      <div class="flex gap-2 flex-wrap mt-3">
-        @foreach($extraServices as $service)
-          <span class="bg-gray-100 text-gray-700 text-xs px-3 py-1 rounded-full">{{ $service }}</span>
-        @endforeach
-      </div>
-    @endif
-
-    {{-- 22 Eylul 2026: kullanicinin talebi - yorum bazli aciklamalar birden
-         fazla cumle/satirdan olusuyor (bkz. OpsController::generateDescriptions
-         FromReviews), ama duz bir <p> icindeki "\n\n" tarayicida gorunmez
-         hale geliyordu (HTML bosluklari birlestirir) - hepsi TEK satira
-         yapisiyordu. white-space:pre-line satir sonlarini KORUR. --}}
-    @if(filled($facility->publicDescription()))<p class="mt-6 text-gray-700 leading-relaxed" style="white-space: pre-line;">{{ $facility->publicDescription() }}</p>@endif
+    {{-- 2 Aralık 2026 (kullanıcının talebi: "mantıklı bir yapılandırma"): sayfa sırası - üst bilgi (ad, yer, puan, bugünkü
+         saat) → yaş/boş yer + teklif butonu → hakkında → temel bilgiler ve detaylar → özellikler → çalışma saatleri, konum,
+         web sitesi → yemek listesi, video, sigorta → (yetkiliye performans) → kontrol listesi → yorumlar, SSS, formlar. --}}
 
     <div class="mt-6 grid grid-cols-2 gap-4 text-sm">
       @if($facility->capacity)
@@ -893,14 +434,22 @@
           $sectionDetailValues[$key] = $sectionDetailValues[$key] ?? $matchedDementiaFeatures->implode(', ');
         }
       }
+      // 2 Aralık 2026: yaş biçimi tek tip; "Çalışma saatleri" boşsa kurumun kayıtlı saatleri (eskiden üstte saatler
+      // varken burada "Belirtilmedi" yazıyordu); doldurulmamış alanlar gösterilmez (kullanıcı onayı).
+      $yasKey = \Illuminate\Support\Str::slug('Yaş aralığı');
+      if (isset($sectionDetailValues[$yasKey])) {
+          $sectionDetailValues[$yasKey] = $yasMetni($sectionDetailValues[$yasKey]);
+      }
+      $saatKey = \Illuminate\Support\Str::slug('Çalışma saatleri');
+      if (blank($sectionDetailValues[$saatKey] ?? null) && ($saatOzet = $facility->openingHoursSummary())) {
+          $sectionDetailValues[$saatKey] = $saatOzet;
+      }
       $sectionDetailFieldList = collect($section['profile_fields'] ?? [])->map(fn ($label) => [
         'key' => \Illuminate\Support\Str::slug($label),
         'label' => $label,
       ]);
       // Hic detay girilmemisse blok tamamen gizlenir; en az biri doluysa (31 Agustos talebi) hepsi listelenir.
-      if ($sectionDetailFieldList->filter(fn ($f) => filled($sectionDetailValues[$f['key']] ?? null))->isEmpty()) {
-        $sectionDetailFieldList = collect();
-      }
+      $sectionDetailFieldList = $sectionDetailFieldList->filter(fn ($f) => filled($sectionDetailValues[$f['key']] ?? null))->values();
     @endphp
     @if($sectionDetailFieldList->isNotEmpty())
       <div class="mt-6 rounded-xl border border-gray-100 bg-white p-5 shadow-sm">
@@ -920,6 +469,304 @@
     @include('themes._shared.partials.price-options-table', ['optionsTitle' => 'Yaş Grubuna Göre Fiyat Aralığı', 'optionsItems' => $facility->ageGroups])
     @include('themes._shared.partials.price-options-table', ['optionsTitle' => 'Program Süresine Göre Fiyat Aralığı', 'optionsItems' => $facility->programTypes])
 
+    {{-- 31 Agustos 2026: kullanicinin talebi - "kurum kartlarinda bazi
+         ozellikler yazmadan kullanicilar goremiyor, bos dahi olsa BUTUN
+         ozellik ve alanlari kullanicilar gorsun". Eskiden SADECE kurumun
+         isaretledigi ozellikler (varsa) rozet olarak goruluyordu, hicbiri
+         isaretlenmemisse bolum tamamen kayboluyordu. Artik bolumun TUM
+         olasi ozellikleri (config/brands.php service_sections.*.features)
+         her zaman listelenir, kurumda VARSA vurgulu/isaretli, YOKSA soluk
+         gorunur - "hicbir sey girilmemis" ile "hicbir ozelligi yok" farki
+         artik gorunur, bilgi eksikligi gizlenmiyor. --}}
+    {{-- 11 Ekim 2026: kullanicinin bildirdigi gercek hata - "cocuk" bolumu
+         45 ozellige cikarildiktan sonra (bkz. 11 Ekim 2026 ayni konulu
+         config/brands.php yorumu) hepsi TEK "Çocuk Özellikleri" basligi
+         altinda tek bir karma listeye donusmustu - "Yaş grubu" ile
+         "Montessori" ile "Yüzme" ile "İngilizce" ayni semsiye baslikta
+         anlamsiz duruyordu. config/brands.php'deki feature_groups (zaten
+         profile.blade.php duzenleme formunda kullaniliyordu, bkz. 11 Ekim
+         2026 ayni tarihli yorum) VARSA, her grup kendi basligiyla AYRI bir
+         bolum olarak gosterilir; YOKSA (yasli-bakim/rehabilitasyon, henuz
+         grup tanimlanmamis bolumler) eski tek-liste davranisi devam eder. --}}
+    @if(!empty($section['features']) && !empty($facility->services))
+      @if(!empty($section['feature_groups']))
+        {{-- 2 Aralık 2026 (kullanıcı onayı): yalnız kurumda OLAN özellikler; olmayanlar ("— Uluslararası Bakalorya" gibi)
+             aileye kurumu eksik gösteriyordu. Hiç özelliği olmayan grup gizlenir. --}}
+        @foreach($section['feature_groups'] as $groupTitle => $groupFeatures)
+          @php $groupFeatures = array_values(array_filter($groupFeatures, fn ($f) => in_array($f, $facility->services ?? [], true))); @endphp
+          @continue(empty($groupFeatures))
+          <div class="mt-5">
+            <div class="text-sm font-black text-gray-950 mb-2">{{ $groupTitle }}</div>
+            <div class="grid grid-cols-2 sm:grid-cols-3 gap-2">
+              @foreach($groupFeatures as $feature)
+                @php $hasFeature = in_array($feature, $facility->services ?? [], true); @endphp
+                <div class="flex items-center gap-2 text-xs px-3 py-2 rounded-lg border {{ $hasFeature ? 'bg-green-50 border-green-200 text-green-800 font-semibold' : 'bg-gray-50 border-gray-100 text-gray-400' }}">
+                  <span>{{ $hasFeature ? '✓' : '—' }}</span>
+                  <span>{{ $feature }}</span>
+                </div>
+              @endforeach
+            </div>
+          </div>
+        @endforeach
+      @else
+        <div class="mt-5">
+          <div class="text-sm font-black text-gray-950 mb-2">{{ $section['title'] ?? 'Kurum' }} Özellikleri</div>
+          <div class="grid grid-cols-2 sm:grid-cols-3 gap-2">
+            @foreach(array_filter($section['features'], fn ($f) => in_array($f, $facility->services ?? [], true)) as $feature)
+              @php $hasFeature = in_array($feature, $facility->services ?? [], true); @endphp
+              <div class="flex items-center gap-2 text-xs px-3 py-2 rounded-lg border {{ $hasFeature ? 'bg-green-50 border-green-200 text-green-800 font-semibold' : 'bg-gray-50 border-gray-100 text-gray-400' }}">
+                <span>{{ $hasFeature ? '✓' : '—' }}</span>
+                <span>{{ $feature }}</span>
+              </div>
+            @endforeach
+          </div>
+        </div>
+      @endif
+    @endif
+
+    @php $extraServices = collect($facility->services ?? [])->diff($section['features'] ?? []); @endphp
+    @if($extraServices->isNotEmpty())
+      <div class="flex gap-2 flex-wrap mt-3">
+        @foreach($extraServices as $service)
+          <span class="bg-gray-100 text-gray-700 text-xs px-3 py-1 rounded-full">{{ $service }}</span>
+        @endforeach
+      </div>
+    @endif
+
+    {{-- 2 Aralık 2026: gerçek fotoğrafı olan kurumda galeri sayfanın en üstünde (bkz. $galeriUstte); yoksa burada. --}}
+    @unless($galeriUstte)
+      @include('themes._shared.facilities.partials.galeri', ['ust' => false])
+    @endunless
+
+    {{-- 30 Ekim 2026: kullanıcının talebi - çalışma saatleri. Bugünün satırı ve
+         "şu an açık/kapalı" bilgisi tarayıcıda (Türkiye saatiyle) hesaplanır;
+         sayfa önbelleğe alınsa bile doğru kalır. --}}
+    @if($saatSatirlari = $facility->openingHoursRows())
+      {{-- 2 Aralık 2026 (kullanıcının talebi): ayrı kart kaldırıldı; adın altındaki "Tüm saatler" ile açılan pencere. --}}
+      <style>#calisma-saatleri::backdrop{background:rgba(15,23,42,.55);}</style>
+      <dialog id="calisma-saatleri" style="border:0;border-radius:16px;padding:20px;width:min(92vw,420px);max-height:85vh;box-shadow:0 20px 50px rgba(0,0,0,.3);">
+        <div class="flex items-center justify-between gap-3 mb-3 flex-wrap">
+          <h3 class="font-black text-gray-950">🕒 Çalışma saatleri</h3>
+          <span class="js-saat-durum text-xs font-black px-2.5 py-1 rounded-full" style="display:none;"></span>
+        </div>
+        <table style="width:100%;border-collapse:collapse;font-size:14px;">
+          @foreach($saatSatirlari as $gun => $saat)
+            <tr class="js-saat-satir" data-gun="{{ $loop->index }}" data-saat="{{ $saat }}" style="border-top:1px solid #f3f4f6;">
+              <td style="padding:7px 8px;font-weight:700;color:#374151;">{{ $gun }}</td>
+              <td style="padding:7px 8px;text-align:right;color:{{ $saat === 'Kapalı' ? '#9ca3af' : '#111827' }};font-weight:600;">{{ $saat }}</td>
+            </tr>
+          @endforeach
+        </table>
+        <p class="mt-3 text-xs text-gray-500">Saatler değişebilir; ziyaretten önce kurumu arayarak teyit etmenizi öneririz.</p>
+        <form method="dialog" style="margin-top:12px;text-align:right;"><button class="rounded-lg border border-gray-200 bg-white px-4 py-2 text-sm font-black text-gray-700">Kapat</button></form>
+      </dialog>
+      <script>
+        (function () {
+          var p = document.getElementById('calisma-saatleri');
+          if (!p) return;
+          p.addEventListener('click', function (e) { if (e.target === p) p.close(); });   // pencere dışına tıklayınca kapanır
+          document.addEventListener('click', function (e) {
+            var a = e.target.closest && e.target.closest('a[href="#calisma-saatleri"]');
+            if (!a) return;
+            e.preventDefault();
+            if (p.showModal) p.showModal(); else p.setAttribute('open', '');
+          });
+        })();
+      </script>
+      <script>
+        (function () {
+          try {
+            var simdi = new Date(new Date().toLocaleString('en-US', { timeZone: 'Europe/Istanbul' }));
+            var bugun = (simdi.getDay() + 6) % 7;
+            var dakika = simdi.getHours() * 60 + simdi.getMinutes();
+            var acik = false, satir = document.querySelector('.js-saat-satir[data-gun="' + bugun + '"]');
+            if (!satir) return;
+            satir.style.background = '#f0fdfa';
+            satir.cells[0].textContent += ' (bugün)';
+            var saat = satir.getAttribute('data-saat');
+            if (saat === '24 saat açık') { acik = true; }
+            else {
+              (saat.match(/\d{1,2}:\d{2}–\d{1,2}:\d{2}/g) || []).forEach(function (a) {
+                var p = a.split('–').map(function (x) { var s = x.split(':'); return +s[0] * 60 + +s[1]; });
+                if (p[1] <= p[0]) p[1] += 1440;
+                if (dakika >= p[0] && dakika < p[1]) acik = true;
+              });
+            }
+            var etiket = document.querySelector('.js-saat-durum');
+            etiket.textContent = acik ? '● Şu an açık' : '● Şu an kapalı';
+            etiket.style.background = acik ? '#dcfce7' : '#fee2e2';
+            etiket.style.color = acik ? '#166534' : '#991b1b';
+            etiket.style.display = 'inline-block';
+          } catch (e) {}
+        })();
+      </script>
+    @endif
+
+    @if($facility->hasPreciseLocation())
+      {{-- 17 Agustos 2026: kullanicinin talebi - Google Haritalar konumu.
+           SADECE gercek adresten geocode edilmis kurumlarda gosterilir
+           (bkz. Facility::hasPreciseLocation) - il merkezi yedek
+           koordinatiyla aileyi yanlis yere yonlendirmemek icin. --}}
+      <div class="mt-6 bg-white border border-gray-100 rounded-xl p-5 shadow-sm">
+        <h3 class="font-black text-gray-950 mb-3">Konum</h3>
+        <div class="rounded-lg overflow-hidden border border-gray-100">
+          <iframe
+            title="{{ $facility->name }} konumu"
+            src="https://maps.google.com/maps?q={{ $facility->lat }},{{ $facility->lng }}&z=15&output=embed"
+            width="100%" height="280" style="border:0" loading="lazy" referrerpolicy="no-referrer-when-downgrade">
+          </iframe>
+        </div>
+        <a href="https://www.google.com/maps/dir/?api=1&destination={{ $facility->lat }},{{ $facility->lng }}" data-kurum-iletisim="yol" target="_blank" rel="noopener" class="mt-3 inline-flex items-center gap-2 text-sm font-black" style="color: {{ $colors['primary'] }};">📍 Yol tarifi al</a>
+      </div>
+    @endif
+
+    {{-- 25 Ekim 2026: kurumun yayındaki web sitesi - ziyaretçiye ve arama motorlarına güçlü bağlantı. --}}
+    @php $kurumSitesi = \App\Models\FacilityWebsite::where('facility_id', $facility->id)->where('status', 'yayinda')->first(); @endphp
+    @if($kurumSitesi)
+      <a href="{{ $kurumSitesi->publicUrl() }}" target="_blank" rel="noopener" class="mt-6 flex items-center justify-between gap-3 rounded-xl border bg-white p-5 shadow-sm hover:shadow-md transition" style="border-color: {{ $colors['primary'] }}; text-decoration:none;">
+        <span><span class="block text-xs font-black uppercase tracking-wider" style="color: {{ $colors['primary'] }};">Kurumun web sitesi</span><span class="block font-black text-gray-950 mt-1">{{ $facility->name }} — resmi sitesini ziyaret edin</span><span class="block text-sm font-bold mt-1" style="color: {{ $colors['primary'] }}; word-break: break-all;">{{ \App\Models\FacilityWebsite::displayAddress($kurumSitesi->publicUrl()) }}</span></span>
+        <span class="text-2xl" aria-hidden="true">🌐</span>
+      </a>
+    @endif
+
+
+    {{-- 19 Agustos 2026: kullanicinin talebi - kurum yetkilisinin panelden
+         yukledigi haftalik yemek listesi, ziyaretcinin tiklayip
+         buyutebilecegi sekilde kurum sayfasinda gosterilir. Kullanicinin
+         ek talebi: "farkli bir alanda yayinlanmali, dikkat cekmeli" -
+         galeriden/diger kartlardan bilerek farkli (turuncu/amber vurgulu,
+         rozetli) bir tasarim; sade beyaz kart yerine goze carpsin. --}}
+    {{-- 20 Eylul 2026: kullanicinin bildirdigi gercek mantik hatasi -
+         Rehabilitasyon bolumundeki bir kurumda (fizik tedavi merkezi vb.)
+         "Yemek Listesi" karti anlamsiz gorunuyordu, kategoriden bagimsiz
+         SADECE menu_image_path doluysa gosteriliyordu. Artik sadece yemek
+         hizmetinin gercekten anlamli oldugu bolumlerde (yasli bakim,
+         cocuk) gosterilir. --}}
+    @if($facility->menu_image_path && in_array($sectionSlug, ['yasli-bakim', 'cocuk'], true))
+      @php
+        $menuGalleryId = 'ps-menu-'.$facility->id;
+        $menuIsPdf = str_ends_with(strtolower($facility->menu_image_path), '.pdf');
+      @endphp
+      <div class="mt-6 bg-gradient-to-br from-orange-50 to-amber-50 border-2 border-orange-300 rounded-xl p-5 shadow-sm">
+        <div class="flex items-center gap-2 mb-3">
+          <span class="text-2xl leading-none">🍽️</span>
+          <h3 class="font-black text-orange-950 text-lg">Yemek Listesi</h3>
+          @if($facility->menu_image_updated_at && $facility->menu_image_updated_at->gt(now()->subDays(7)))
+            <span class="bg-orange-600 text-white text-[10px] font-black px-2 py-0.5 rounded-full">GÜNCEL</span>
+          @endif
+        </div>
+        @if($menuIsPdf)
+          <a href="{{ facility_asset($facility->menu_image_path) }}" target="_blank" rel="noopener" class="inline-flex items-center gap-2 rounded-lg bg-white border-2 border-orange-300 px-4 py-3 text-sm font-black text-orange-900 hover:bg-orange-100 transition">
+            📄 Yemek Listesini Görüntüle (PDF)
+          </a>
+        @else
+          <div id="{{ $menuGalleryId }}">
+            <a href="{{ facility_asset($facility->menu_image_path) }}" data-pswp-width="1600" data-pswp-height="2000" target="_blank" rel="noopener" class="relative inline-block group">
+              <img loading="lazy" decoding="async" src="{{ facility_asset($facility->menu_image_path) }}" class="rounded-lg h-20 object-cover border-2 border-white shadow cursor-zoom-in group-hover:opacity-90 transition" alt="{{ $facility->name }} yemek listesi">
+              <span class="absolute bottom-1 right-1 bg-gray-950/80 text-white text-[10px] font-semibold px-1.5 py-0.5 rounded-full flex items-center gap-1">🔍 Büyüt</span>
+            </a>
+          </div>
+          <script>document.addEventListener('DOMContentLoaded', function () { initFacilityGallery('{{ $menuGalleryId }}'); });</script>
+        @endif
+        @if($facility->menu_image_updated_at)
+          <p class="text-xs text-orange-800/70 mt-2">Son güncelleme: {{ $facility->menu_image_updated_at->diffForHumans() }}</p>
+        @endif
+      </div>
+    @endif
+
+
+    {{-- 2 Aralık 2026: sigorta kutusu fotoğraflardan önce geliyordu; galeri ve yemek listesinden sonraya alındı. --}}
+    {{-- 10 Eylul 2026: kullanicinin talebi - anlasmali kres/anaokullarina
+         kayit yaptiran cocuk icin bakimevleri.com'un UCRETSIZ yaptirdigi
+         1 yillik ferdi kaza sigortasini dikkat cekici sekilde anlatan
+         kutu. Kosul: Facility::hasFreeChildAccidentInsurance() (SADECE
+         anlasmali + 'kres-ve-anaokulu' kategorisi). --}}
+    @if($facility->hasFreeChildAccidentInsurance())
+      <div class="mt-5 rounded-2xl border-2 p-5 shadow-sm" style="border-color:#5eead4;background:#f0fdfa;">
+        <div class="flex items-start gap-3">
+          <span class="text-3xl leading-none">🛡️</span>
+          <div>
+            <h3 class="font-black text-lg" style="color:#134e4a;">Çocuğunuza 1 Yıl Ücretsiz Ferdi Kaza Sigortası</h3>
+            {{-- 28 Ekim 2026: kullanıcının talebi - uzun açıklama metni kaldırıldı (ana sayfadaki kutuda olduğu gibi). --}}
+            <p class="text-xs mt-2" style="color:#0f766e;">
+              Bu ayrıcalıktan yararlanabilmeniz için kurumla doğrudan değil, platformumuz üzerinden iletişime geçmeniz gerekir;
+              sigorta süreci yalnızca bu şekilde tamamlanan kayıtlar için bakimevleri.com tarafından başlatılır.
+              Yalnızca anlaşmalı kreş ve anaokullarında geçerlidir.
+            </p>
+          </div>
+        </div>
+      </div>
+    @endif
+
+    {{-- 17 Agustos 2026: kullanicinin talebi - Kurum Performansi karti
+         galerinin hemen altina tasindi. Herkese acik alanda SADECE
+         goruntulenme rakami gosterilir; telefon/WhatsApp tiklamasi baslik
+         olarak gorunur ama rakami kilitlidir - bu veriyi sadece sahiplenmis
+         kurumun yetkilisi kendi panelinden gorebilir (bkz. facility/
+         dashboard.blade.php Performans Trendi). Amac: somut talep kanitini
+         gostermek ama detayi sahiplenme icin bir tesvik olarak saklamak.
+         28 Agustos 2026: kullanicinin talebi - bu karttaki goruntulenme
+         sayisi eskiden SON 30 GUN (engagementStats30d) idi, sahiplenme
+         sayfasindaki TUM ZAMANLAR sayisiyla (views_count) FARKLI
+         gorunuyordu ("111 vs 9" gibi) ve kafa karistiriyordu. Artik HER
+         YERDE (bu kart, sahiplenme sayfasi, kurum panelinin kendi
+         gosterge paneli) AYNI TEK sayi (views_count, hic kucuk gorunmez,
+         sadece buyur) kullaniliyor - iki farkli sayi asla gorunmez. --}}
+    {{-- 2 Aralık 2026 (kullanıcı onayı): ailelere iç sayaç gösterilmez (üstteki "416+ görüntülenme" ile çelişiyordu);
+         yalnız bu kurumun yetkilisi veya yönetici görür. --}}
+    @php
+      $perfGoster = session('admin_id') || (session('facility_user_id') && (int) (\App\Models\FacilityUser::find(session('facility_user_id'))->facility_id ?? 0) === (int) $facility->id);
+    @endphp
+    @if($perfGoster)
+    @php $perf = $facility->performanceSummary(); @endphp
+    <div class="mt-6 bg-white border border-gray-100 rounded-xl p-5 shadow-sm">
+      <h3 class="font-black text-gray-950 mb-1">Kurum Performansı</h3>
+      {{-- 2 Aralık 2026 (kullanıcının talebi): "bu ay" sayacı ay başında sıfırlandığı için "bu hafta"dan küçük görünüyordu
+           (ör. bu ay 9, bu hafta 31). Artık geriye doğru son 24 saat / 7 gün / 30 gün; telefon ve WhatsApp rakamları açık
+           (kutuyu yalnız kurum yetkilisi ve yönetici görüyor). bkz. Facility::gorunumPencereleri(). --}}
+      <p class="text-xs text-gray-400 mb-3">Son güncelleme: {{ $perf['last_updated_at']->diffForHumans() }}</p>
+      <table style="width:100%;border-collapse:collapse;font-size:14px;">
+        <tr style="color:#6b7280;font-size:12px;"><td style="padding:4px 6px;"></td><td style="padding:4px 6px;text-align:right;">Son 24 saat</td><td style="padding:4px 6px;text-align:right;">Son 7 gün</td><td style="padding:4px 6px;text-align:right;">Son 30 gün</td></tr>
+        @foreach(['goruntuleme' => '👁️ Profil görüntüleme', 'telefon' => '📞 Telefonla ulaşmak isteyen', 'whatsapp' => '💬 WhatsApp\'tan yazmak isteyen', 'yol' => '📍 Yol tarifi alan'] as $anahtar => $etiket)
+          <tr style="border-top:1px solid #f3f4f6;">
+            <td style="padding:7px 6px;font-weight:700;color:#374151;">{{ $etiket }}</td>
+            @foreach(['24s', '7g', '30g'] as $pencere)
+              <td style="padding:7px 6px;text-align:right;font-weight:900;color:#111827;">{{ number_format($perf['pencereler'][$pencere][$anahtar], 0, ',', '.') }}</td>
+            @endforeach
+          </tr>
+        @endforeach
+      </table>
+      <p class="text-xs text-gray-400 mt-2">🔒 Bu kutuyu yalnız kurum yetkilisi görür.</p>
+      <div class="mt-3 flex gap-2 flex-wrap">
+        @if($perf['is_claimed'])
+          <span class="bg-green-100 text-green-700 text-xs font-semibold px-2 py-0.5 rounded-full">Yetkilisi tarafından doğrulandı{{ $perf['claimed_at'] ? ' · '.$perf['claimed_at']->format('d.m.Y') : '' }}</span>
+        @elseif($facility->is_broker_managed)
+          <span class="bg-blue-100 text-blue-700 text-xs font-semibold px-2 py-0.5 rounded-full">🤝 Anlaşmalı kurum</span>
+        @endif
+      </div>
+    </div>
+    @endif
+
+    @if(!empty($sectionChecklist))
+    <div class="mt-6 rounded-xl border border-gray-100 bg-white p-5 shadow-sm">
+      <div class="flex items-center justify-between gap-4 mb-4">
+        <div>
+          <div class="text-sm font-black" style="color: {{ $colors['primary'] }};">Detaylı kontrol listesi</div>
+          <h2 class="text-xl font-black text-gray-950">Görüşmeden önce işaretleyin</h2>
+        </div>
+        <a href="{{ brand_route('engagement.compare') }}" class="text-sm font-black text-primary">Karşılaştırmaya git →</a>
+      </div>
+      <div class="grid sm:grid-cols-2 gap-3">
+        @foreach($sectionChecklist as $item)
+          <label class="flex items-start gap-3 rounded-lg border border-gray-100 bg-gray-50 px-3 py-3 text-sm font-semibold text-gray-700">
+            <input type="checkbox" class="mt-1 rounded border-gray-300">
+            <span>{{ $item }}</span>
+          </label>
+        @endforeach
+      </div>
+    </div>
+    @endif
+
     {{-- 20 Eylul 2026: kullanicinin talebi - Google Haritalar'da kuruma
          yapilan son yorumlar. Veri cekici (Playwright tabanli tarayici
          otomasyonu) ile toplanir - resmi/ucretli Google API DEGIL, bkz.
@@ -932,14 +779,15 @@
       @if($facility->google_maps_url)
         <a href="{{ $facility->google_maps_url }}" target="_blank" rel="noopener nofollow" class="block mt-10 text-center text-sm font-black text-primary underline">Google'daki yorumları gör →</a>
       @endif
-    @elseif($facility->googleReviews->isNotEmpty())
-      <section class="mt-10 bg-white border border-gray-100 rounded-xl p-5 shadow-sm">
+    @elseif($facility->googleReviews->filter(fn ($r) => filled(trim((string) $r->body)))->isNotEmpty())
+      <section id="yorumlar" class="mt-10 bg-white border border-gray-100 rounded-xl p-5 shadow-sm">
         <div class="flex items-center justify-between mb-4 flex-wrap gap-2">
           <h2 class="text-xl font-black text-gray-950">🅖 Google'da Yapılan Son Yorumlar</h2>
           <span class="text-xs text-gray-400">Google'dan alınmıştır</span>
         </div>
         <div class="space-y-3">
-          @foreach($facility->googleReviews as $gReview)
+          {{-- 2 Aralık 2026: metni olmayan (yalnız isim + yıldız) yorumlar gösterilmez. --}}
+          @foreach($facility->googleReviews->filter(fn ($r) => filled(trim((string) $r->body))) as $gReview)
             <div class="rounded-lg bg-gray-50 border border-gray-100 p-4">
               <div class="flex items-center justify-between flex-wrap gap-1">
                 <div class="font-black text-gray-950">{{ $gReview->author_name }}</div>
@@ -1560,7 +1408,7 @@
     </div>
   </div>
 @endif
-<div class="max-w-6xl mx-auto px-4 pb-10">
+<div class="max-w-6xl mx-auto px-4 pb-2">
     {{-- 9 Kasım 2026 (SEO): kurumun ilçe rehberine metin bağlantısı (tasarım değişmez, tek satır). --}}
     @if(($serviceSection['slug'] ?? null) && ($facility->city->slug ?? null))
       <a href="{{ brand_route('location-guide.show', array_filter(['sectionSlug' => $serviceSection['slug'], 'citySlug' => $facility->city->slug, 'districtSlug' => $facility->district ? \Illuminate\Support\Str::slug($facility->district) : null])) }}" style="display:inline-block;margin-top:14px;font-size:14px;font-weight:800;text-decoration:underline;color:inherit;">{{ $facility->district ?: ($facility->city->name ?? '') }} bölgesindeki tüm {{ mb_strtolower(str_replace(['İ', 'I'], ['i', 'ı'], kurum_turu_cogul($serviceSection['seo_title'] ?? $serviceSection['title'])), 'UTF-8') }} →</a>
@@ -1579,9 +1427,9 @@
       💬 Ücret / Teklif Bilgisi Al
     </a>
   </div>
-  <div class="lg:hidden h-20"></div>
-  {{-- Sohbet ikonu bu sabit CTA cubuguyla cakismasin diye mobilde yukari itiliyor. --}}
-  <style>@media (max-width: 1023px) { :root { --chat-toggle-bottom: 5.75rem; } }</style>
+  {{-- 2 Aralık 2026 (kullanıcının talebi): sabit buton için ayrılan boşluk içerik ile alt bilgi arasında boş alan bırakıyordu;
+       artık sayfanın en altında (alt bilginin altında). Sohbet ikonu bu sabit CTA cubuguyla cakismasin diye mobilde yukari itiliyor. --}}
+  <style>@media (max-width: 1023px) { :root { --chat-toggle-bottom: 5.75rem; } body { padding-bottom: 84px; } }</style>
 @endif
 
 @php

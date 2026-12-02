@@ -32,7 +32,7 @@
     @else
       {{-- 30 Eylul 2026: kullanicinin talebi - bkz. bakimevleri temasindaki
            ayni tarihli yorum - 3 ayri bolum TEK listeye birlesti. --}}
-      <div class="grid grid-cols-2 gap-3 md:gap-5 md:grid-cols-4">
+      <div class="grid grid-cols-2 gap-3 md:gap-5 md:grid-cols-4 kart-izgara">
         @foreach($filteredFacilities as $facility)
           @include('themes._shared.partials.facility-card', ['facility' => $facility])
         @endforeach
@@ -52,7 +52,7 @@
   {{-- 30 Eylul 2026: kullanicinin talebi - bkz. bakimevleri temasindaki ayni
        tarihli yorum - 4 ayri bolum TEK listeye, TEK paylasilan kart
        sablonuna (facility-card.blade.php) birlesti. --}}
-  <div class="grid grid-cols-2 gap-3 md:gap-6 md:grid-cols-4">
+  <div class="grid grid-cols-2 gap-3 md:gap-6 md:grid-cols-4 kart-izgara">
     @forelse($facilities as $facility)
       @include('themes._shared.partials.facility-card', ['facility' => $facility])
     @empty

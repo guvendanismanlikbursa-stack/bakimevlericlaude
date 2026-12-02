@@ -2,6 +2,8 @@
 
 namespace App\Models;
 
+use Illuminate\Support\Facades\DB;
+
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\SoftDeletes;
 
@@ -904,6 +906,39 @@ class Facility extends Model
      * "Kurum Performans Sayfasi" icin guven/istatistik ozeti.
      * Yalnizca gercekten var olan verilerle hesaplanir; uydurma alan yok.
      */
+    /**
+     * 2 Aralık 2026: kullanıcının talebi - kurum performansı "son 24 saat / son 7 gün / son 30 gün" (geriye doğru,
+     * ay/hafta başında sıfırlanmaz; günlük ≤ haftalık ≤ aylık). Görüntüleme = tüm açılışlar (facility_engagement_events
+     * 'view') + eklenen görüntülemeler (facility_view_boosts; kullanıcının kararı: kurum da artırılmış sayıyı görür).
+     * Telefon/WhatsApp = tıklama + numarası kapalı kurumda "aramak istiyorum"; yol = yol tarifi tıklaması.
+     */
+    public function gorunumPencereleri(): array
+    {
+        $simdi = now();
+        $s24 = $simdi->copy()->subDay();
+        $s7 = $simdi->copy()->subDays(7);
+        $s30 = $simdi->copy()->subDays(30);
+        $olaylar = DB::table('facility_engagement_events')->where('facility_id', $this->id)->where('created_at', '>=', $s30)
+            ->whereIn('type', ['view', 'phone_click', 'phone_intent', 'whatsapp_click', 'whatsapp_intent', 'directions_click'])
+            ->selectRaw('type, SUM(created_at >= ?) as p24, SUM(created_at >= ?) as p7, COUNT(*) as p30', [$s24, $s7])
+            ->groupBy('type')->get()->keyBy('type');
+        $artis = DB::table('facility_view_boosts')->where('facility_id', $this->id)->where('date', '>', $simdi->copy()->subDays(30)->toDateString())
+            ->selectRaw('SUM(CASE WHEN date = ? THEN added ELSE 0 END) as p24, SUM(CASE WHEN date > ? THEN added ELSE 0 END) as p7, SUM(added) as p30',
+                [$simdi->toDateString(), $simdi->copy()->subDays(7)->toDateString()])->first();
+        $topla = fn (array $turler, string $p) => (int) collect($turler)->sum(fn ($t) => (int) ($olaylar[$t]->{$p} ?? 0));
+        $sonuc = [];
+        foreach (['24s' => 'p24', '7g' => 'p7', '30g' => 'p30'] as $ad => $p) {
+            $sonuc[$ad] = [
+                'goruntuleme' => $topla(['view'], $p) + (int) ($artis->{$p} ?? 0),
+                'telefon' => $topla(['phone_click', 'phone_intent'], $p),
+                'whatsapp' => $topla(['whatsapp_click', 'whatsapp_intent'], $p),
+                'yol' => $topla(['directions_click'], $p),
+            ];
+        }
+
+        return $sonuc;
+    }
+
     public function performanceSummary(): array
     {
         // 30 Eylul 2026: kullanicinin talebi - bu, "HER YERDE AYNI TEK sayi"
@@ -915,6 +950,7 @@ class Facility extends Model
         return [
             'views_count' => $this->monthlyDisplayViewsCount(),
             'weekly_views_count' => $this->displayViewsCount(),
+            'pencereler' => $this->gorunumPencereleri(),
             'favorites_count' => $this->favorites_count,
             'offers_count' => $this->relationLoaded('offerRequests') ? $this->offerRequests->count() : $this->offerRequests()->count(),
             'quotes_count' => $this->relationLoaded('quotes') ? $this->quotes->count() : $this->quotes()->count(),

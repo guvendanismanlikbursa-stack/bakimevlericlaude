@@ -36,7 +36,7 @@
       {{-- 30 Eylul 2026: kullanicinin talebi - "Önerilen/Öne Çıkan/Diğer"
            3 ayri bolumu TEK listeye birlesti, sira kartin kendi rozetiyle
            (bkz. facility-card.blade.php) zaten belli oluyor. --}}
-      <div class="grid grid-cols-2 gap-3 md:gap-5 md:grid-cols-4">
+      <div class="grid grid-cols-2 gap-3 md:gap-5 md:grid-cols-4 kart-izgara">
         @foreach($filteredFacilities as $facility)
           @include('themes._shared.partials.facility-card', ['facility' => $facility])
         @endforeach
@@ -64,7 +64,7 @@
        birlesti - sira artik HomeController'daki paylasilan
        Facility::scopeOrderByListingPriority() ile geliyor, kartin kendi
        rozeti (Anlaşmalı/Öne Çıkan/Önerilen) hangi grupta oldugunu gosterir. --}}
-  <div class="grid grid-cols-2 gap-3 md:gap-5 md:grid-cols-4">
+  <div class="grid grid-cols-2 gap-3 md:gap-5 md:grid-cols-4 kart-izgara">
     @forelse($facilities as $facility)
       @include('themes._shared.partials.facility-card', ['facility' => $facility])
     @empty

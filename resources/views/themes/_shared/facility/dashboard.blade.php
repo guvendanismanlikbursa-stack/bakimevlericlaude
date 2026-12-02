@@ -59,8 +59,10 @@
     <p class="text-sm text-gray-500 mb-4">Ailelerin kurum profilinizle ilgili gerçek etkileşimleri.</p>
     <div class="grid grid-cols-3 gap-3">
       <div class="text-center">
-        <div class="text-2xl font-black text-gray-950">{{ number_format($performance['views_count'], 0, ',', '.') }}</div>
-        <div class="text-xs text-gray-500 mt-1">Profil Görüntülenme</div>
+        {{-- 2 Aralık 2026 (kullanıcının talebi): son 30 gün, altında son 24 saat ve son 7 gün (bkz. Facility::gorunumPencereleri). --}}
+        <div class="text-2xl font-black text-gray-950">{{ number_format($performance['pencereler']['30g']['goruntuleme'], 0, ',', '.') }}</div>
+        <div class="text-xs text-gray-500 mt-1">Profil Görüntülenme (son 30 gün)</div>
+        <div class="text-xs text-gray-400 mt-1">Son 24 saat: {{ number_format($performance['pencereler']['24s']['goruntuleme'], 0, ',', '.') }} · Son 7 gün: {{ number_format($performance['pencereler']['7g']['goruntuleme'], 0, ',', '.') }}</div>
       </div>
       <div class="text-center">
         <div class="text-2xl font-black text-gray-950">{{ number_format($performance['favorites_count'], 0, ',', '.') }}</div>

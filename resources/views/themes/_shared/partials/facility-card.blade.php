@@ -21,6 +21,36 @@
   $isFeaturedCard = ! $saglikKarti && ! $isBrokerManaged && ($facility->is_featured || $isActiveSubscriberCard);
   $isRecommendedCard = ! $saglikKarti && ! $isBrokerManaged && ! $isFeaturedCard && $facility->is_claimed;
 @endphp
+{{-- 2 Aralık 2026 (kullanıcının talebi): telefonda 2 sütunlu dar kartlar yazıları bölüyor ("Karşılaştı-r"), tek sütun ise
+     sayfayı çok uzatıyordu. 640 pikselden dar ekranda YATAY kompakt kart: solda küçük kare fotoğraf, sağda ad / yer / puan /
+     saat / en fazla 2 etiket; açıklama ve "fiyat için giriş" satırı gizli (kurum sayfasında var); butonlar tek satır.
+     Tablet ve bilgisayarda kart aynen (dikey, 2-4 sütun). Izgara: .kart-izgara telefonda tek sütun. --}}
+@once
+<style>
+  @media (max-width: 639px) {
+    .kart-izgara { grid-template-columns: 1fr !important; gap: 12px !important; }
+    [data-kurum-kart] .kk-ust { display: grid; grid-template-columns: 112px 1fr; gap: 12px; padding: 12px 12px 8px; align-items: start; }
+    [data-kurum-kart] .kk-foto { height: 112px !important; border-radius: 10px; }
+    [data-kurum-kart] .kk-foto-sayi { font-size: 10px !important; padding: 1px 6px !important; bottom: 4px !important; right: 4px !important; }
+    [data-kurum-kart] .kk-rozet { top: 16px !important; left: 16px !important; }
+    [data-kurum-kart] .kk-rozet span { font-size: 9px !important; padding: 2px 5px !important; }
+    [data-kurum-kart] .kk-icerik { padding: 0 !important; min-width: 0; }
+    [data-kurum-kart] .kk-icerik h2 { font-size: 15px; line-height: 1.25; margin-bottom: 2px; }
+    [data-kurum-kart] .kk-icerik > p { font-size: 12.5px; margin-bottom: 2px !important; }
+    [data-kurum-kart] .js-kart-saat { margin: 3px 0 !important; font-size: 11.5px !important; padding: 2px 6px !important; }
+    [data-kurum-kart] .kk-etiketler { margin: 4px 0 0 !important; gap: 4px !important; }
+    [data-kurum-kart] .kk-etiketler > *:nth-child(n+3) { display: none !important; }
+    [data-kurum-kart] .kk-etiketler > * { font-size: 10.5px !important; padding: 1px 6px !important; }
+    [data-kurum-kart] .kk-aciklama, [data-kurum-kart] .kk-fiyat { display: none !important; }
+    [data-kurum-kart] .kk-cta { padding: 0 12px 8px !important; }
+    [data-kurum-kart] .kk-cta a { flex-direction: row !important; padding-top: 8px !important; padding-bottom: 8px !important; }
+    [data-kurum-kart] .kk-cta-alt { display: none !important; }
+    [data-kurum-kart] .kk-butonlar { padding: 0 12px 12px !important; gap: 6px !important; }
+    [data-kurum-kart] .kk-butonlar[data-adet="3"] { grid-template-columns: repeat(3, 1fr) !important; }
+    [data-kurum-kart] .kk-butonlar[data-adet="3"] > * { grid-column: auto !important; }
+  }
+</style>
+@endonce
 {{--
   14 Agustos 2026: kullanicinin talebi - "one cikan" kurumlar gorsel
   olarak da fark edilmeli, diger kartlarla ayni gorunmemeli (aksi halde
@@ -36,7 +66,7 @@
   etiketin anlami farkli (biri "vitrin", digeri "bizimle ticari anlasmasi
   var"), gorsel olarak da ayirt edilebilir kalmali.
 --}}
-<article @if($isRecommendedCard) style="border:2px solid #34d399;box-shadow:0 10px 25px -5px rgba(16,185,129,.35);background:linear-gradient(to bottom,#ecfdf5,#ffffff 45%,#ffffff);" @endif class="bg-white rounded-xl overflow-hidden group relative transition
+<article data-kurum-kart="1" @if($isRecommendedCard) style="border:2px solid #34d399;box-shadow:0 10px 25px -5px rgba(16,185,129,.35);background:linear-gradient(to bottom,#ecfdf5,#ffffff 45%,#ffffff);" @endif class="bg-white rounded-xl overflow-hidden group relative transition
   {{ $isFeaturedCard
       ? 'border-2 border-amber-300 shadow-lg shadow-amber-200/50 hover:shadow-xl hover:shadow-amber-300/50'
       : ($isBrokerManaged
@@ -48,7 +78,7 @@
        kullanilmis (dogrulanmis) renkler/desen tekrarlanir - Tailwind class'i
        degil satir ici style (bkz. asagidaki eski yorum - FTP deploy'da CSS
        yeniden derlenmiyor, kesin calismasi icin). --}}
-  <div class="absolute top-2 left-2 z-10 flex flex-col items-start gap-1 pointer-events-none">
+  <div class="kk-rozet absolute top-2 left-2 z-10 flex flex-col items-start gap-1 pointer-events-none">
     @if($isBrokerManaged)
       <span class="text-[10px] font-black px-2 py-1 rounded-md shadow" style="background:linear-gradient(to right,#2563eb,#0ea5e9);color:#ffffff;">🤝 Anlaşmalı</span>
     @elseif($isFeaturedCard)
@@ -61,8 +91,8 @@
        gizlendi (silinmedi, "hidden" ile - istenirse tek kelime kaldirilip
        geri acilabilir). --}}
   <button type="button" class="js-engagement-toggle hidden absolute top-2 right-2 z-10 w-8 h-8 rounded-full bg-white/90 shadow flex items-center justify-center text-lg text-gray-400" data-mode="favorites" data-id="{{ $facility->id }}" data-slug="{{ $facility->slug }}" data-icon="1" aria-label="Favori">♥</button>
-  <a href="{{ brand_route('facilities.show', ['slug' => $facility->slug]) }}" class="block">
-    <div class="h-44 overflow-hidden bg-gradient-to-br from-gray-100 to-gray-50 flex items-center justify-center relative">
+  <a href="{{ brand_route('facilities.show', ['slug' => $facility->slug]) }}" class="block kk-ust">
+    <div class="kk-foto h-44 overflow-hidden bg-gradient-to-br from-gray-100 to-gray-50 flex items-center justify-center relative">
       <img src="{{ $cardImage }}" alt="{{ $facility->imageAltText() }}" loading="lazy" class="w-full h-full object-cover group-hover:scale-105 transition duration-300">
       @if($isSampleImage)
         <span class="absolute bottom-2 left-2 bg-gray-950/70 text-white text-[10px] font-semibold px-2 py-0.5 rounded-full">Örnek görsel</span>
@@ -71,50 +101,37 @@
            gorsel sayisi + yorum sayisi, gorselin uzerinde kompakt bir
            rozetle gosterilsin. Ikisi de 0 ise rozet HIC gorunmez (bos bir
            kutu gostermek yerine). --}}
+      {{-- 2 Aralık 2026 (kart sadeleştirme, kullanıcı onayı): yorum sayısı yalnız puanın yanında (iki kez yazıyordu). --}}
       @php
         $cardRealImageCount = $facility->realImageCount();
-        $cardReviewCount = $facility->hidesPatientReviews() ? 0 : $facility->totalReviewCount();
       @endphp
-      @if($cardRealImageCount > 0 || $cardReviewCount > 0)
-        <div class="absolute bottom-2 right-2 flex items-center gap-2 bg-gray-950/70 text-white text-[11px] font-bold px-2.5 py-1 rounded-full backdrop-blur-sm">
+      @if($cardRealImageCount > 0)
+        <div class="kk-foto-sayi absolute bottom-2 right-2 flex items-center gap-2 bg-gray-950/70 text-white text-[11px] font-bold px-2.5 py-1 rounded-full backdrop-blur-sm">
           @if($cardRealImageCount > 0)
             <span class="flex items-center gap-1"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" class="w-3.5 h-3.5"><path fill-rule="evenodd" d="M1 5.25A2.25 2.25 0 0 1 3.25 3h1.5A2.25 2.25 0 0 1 6.628 3.982l.44.882A1 1 0 0 0 7.965 5.5h4.07a1 1 0 0 0 .897-.618l.44-.882A2.25 2.25 0 0 1 15.25 3h1.5A2.25 2.25 0 0 1 19 5.25v9.5A2.25 2.25 0 0 1 16.75 17H3.25A2.25 2.25 0 0 1 1 14.75v-9.5ZM10 8a3.25 3.25 0 1 0 0 6.5A3.25 3.25 0 0 0 10 8Z" clip-rule="evenodd"/></svg>{{ $cardRealImageCount }}</span>
-          @endif
-          @if($cardReviewCount > 0)
-            <span class="flex items-center gap-1"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" class="w-3.5 h-3.5"><path fill-rule="evenodd" d="M10 2c-4.418 0-8 2.91-8 6.5 0 1.593.696 3.05 1.843 4.171-.176.822-.583 1.665-1.256 2.408a.5.5 0 0 0 .421.83c1.518-.14 2.68-.665 3.51-1.199A9.49 9.49 0 0 0 10 15c4.418 0 8-2.91 8-6.5S14.418 2 10 2Z" clip-rule="evenodd"/></svg>({{ $cardReviewCount }})</span>
           @endif
         </div>
       @endif
     </div>
-    <div class="p-4">
-      <div class="flex items-center gap-2 mb-2 flex-wrap">
-        @if($section)<span class="bg-gray-100 text-gray-700 text-xs font-semibold px-2 py-0.5 rounded-full">{{ $section['title'] }}</span>@endif
-        @if($facility->is_claimed)<span class="bg-green-100 text-green-700 text-xs font-semibold px-2 py-0.5 rounded-full">Onaylı</span>
-        @elseif($facility->is_broker_managed)<span class="bg-blue-100 text-blue-700 text-xs font-bold px-2 py-0.5 rounded-full">🤝 Anlaşmalı</span>@endif
-        @if($facility->hasFastResponseBadge())<span class="bg-blue-100 text-blue-700 text-xs font-semibold px-2 py-0.5 rounded-full">⚡ Hızlı Yanıt</span>
-        @elseif($promiseBadge = $facility->responseTimePromiseBadge())<span class="bg-blue-50 text-blue-600 text-xs font-semibold px-2 py-0.5 rounded-full">⚡ {{ $promiseBadge }}</span>@endif
-        @if($viewsBadge = $facility->viewsBoostBadge())<span class="bg-amber-50 text-amber-700 text-xs font-semibold px-2 py-0.5 rounded-full">👀 {{ $viewsBadge }}</span>@endif
-        @if($facility->hasFreeChildAccidentInsurance())<span class="text-xs font-black px-2 py-0.5 rounded-full" style="background:#0f766e;color:#ffffff;">🛡️ Ücretsiz Ferdi Kaza Sigortası</span>@endif
-        @if($ministryBadge = $facility->ministryVerificationBadge())<span class="{{ $ministryBadge['classes'] }} text-xs font-semibold px-2 py-0.5 rounded-full">{{ $ministryBadge['label'] }}</span>@endif
-        {{-- 30 Eylul 2026: kullanicinin talebi - "hepsi tek kart tipi"
-             birlestirmesinde (bkz. ust taraftaki ayni tarihli yorum) bu
-             rozet eski, artik kaldirilan ozel anasayfa kart sablonunda
-             kalmisti, ortak karta hic tasinmamisti - buraya eklendi. --}}
-        @if($facility->site_visited_at)<span class="bg-emerald-100 text-emerald-700 text-xs font-bold px-2 py-0.5 rounded-full">✓ Yerinde Ziyaret</span>@endif
-        {{-- 22 Eylul 2026: kullanicinin talebi - abonelik odemesi GECERLI
-             olan (ama sahiplenilmemis/anlasmasiz) kurumlar artik anlasmali/
-             sahiplenilmis kurumlarla ayni buyuk kartta, "Yardımsever Kurum"
-             rozetiyle gosterilir. --}}
-        @if($isActiveSubscriberCard)
-          @include('themes._shared.partials.membership-badge', ['facility' => $facility])
-        @endif
-        @include('themes._shared.partials.price-tier-badge', ['facility' => $facility])
-        @isset($badge){!! $badge !!}@endisset
-      </div>
+    <div class="kk-icerik p-4">
+      {{-- 2 Aralık 2026 (kart sadeleştirme, kullanıcı onayı): önce kurumun adı, yeri ve puanı; etiketler en fazla 3 ve
+           önem sırasıyla. Karttan çıkanlar (kurum sayfasında duruyor): bölüm adı (tür zaten yazıyor), yanıt süresi,
+           görüntülenme sayıları (iki ayrı rakam çelişkili görünüyordu), fiyat seviyeleri (aralık iki seviyeye düşünce
+           ikisi birden çıkıyordu), köşedeki rozetin tekrarı. --}}
       <h2 class="font-black text-gray-950 mb-1">{{ $facility->name }}</h2>
-      <p class="text-sm text-gray-500 mb-1 flex items-center gap-1.5 flex-wrap">
-        <span>{{ $facility->city->name }} · {{ $facility->district }} · {{ $facility->category->name }}</span>
-      </p>
+      <p class="text-sm text-gray-500 mb-1">{{ $facility->district ? $facility->district.' · ' : '' }}{{ $facility->city->name }} · {{ $facility->category->name }}</p>
+      @php
+        $totalReviewCount = $facility->hidesPatientReviews() ? 0 : $facility->totalReviewCount();
+      @endphp
+      @if(($facility->rating > 0 && ! $facility->hidesPatientReviews()) || $totalReviewCount > 0)
+        <p class="text-sm mb-1" style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+          @if($facility->rating > 0 && ! $facility->hidesPatientReviews())
+            <span class="text-amber-700 font-black">★ {{ number_format($facility->rating, 1) }}</span>
+            @if($facility->source === 'google_maps_veri_cekici')<span class="text-gray-500" style="font-size:11px;font-weight:600;">(Google)</span>@endif
+          @endif
+          @if($totalReviewCount > 0)<span class="text-gray-500 text-xs font-semibold">· {{ $totalReviewCount }} yorum</span>@endif
+        </p>
+      @endif
       {{-- 30 Ekim 2026: kullanıcının talebi - çalışma saatleri kartta belirgin bir kutuda;
            "Şu an açık/kapalı" etiketi tarayıcıda Türkiye saatiyle hesaplanır (önbellekte de doğru kalır). --}}
       @if($kartSaatOzeti = $facility->openingHoursSummary())
@@ -158,29 +175,41 @@
           </script>
         @endonce
       @endif
-      @php($totalReviewCount = $facility->hidesPatientReviews() ? 0 : $facility->totalReviewCount())
-      @php($cardDisplayViews = $facility->monthlyDisplayViewsCount())
-      @if($cardDisplayViews > 0)
-        <p class="text-xs text-gray-500 mb-3 flex items-center gap-1">
-          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" class="w-3.5 h-3.5"><path d="M10 3.5c-4.5 0-7.5 3.5-8.5 6.5 1 3 4 6.5 8.5 6.5s7.5-3.5 8.5-6.5c-1-3-4-6.5-8.5-6.5Zm0 10.5a4 4 0 1 1 0-8 4 4 0 0 1 0 8Z"/><circle cx="10" cy="10" r="2"/></svg>
-          {{ number_format($cardDisplayViews, 0, ',', '.') }} kez görüntülendi
-        </p>
+      @php
+        $kartEtiketleri = [];
+        if ($ministryBadge = $facility->ministryVerificationBadge()) {
+            $kartEtiketleri[] = '<span class="'.e($ministryBadge['classes']).' text-xs font-semibold px-2 py-0.5 rounded-full">'.e($ministryBadge['label']).'</span>';
+        }
+        // Kazanılmış rozet (gerçek ortalama yanıt süresi) - "10-30 dk içinde yanıt" sözü değil.
+        if ($facility->hasFastResponseBadge()) {
+            $kartEtiketleri[] = '<span class="bg-blue-100 text-blue-700 text-xs font-semibold px-2 py-0.5 rounded-full">⚡ Hızlı Yanıt</span>';
+        }
+        if ($facility->hasFreeChildAccidentInsurance()) {
+            $kartEtiketleri[] = '<span class="text-xs font-black px-2 py-0.5 rounded-full" style="background:#0f766e;color:#ffffff;">🛡️ Ücretsiz Ferdi Kaza Sigortası</span>';
+        }
+        if ($facility->site_visited_at) {
+            $kartEtiketleri[] = '<span class="bg-emerald-100 text-emerald-700 text-xs font-bold px-2 py-0.5 rounded-full">✓ Yerinde Ziyaret</span>';
+        }
+        if ($isActiveSubscriberCard) {
+            $kartEtiketleri[] = view('themes._shared.partials.membership-badge', ['facility' => $facility])->render();
+        }
+        // Sağlık kuruluşunda köşe rozeti yok (TTB, 28 Ekim) - sahiplenilmişse "Onaylı" burada kalır.
+        if ($saglikKarti && $facility->is_claimed) {
+            $kartEtiketleri[] = '<span class="bg-green-100 text-green-700 text-xs font-semibold px-2 py-0.5 rounded-full">Onaylı</span>';
+        }
+        $kartEtiketleri = array_slice(array_values(array_filter(array_map('trim', $kartEtiketleri))), 0, 3);
+      @endphp
+      @if($kartEtiketleri || isset($badge))
+        <div class="kk-etiketler flex items-center gap-2 flex-wrap" style="margin:6px 0 8px;">
+          @foreach($kartEtiketleri as $kartEtiket){!! $kartEtiket !!}@endforeach
+          @isset($badge){!! $badge !!}@endisset
+        </div>
       @else
-        <div class="mb-3"></div>
+        <div class="mb-2"></div>
       @endif
-      <p class="text-sm text-gray-600 line-clamp-2 mb-4">{{ $facility->publicDescription() }}</p>
-      <div class="flex items-center justify-between">
-        <span class="flex items-center gap-1.5 flex-wrap">
-          @if($facility->rating > 0 && ! $facility->hidesPatientReviews())
-            <span class="text-amber-700 font-black text-sm">★ {{ number_format($facility->rating, 1) }}</span>
-            @if($facility->source === 'google_maps_veri_cekici')<span class="text-[10px] text-gray-500 font-semibold -ml-1">(Google)</span>@endif
-          @endif
-          {{-- 28 Eylul 2026: kullanicinin talebi - yorum sayisi artik il/ilce
-               satirinda degil, puanin HEMEN yaninda gosterilir. --}}
-          @if($totalReviewCount > 0)
-            <span class="text-gray-500 text-xs font-semibold">💬 {{ $totalReviewCount }}</span>
-          @endif
-        </span>
+      <p class="kk-aciklama text-sm text-gray-600 line-clamp-2 mb-4">{{ $facility->publicDescription() }}</p>
+      <div class="kk-fiyat flex items-center justify-between">
+        <span></span>
         {{-- 7 Eylul 2026: kullanicinin talebi - bkz. price-locked.blade.php ayni tarihli yorum. --}}
         @if(session('family_user_id'))
           @if($facility->price_min)<span class="text-gray-700 font-black text-sm">{{ number_format($facility->price_min,0,',','.') }} TL<span class="text-gray-500 font-normal">/ay</span></span>@else<span class="text-primary text-sm font-black">Fiyat iste</span>@endif
@@ -204,10 +233,10 @@
        22 Eylul 2026: kullanicinin talebi - aktif abone (Yardımsever Kurum)
        kurumlar da ayni tesvik edici CTA'yi alir. --}}
   @if($facility->is_broker_managed || $isActiveSubscriberCard)
-    <div class="px-4 pb-3">
+    <div class="kk-cta px-4 pb-3">
       <a href="{{ brand_route('facilities.show', ['slug' => $facility->slug]) }}#teklif-talebi" class="flex flex-col items-center justify-center rounded-lg px-2 py-2.5 text-sm font-black text-white text-center leading-tight bg-gradient-to-r from-blue-600 to-sky-500 shadow-md shadow-blue-400/40 hover:shadow-lg hover:shadow-blue-400/60 transition">
         <span>💬 Hemen Ücret Sor</span>
-        <span class="font-normal opacity-90 text-xs">Öncelikli Yanıt</span>
+        <span class="kk-cta-alt font-normal opacity-90 text-xs">Öncelikli Yanıt</span>
       </a>
     </div>
   @endif
@@ -223,7 +252,7 @@
        yerine text-xs (12px) + px-1 (daha az yatay dolgu) ile en uzun kelime
        icin HER ekranda rahat bir bosluk payi birakilir - artik sinirda degil,
        acikca sigacak kadar kucuk render edilir. --}}
-  <div class="px-4 pb-4 grid grid-cols-2 gap-2">
+  <div class="kk-butonlar px-4 pb-4 grid grid-cols-2 gap-2" data-adet="{{ $facility->is_broker_managed ? 3 : 4 }}">
     <a href="{{ brand_route('facilities.show', ['slug' => $facility->slug]) }}" class="min-w-0 break-words rounded-lg border border-gray-200 px-1 py-2 text-xs font-black text-gray-700 text-center hover:bg-gray-50">İncele</a>
     @if($facility->is_broker_managed)
       <button type="button" class="js-engagement-toggle min-w-0 break-words rounded-lg border-2 border-blue-400 px-1 py-2 text-xs font-black text-blue-700 hover:bg-gray-50" data-mode="compare" data-id="{{ $facility->id }}">Karşılaştır</button>

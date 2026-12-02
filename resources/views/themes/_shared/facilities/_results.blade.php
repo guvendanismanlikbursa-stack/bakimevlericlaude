@@ -25,7 +25,7 @@
      tek sutun halinde alt alta diziliyordu (grid'in mobil karsiligi
      tanimlanmamisti, sadece md: ve uzeri vardi) - artik mobilde de
      yan yana 2'li grid. --}}
-<div class="grid grid-cols-2 gap-3 md:gap-6 md:grid-cols-4">
+<div class="grid grid-cols-2 gap-3 md:gap-6 md:grid-cols-4 kart-izgara">
   @foreach($facilities as $facility)
     @include('themes._shared.partials.facility-card', ['facility' => $facility])
   @endforeach
