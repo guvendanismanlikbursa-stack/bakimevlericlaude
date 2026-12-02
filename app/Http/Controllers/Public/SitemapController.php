@@ -93,12 +93,16 @@ class SitemapController extends Controller
             ->pluck('last_updated', 'city_id');
 
         foreach ($sectionsForSitemap as $section) {
-            $urls->push($this->url($prefix.'?bolum='.$section['slug'], 'daily', '0.9'));
-            $urls->push($this->url($prefix.'/kurumlar?bolum='.$section['slug'], 'daily', '0.9'));
+            // 2 Aralık 2026 (URL denetimi): "?bolum=<kendi bölümü>" ana sayfa ve /kurumlar kopyalarıydı - Google ana sayfayı
+            // "kopya", /kurumlar?bolum= sayfasını "noindex" diye dışlıyordu. Haritadan çıkarıldı (bkz. canonical_url()).
             $urls->push($this->url($prefix.'/rehber/'.$section['slug'], 'weekly', '0.7'));
             // 18 Kasım 2026: ülke geneli fiyat sayfaları ("kreş fiyatları", "fizik tedavi fiyatları" gibi il belirtilmeyen aramalar).
             $urls->push($this->url($prefix.'/fiyat-rehberi/'.$section['slug'], 'weekly', '0.8'));
             foreach ($categories as $category) {
+                // 2 Aralık 2026: ana kategorinin fiyat sayfası bölüm sayfasının kopyası (asıl adresi bölüm sayfası) - haritada yok.
+                if ($category->slug === ($section['ana_kategori'] ?? null)) {
+                    continue;
+                }
                 $urls->push($this->url($prefix.'/fiyat-rehberi/'.$section['slug'].'/kategori/'.$category->slug, 'weekly', '0.7'));
             }
 
@@ -184,14 +188,28 @@ class SitemapController extends Controller
                 continue;
             }
 
+            // 2 Aralık 2026 (URL denetimi): 23 Kasım'dan beri ana kategorinin fiyat sayfası (her bölümde) ve kreşte şehir
+            // rehberi sayfası, bölüm sayfasının kopyası olarak asıl adresi bölüm sayfasını gösteriyor (bkz. price-guide /
+            // location-guide.blade.php). Harita bu ~900 kopyayı ayrı sayfa diye bildiriyordu - çelişkili sinyal, çıkarıldı.
+            $anaKategori = $category->slug === ($section['ana_kategori'] ?? null);
+            $rehberKopya = $anaKategori && isset($section['seo_scopes']);
+
             foreach ($categoryCityCombos[$category->slug] ?? [] as $citySlug) {
-                $urls->push($this->url($prefix.'/rehber/'.$section['slug'].'/'.$citySlug.'/kategori/'.$category->slug, 'weekly', '0.6'));
-                $urls->push($this->url($prefix.'/fiyat-rehberi/'.$section['slug'].'/'.$citySlug.'/kategori/'.$category->slug, 'weekly', '0.6'));
+                if (! $rehberKopya) {
+                    $urls->push($this->url($prefix.'/rehber/'.$section['slug'].'/'.$citySlug.'/kategori/'.$category->slug, 'weekly', '0.6'));
+                }
+                if (! $anaKategori) {
+                    $urls->push($this->url($prefix.'/fiyat-rehberi/'.$section['slug'].'/'.$citySlug.'/kategori/'.$category->slug, 'weekly', '0.6'));
+                }
             }
 
             foreach ($categoryDistrictCombos[$category->slug] ?? [] as $combo) {
-                $urls->push($this->url($prefix.'/rehber/'.$section['slug'].'/'.$combo['city_slug'].'/kategori/'.$category->slug.'/'.$combo['district_slug'], 'weekly', '0.5'));
-                $urls->push($this->url($prefix.'/fiyat-rehberi/'.$section['slug'].'/'.$combo['city_slug'].'/kategori/'.$category->slug.'/'.$combo['district_slug'], 'weekly', '0.5'));
+                if (! $rehberKopya) {
+                    $urls->push($this->url($prefix.'/rehber/'.$section['slug'].'/'.$combo['city_slug'].'/kategori/'.$category->slug.'/'.$combo['district_slug'], 'weekly', '0.5'));
+                }
+                if (! $anaKategori) {
+                    $urls->push($this->url($prefix.'/fiyat-rehberi/'.$section['slug'].'/'.$combo['city_slug'].'/kategori/'.$category->slug.'/'.$combo['district_slug'], 'weekly', '0.5'));
+                }
             }
         }
 
@@ -397,8 +415,22 @@ class SitemapController extends Controller
         return $result;
     }
 
+    /**
+     * 2 Aralık 2026 (Search Console URL denetimi): kurum sayfalarının ~%36'sını Google en son Ağustos-Eylül'de, sayfa
+     * henüz noindex iken taramış ve geri gelmemişti ("noindex ile hariç tutuldu"). Site haritası kurumun kendi güncellenme
+     * tarihini bildirdiği için Google sayfanın değiştiğini bilmiyordu - oysa bu sayfa türlerinin şablonu (başlık, açıklama,
+     * içerik bölümleri) gerçekten değişti. Kurum / fiyat / şehir rehberi sayfalarında tarih, son şablon değişikliğinden
+     * eskiyse o tarih bildirilir. Bu sayfa türlerinin şablonunda anlamlı bir değişiklik yapınca bu tarihi güncelle.
+     */
+    private const SABLON_DEGISIM = '2026-12-02 12:00:00';
+
     private function url(string $loc, string $changefreq, string $priority, $lastmod = null): array
     {
+        if ($lastmod && preg_match('#/(kurumlar/|fiyat-rehberi|rehber/)#', $loc)) {
+            $sablon = \Illuminate\Support\Carbon::parse(self::SABLON_DEGISIM, 'Europe/Istanbul');
+            $lastmod = $lastmod->lt($sablon) ? $sablon : $lastmod;
+        }
+
         return [
             'loc' => $loc,
             'lastmod' => optional($lastmod)->toAtomString() ?: now()->toAtomString(),

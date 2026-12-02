@@ -58,12 +58,25 @@
     ['Hangi ilde kaç '.$konuKucuk.' kurumu var?',
       'Türkiye genelinde '.$ilSayisi.' ilde toplam '.number_format($toplam, 0, ',', '.').' kurum listeleniyor. En çok kurum '.collect($iller)->take(3)->map(fn ($i) => $i['ad'].' ('.$i['kurum'].')')->implode(', ').' illerinde.'],
   ];
+  // 2 Aralık 2026: kreşte yaş grubu sorusu ("0 3 yaş kreş fiyatları") - görünür bölümle aynı bilgi (partials/kres-yas-gruplari).
+  if ($piyasaGoster) {
+      $sss[] = ['0-3 yaş kreş fiyatları neden daha yüksek?',
+          '0–2 yaş (bebek) grubunda bakıcı başına düşen çocuk sayısı daha az tutulduğu için kreşlerin çoğu bu yaş grubundan 3 yaş ve üzerine göre daha yüksek ücret alır. Aile ve Sosyal Hizmetler Bakanlığı\'na bağlı özel kreşler 0–36 ay, gündüz bakımevleri 37–66 ay arası çocukları alır; MEB\'e bağlı anaokulları ise genellikle 3 yaşından itibaren kayıt yapar.'];
+  }
 @endphp
 @section('title', $konu.' Fiyatları '.$yil.($piyasaGenel ? ': İllere Göre Aylık Ücretler, Ort. '.$tl($piyasaGenel['ort']) : ': İllere Göre Ücretler ve Kurumlar'))
 @section('og_title', $konu.' Fiyatları '.$yil.' – İllere Göre')
 @section('meta_description', ($piyasaGenel ? $konu.' fiyatları '.$yil.': aylık ortalama '.$tl($piyasaGenel['ort']).', çoğu '.$tl($piyasaGenel['alt']).' – '.$tl($piyasaGenel['ust']).' arası. ' : '').'Türkiye genelinde '.number_format($toplam, 0, ',', '.').' '.$konuKucuk.' kurumu: il il kurum sayısı, kurumların girdiği ücretler'.($resmiYasli ? ', resmi taban–tavan ücretler' : ($meb ? ', MEB desteği' : '')).' ve aile puanları. İlinizi seçin, ücretsiz fiyat isteyin.')
 @section('og_image', seo_og_image($section))
-@if($__sahipUrl = bolum_sahibi_url($section['slug'] ?? null))
+@php
+  // 2 Aralık 2026 (URL denetimi): ana kategorinin ülke sayfası ("Kreş ve Anaokulu Fiyatları") bölümün ülke sayfasının kopyası;
+  // il sayfalarındaki 23 Kasım kuralının aynısı - asıl adres sahip sitedeki bölüm sayfası.
+  $__sahipUrl = bolum_sahibi_url($section['slug'] ?? null);
+  if ($category && $category->slug === ($section['ana_kategori'] ?? null)) {
+      $__sahipUrl = 'https://'.bolum_sahibi_host($section['slug'] ?? null).'/fiyat-rehberi/'.$section['slug'];
+  }
+@endphp
+@if($__sahipUrl)
   @section('canonical', $__sahipUrl)
 @endif
 @section('breadcrumb_jsonld')
@@ -119,6 +132,9 @@
       <p class="text-sm text-gray-600 mt-2">{{ number_format($piyasaGenel['n'], 0, ',', '.') }} özel okulun çevrimiçi ilan ettiği aylık ücretlerden derlenmiştir. İl ve ilçeye göre fark büyüktür; aşağıdan ilinizi seçin.</p>
     </div>
   @endif
+  @if($piyasaGoster)
+    @include('themes._shared.partials.kres-yas-gruplari', ['yer' => null])
+  @endif
   @if(! $piyasaGenel && $fiyat['n'] > 0)
     <div class="grid sm:grid-cols-3 gap-4 mb-8">
       <div class="bg-white rounded-xl shadow-sm p-5 border border-gray-100">
@@ -163,7 +179,12 @@
     </div>
   @endif
 
-  @php $yazilar = \App\Models\ContentPage::kapsamIcinYazilar($category->brand_scope ?? ($section['scopes'][0] ?? null), crc32($section['slug']), 3); @endphp
+  @php
+    // 2 Aralık 2026: önce ücreti doğrudan anlatan yazılar (bkz. ContentPage::fiyatYazilari), sonra konuya göre diğerleri.
+    $yazilar = \App\Models\ContentPage::fiyatYazilari($section['slug'] ?? null, 3)
+        ->concat(\App\Models\ContentPage::kapsamIcinYazilar($category->brand_scope ?? ($section['scopes'][0] ?? null), crc32($section['slug']), 3))
+        ->unique('url')->take(5)->values();
+  @endphp
   @if($yazilar->isNotEmpty())
     <div class="bg-white border border-gray-100 rounded-xl p-6 shadow-sm mt-8">
       <h2 class="text-lg font-black text-gray-950 mb-3">İlgili rehber yazıları</h2>

@@ -180,6 +180,17 @@
           <div class="md:col-span-2 bg-white border border-dashed rounded-xl p-8 text-center text-gray-500">Bu bölge için kayıtlı kurum bulunamadı. Yakın ilçelere veya genel listeye bakabilirsiniz.</div>
         @endforelse
       </div>
+      @if(count($tumKurumlar ?? []) > count($facilities))
+        {{-- 2 Aralık 2026 (URL denetimi): ilçedeki tüm kurumlara sade bağlantı listesi (bkz. LocationGuideController). --}}
+        <div class="mt-6 bg-white border border-gray-100 rounded-xl p-5 shadow-sm">
+          <h2 class="font-black text-lg text-gray-950 mb-3">{{ $districtName }} {{ kurum_turu_cogul($category->name ?? ($section['seo_title'] ?? $section['title'])) }}: Tüm Liste (A–Z)</h2>
+          <ul class="text-sm" style="columns:220px;column-gap:24px;">
+            @foreach($tumKurumlar as $tk)
+              <li style="break-inside:avoid;padding:2px 0;"><a href="{{ brand_route('facilities.show', ['slug' => $tk['slug']]) }}" class="text-gray-700 hover:text-primary hover:underline">{{ $tk['ad'] }}</a></li>
+            @endforeach
+          </ul>
+        </div>
+      @endif
       @php
         $rehberYazilari = \App\Models\ContentPage::kapsamIcinYazilar((! empty($category) ? $category->brand_scope : null) ?? ($section['scopes'][0] ?? null), (int) $city->id);
       @endphp

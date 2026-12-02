@@ -55,11 +55,11 @@ class LocationGuideController extends Controller
         // sorgu (sayim + liste) calisiyordu; sonuc 15 dakikalik kisa sureli
         // onbellege alindi - ayni il/ilce tekrar ziyaret edilirse veritabanina
         // hic gidilmiyor.
-        $guideCacheKey = 'location-guide:v2:'.md5(implode('|', [
+        $guideCacheKey = 'location-guide:v3:'.md5(implode('|', [
             $brand['slug'], $section['slug'], $city->id, $districtName ?? '',
         ]));
 
-        ['facilityCount' => $facilityCount, 'facilities' => $facilities, 'priceRange' => $priceRange] = $this->cachedGuide(
+        ['facilityCount' => $facilityCount, 'facilities' => $facilities, 'priceRange' => $priceRange, 'tumKurumlar' => $tumKurumlar] = $this->cachedGuide(
             $guideCacheKey, function () use ($section, $city, $districtName) {
                 // 30 Eylul 2026: paylasilan scope'a tasindi (bkz. Facility::
                 // scopeOrderByListingPriority ayni tarihli yorum).
@@ -75,10 +75,16 @@ class LocationGuideController extends Controller
                 }
 
                 $facilityCount = (clone $query)->count();
+                // 2 Aralık 2026 (URL denetimi): ilçe sayfası yalnız 12 kuruma bağlanıyordu (ör. Pendik: 162 kurumdan 12);
+                // kalan kurum sayfalarını Google aylardır yeniden taramıyordu. İlçedeki tüm kurumlara sade A-Z bağlantı listesi.
+                $tumKurumlar = $districtName
+                    ? (clone $query)->setEagerLoads([])->reorder()->orderBy('name')->limit(400)->get(['slug', 'name'])
+                        ->map(fn ($f) => ['slug' => $f->slug, 'ad' => $f->name])->all()
+                    : [];
                 $facilities = $query->limit(12)->get();
                 $priceRange = $this->priceRangeFor($section['seo_scopes'] ?? $section['scopes'], $city->id, $districtName);
 
-                return compact('facilityCount', 'facilities', 'priceRange');
+                return compact('facilityCount', 'facilities', 'priceRange', 'tumKurumlar');
             }
         );
 
@@ -102,7 +108,8 @@ class LocationGuideController extends Controller
             'category',
             'sectionCategories',
             'guideContent',
-            'priceRange'
+            'priceRange',
+            'tumKurumlar'
         ));
     }
 
@@ -128,11 +135,11 @@ class LocationGuideController extends Controller
         $districts = districts_for_city($city->name);
         $districtName = $this->resolveDistrict($districts, $districtSlug);
 
-        $guideCacheKey = 'location-guide-cat:v1:'.md5(implode('|', [
+        $guideCacheKey = 'location-guide-cat:v2:'.md5(implode('|', [
             $brand['slug'], $section['slug'], $category->id, $city->id, $districtName ?? '',
         ]));
 
-        ['facilityCount' => $facilityCount, 'facilities' => $facilities, 'priceRange' => $priceRange] = $this->cachedGuide(
+        ['facilityCount' => $facilityCount, 'facilities' => $facilities, 'priceRange' => $priceRange, 'tumKurumlar' => $tumKurumlar] = $this->cachedGuide(
             $guideCacheKey, function () use ($section, $category, $city, $districtName) {
                 $query = Facility::discoverable()
                     ->where('facility_category_id', $category->id)
@@ -145,10 +152,16 @@ class LocationGuideController extends Controller
                 }
 
                 $facilityCount = (clone $query)->count();
+                // 2 Aralık 2026 (URL denetimi): ilçe sayfası yalnız 12 kuruma bağlanıyordu (ör. Pendik: 162 kurumdan 12);
+                // kalan kurum sayfalarını Google aylardır yeniden taramıyordu. İlçedeki tüm kurumlara sade A-Z bağlantı listesi.
+                $tumKurumlar = $districtName
+                    ? (clone $query)->setEagerLoads([])->reorder()->orderBy('name')->limit(400)->get(['slug', 'name'])
+                        ->map(fn ($f) => ['slug' => $f->slug, 'ad' => $f->name])->all()
+                    : [];
                 $facilities = $query->limit(12)->get();
                 $priceRange = $this->priceRangeFor($section['scopes'], $city->id, $districtName, $category->id);
 
-                return compact('facilityCount', 'facilities', 'priceRange');
+                return compact('facilityCount', 'facilities', 'priceRange', 'tumKurumlar');
             }
         );
 
@@ -170,7 +183,8 @@ class LocationGuideController extends Controller
             'category',
             'sectionCategories',
             'guideContent',
-            'priceRange'
+            'priceRange',
+            'tumKurumlar'
         ));
     }
 

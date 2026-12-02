@@ -228,6 +228,13 @@ if (! function_exists('canonical_url')) {
     {
         $query = array_intersect_key(request()->query(), array_flip($keep));
         ksort($query);
+        // 2 Aralık 2026 (URL denetimi): ana sayfada "?bolum=<sitenin kendi bölümü>" parametresiz ana sayfanın birebir
+        // aynısı - Google "kopya" diyordu. Tek filtre bu ise asıl adres parametresiz ana sayfa. (/kurumlar'a uygulanmaz:
+        // parametresiz /kurumlar "bölüm seçin" ekranı, farklı bir sayfa.)
+        if (trim(request()->path(), '/') === '' && array_keys($query) === ['bolum']
+            && $query['bolum'] === (current_brand()['default_section'] ?? null)) {
+            $query = [];
+        }
 
         $host = current_brand()['domains'][0] ?? request()->getHost();
         $path = '/'.ltrim(request()->path(), '/');

@@ -39,4 +39,11 @@ return [
             'evde-gunluk-yasam' => 'Evde Günlük Yaşam',
         ],
     ],
+    // 2 Aralık 2026 (SEO fırsatları): fiyat sayfalarında ("kreş fiyatları", "huzurevi fiyatları", "fizik tedavi ücretleri")
+    // rastgele yazı yerine ücreti doğrudan anlatan yazılar öne konur (bkz. ContentPage::fiyatYazilari).
+    'fiyat_yazilari' => [
+        'cocuk' => ['bakimevleri', ['cocuk-kres-ucretleri-2026', 'cocuk-anaokulu-ucretleri-2026', 'cocuk-kres-ucretine-dahil-olanlar', 'cocuk-kres-ucret-artislari']],
+        'yasli-bakim' => ['bakimevibul', ['yasli-bakim-ozel-huzurevi-ucretleri-neye-gore', 'yasli-bakim-devlet-huzurevi-basvuru-sartlari', 'yasli-bakim-bakim-maliyeti-planlama']],
+        'rehabilitasyon' => ['bakimeviara', ['rehabilitasyon-fizik-tedavi-seansi-ucretli-mi', 'rehabilitasyon-seans-suresi-ve-sikligi', 'rehabilitasyon-ucretli-ek-hizmetler']],
+    ],
 ];

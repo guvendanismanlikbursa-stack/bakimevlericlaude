@@ -80,6 +80,29 @@ class ContentPage extends Model
         return $sonuc;
     }
 
+    /**
+     * 2 Aralık 2026 (SEO fırsatları): bölümün fiyat sayfaları için ücreti doğrudan anlatan sabit yazılar
+     * (config/rehber.php fiyat_yazilari). Yayında olmayan atlanır; yazı başka sitedeyse o siteye bağlanır.
+     */
+    public static function fiyatYazilari(?string $bolum, int $adet = 3): Collection
+    {
+        $esle = $bolum ? config('rehber.fiyat_yazilari.'.$bolum) : null;
+        if (! $esle) {
+            return collect();
+        }
+        [$marka, $sluglar] = $esle;
+        $yazilar = Cache::remember('rehber:fiyat:'.$marka.':'.implode(',', $sluglar), now()->addHour(), fn () => static::guides()->yayinda()
+            ->where('brand', $marka)->whereIn('slug', $sluglar)->get(['slug', 'title'])->keyBy('slug')
+            ->map(fn ($p) => ['slug' => $p->slug, 'baslik' => $p->title])->all());
+        $ayniSite = (current_brand()['slug'] ?? null) === $marka;
+        $kok = $ayniSite ? null : 'https://'.(config('brands.brands.'.$marka.'.domains')[0] ?? $marka.'.com');
+
+        return collect($sluglar)->filter(fn ($s) => isset($yazilar[$s]))->take($adet)->map(fn ($s) => [
+            'baslik' => $yazilar[$s]['baslik'],
+            'url' => $ayniSite ? brand_route('pages.show', ['slug' => $s]) : $kok.'/sayfa/'.$s,
+        ])->values();
+    }
+
     public function kapakUrl(): ?string
     {
         return $this->cover_path ? asset($this->cover_path).'?v='.substr(md5((string) $this->updated_at), 0, 6) : null;

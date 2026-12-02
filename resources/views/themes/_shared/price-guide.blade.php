@@ -140,25 +140,7 @@
     </div>
   @endif
   @if($yasBolumu)
-    {{-- 2 Aralık 2026: yaşa göre kreş ücretleri (bkz. yukarıdaki $yasBolumu açıklaması). --}}
-    <div class="bg-white rounded-xl shadow-sm p-5 border border-gray-100 mb-6">
-      <h2 class="font-black text-xl mb-3">Yaşa Göre {{ $placeTitle }} Kreş Fiyatları (0-2, 0-3 ve 3-6 Yaş)</h2>
-      <div style="display:grid;gap:10px;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));">
-        <div class="rounded-xl border border-gray-100" style="padding:12px;">
-          <div class="font-black text-gray-950 text-sm">0-2 yaş (bebek grubu)</div>
-          <p class="text-xs text-gray-600" style="margin-top:4px;">Bakıcı başına daha az çocuk düştüğü için çoğu kurumda en yüksek ücretli grup. Özel kreşler 0–36 ay arası çocukları alır; her kurumun bebek sınıfı yoktur.</p>
-        </div>
-        <div class="rounded-xl border border-gray-100" style="padding:12px;">
-          <div class="font-black text-gray-950 text-sm">0-3 yaş (kreş)</div>
-          <p class="text-xs text-gray-600" style="margin-top:4px;">Aile ve Sosyal Hizmetler Bakanlığı'na bağlı özel kreşler. Ücrete yemek ve servisin dahil olup olmadığını ve tam/yarım gün seçeneğini mutlaka sorun.</p>
-        </div>
-        <div class="rounded-xl border border-gray-100" style="padding:12px;">
-          <div class="font-black text-gray-950 text-sm">3-6 yaş (anaokulu)</div>
-          <p class="text-xs text-gray-600" style="margin-top:4px;">MEB'e bağlı anaokulları (genellikle 3 yaşından itibaren) ve Aile ve Sosyal Hizmetler Bakanlığı'na bağlı gündüz bakımevleri (37–66 ay).</p>
-        </div>
-      </div>
-      <p class="text-xs text-gray-500" style="margin-top:10px;">Yaş gruplarına göre kurum bazında ücret verisi henüz toplanmadığı için burada rakam vermiyoruz. Teklif isterken çocuğunuzun yaşını yazmanız yeterli; kurum o yaş grubunun güncel ücretini size iletir.</p>
-    </div>
+    @include('themes._shared.partials.kres-yas-gruplari', ['yer' => $placeTitle])
   @endif
   @if($sectionCategories->isNotEmpty())
     <div class="flex flex-wrap gap-2 mb-8">
@@ -316,7 +298,12 @@
   {{-- 13 Ekim 2026: kullanicinin talebi - JSON-LD'deki SSS gorunur icerikle
        de eslesmeli (Google'in "gizli/sadece schema'da olan icerik" karsiti
        politikasina uymak icin), bkz. yukaridaki $faqPreview ayni tarihli yorum. --}}
-  @php $fYazilar = \App\Models\ContentPage::kapsamIcinYazilar($category->brand_scope ?? ($section['scopes'][0] ?? null), crc32($city->slug), 3); @endphp
+  @php
+    // 2 Aralık 2026: önce ücreti doğrudan anlatan yazılar (bkz. ContentPage::fiyatYazilari), sonra konuya göre diğerleri.
+    $fYazilar = \App\Models\ContentPage::fiyatYazilari($section['slug'] ?? null, 2)
+        ->concat(\App\Models\ContentPage::kapsamIcinYazilar($category->brand_scope ?? ($section['scopes'][0] ?? null), crc32($city->slug), 3))
+        ->unique('url')->take(4)->values();
+  @endphp
   <div class="bg-white border border-gray-100 rounded-xl p-6 shadow-sm mt-8">
     <h2 class="text-lg font-black text-gray-950 mb-3">İlgili rehberler</h2>
     <ul class="space-y-2.5" style="display:grid;gap:10px;">

@@ -796,6 +796,16 @@ class PlatformFeatureTest extends TestCase
             ->assertDontSee('bakimevleri.com/rehber/rehabilitasyon/', false)
             ->assertDontSee('bakimevibul.com', false);
 
+        // 2 Aralık 2026 (URL denetimi): "?bolum=" kopyaları haritada yok; kurum sayfası tarihi şablon değişikliğinden eski olamaz.
+        $harita = $this->get('http://bakimevleri.com/sitemap.xml')->getContent();
+        $this->assertStringNotContainsString('<loc>https://bakimevleri.com?bolum=cocuk</loc>', $harita);
+        $this->assertStringNotContainsString('/kurumlar?bolum=cocuk</loc>', $harita);
+        preg_match('#/kurumlar/'.preg_quote($this->childFacility->slug, '#').'</loc>\s*<lastmod>([^<]+)#', $harita, $m);
+        $this->assertNotEmpty($m);
+        $this->assertTrue(\Illuminate\Support\Carbon::parse($m[1])->gte(\Illuminate\Support\Carbon::parse('2026-12-02 12:00:00', 'Europe/Istanbul')));
+        // Ana sayfanın "?bolum=<kendi bölümü>" sürümünün asıl adresi parametresiz ana sayfa
+        $this->get('http://bakimevleri.com/?bolum=cocuk')->assertOk()->assertSee('<link rel="canonical" href="https://bakimevleri.com">', false);
+
         $this->get('http://bakimevleri.com/robots.txt')
             ->assertOk()
             ->assertSee('Sitemap: http://bakimevleri.com/sitemap.xml', false);
@@ -9450,8 +9460,12 @@ Metin {standart_fiyat}"])->assertRedirect();
     {
         $yil = (string) now()->year;
         $sehir = $this->city;
+        // 2 Aralık 2026: 23 Kasım'dan beri kreş fiyat sayfaları yalnız kreş kategorisini sayar (config/brands.php seo_scopes);
+        // test kurumu özel eğitimdeydi, ile hiç girmiyordu - kreş kategorisine alındı.
         $f = $this->facilityUser->facility->fresh(['city', 'category']);
-        $f->forceFill(['district' => 'Nilüfer', 'rating' => 4.6, 'price_min' => 12000, 'price_max' => 15000])->save();
+        $f->forceFill(['district' => 'Nilüfer', 'rating' => 4.6, 'price_min' => 12000, 'price_max' => 15000, 'city_id' => $sehir->id,
+            'facility_category_id' => \App\Models\FacilityCategory::firstOrCreate(['slug' => 'kres-ve-anaokulu'], ['name' => 'Kreş ve Anaokulu', 'brand_scope' => 'cocuk-bakim'])->id])->save();
+        $f = $f->fresh(['city', 'category']);
         $bolum = service_section_for_scope($f->category->brand_scope)['slug'];
         $site = ['cocuk' => 'bakimevleri', 'yasli-bakim' => 'bakimevibul', 'rehabilitasyon' => 'bakimeviara'][$bolum];
         config(['piyasa_ucretleri' => ['genel' => null, 'iller' => []]]);   // piyasa özeti kapalı: kurumun girdiği ücret görünür
@@ -9503,6 +9517,10 @@ Metin {standart_fiyat}"])->assertRedirect();
         $this->assertStringContainsString('Yaşa Göre '.$sehir->name.' Kreş Fiyatları (0-2, 0-3 ve 3-6 Yaş)', $il);
         $this->assertStringContainsString('0-2 yaş kreş fiyatları neden daha yüksek?', $il);
         $this->get('/site/bakimevibul/fiyat-rehberi/yasli-bakim/'.$sehir->slug)->assertOk()->assertDontSee('Yaşa Göre', false);
+        // Ülke geneli kreş sayfasında da yaş bölümü + SSS
+        $ulke = $this->get('/site/bakimevleri/fiyat-rehberi/cocuk')->assertOk()->getContent();
+        $this->assertStringContainsString('Yaşa Göre Kreş Fiyatları (0-2, 0-3 ve 3-6 Yaş)', $ulke);
+        $this->assertStringContainsString('0-3 yaş kreş fiyatları neden daha yüksek?', $ulke);
 
         // Uzun adlı kurum: ek sığmazsa parantez içi atılır
         $f = $this->facilityUser->facility->fresh(['city', 'category']);
@@ -9510,6 +9528,38 @@ Metin {standart_fiyat}"])->assertRedirect();
         $site = ['cocuk' => 'bakimevleri', 'yasli-bakim' => 'bakimevibul', 'rehabilitasyon' => 'bakimeviara'][service_section_for_scope($f->category->brand_scope)['slug']];
         $html = $this->get("/site/{$site}/kurumlar/".$f->slug)->assertOk()->getContent();
         $this->assertMatchesRegularExpression('/<title>Mini Mavi Akademi – Kartal: Yorum, Fiyat, Telefon/u', $html);
+
+        // Ana kategori (kreş ve anaokulu) kopyaları: ülke sayfasının asıl adresi bölüm sayfası; haritada hiçbir kopya yok
+        $kres = \App\Models\FacilityCategory::firstOrCreate(['slug' => 'kres-ve-anaokulu'], ['name' => 'Kreş ve Anaokulu', 'brand_scope' => 'cocuk-bakim']);
+        $f->forceFill(['facility_category_id' => $kres->id, 'city_id' => $sehir->id])->save();
+        \Illuminate\Support\Facades\Cache::flush();
+        $this->get('/site/bakimevleri/fiyat-rehberi/cocuk/kategori/kres-ve-anaokulu')->assertOk()
+            ->assertSee('<link rel="canonical" href="https://bakimevleri.com/fiyat-rehberi/cocuk">', false);
+        $harita = $this->get('http://bakimevleri.com/sitemap.xml')->assertOk()->getContent();
+        $this->assertStringContainsString('/fiyat-rehberi/cocuk/'.$sehir->slug.'</loc>', $harita);
+        $this->assertStringNotContainsString('/kategori/kres-ve-anaokulu', $harita);
+    }
+
+    // 2 Aralık 2026 (URL denetimi): ilçe rehber sayfasında ilk 12 kartın dışındaki kurumlar da A-Z listede bağlantılı.
+    public function test_ilce_rehberinde_tum_kurumlar_listesi(): void
+    {
+        $sehir = $this->city;
+        $ilce = districts_for_city($sehir->name)[0];
+        $kres = \App\Models\FacilityCategory::firstOrCreate(['slug' => 'kres-ve-anaokulu'], ['name' => 'Kreş ve Anaokulu', 'brand_scope' => 'cocuk-bakim']);
+        $f = $this->facilityUser->facility;
+        $f->forceFill(['city_id' => $sehir->id, 'district' => $ilce, 'facility_category_id' => $kres->id])->save();
+        foreach (range(1, 14) as $i) {
+            $k = $f->replicate();
+            $k->forceFill(['name' => 'Zeytin Kreşi '.$i, 'slug' => 'zeytin-kresi-test-'.$i])->save();
+        }
+        \Illuminate\Support\Facades\Cache::flush();
+        $html = $this->get('/site/bakimevleri/rehber/cocuk/'.$sehir->slug.'/'.\Illuminate\Support\Str::slug($ilce))->assertOk()->getContent();
+        $this->assertStringContainsString('Kreşleri: Tüm Liste (A–Z)', $html);
+        foreach (range(1, 14) as $i) {
+            $this->assertStringContainsString('/kurumlar/zeytin-kresi-test-'.$i.'"', $html);
+        }
+        // İl sayfasında (ilçesiz) liste yok
+        $this->get('/site/bakimevleri/rehber/cocuk/'.$sehir->slug)->assertOk()->assertDontSee('(A–Z)', false);
     }
 
     // 18 Kasım 2026: aile sayıları + şehir dağılımı Kullanıcılar > Aileler sayfasında; konumsuzlar "Şehri bilinmiyor".
@@ -9564,6 +9614,8 @@ Metin {standart_fiyat}"])->assertRedirect();
             'iller' => [$sehir->slug => ['n' => 40, 'ort' => 24500, 'medyan' => 24000, 'alt' => 20000, 'ust' => 28000, 'en_az' => 15000, 'en_cok' => 42000,
                 'ilceler' => [$ilce => ['n' => 12, 'ort' => 27500, 'medyan' => 27000, 'alt' => 24000, 'ust' => 31000, 'en_az' => 20000, 'en_cok' => 42000]]]]]]);
         \Illuminate\Support\Facades\Cache::flush();
+        // 2 Aralık 2026: ülke geneli kreş sayfasında ilin kartı için ilde en az bir kreş kurumu gerekir (seo_scopes, 23 Kasım).
+        $this->facilityUser->facility->forceFill(['city_id' => $sehir->id, 'facility_category_id' => \App\Models\FacilityCategory::firstOrCreate(['slug' => 'kres-ve-anaokulu'], ['name' => 'Kreş ve Anaokulu', 'brand_scope' => 'cocuk-bakim'])->id])->save();
 
         $il = $this->get('/site/bakimevleri/fiyat-rehberi/cocuk/'.$sehir->slug)->assertOk()->getContent();
         $this->assertMatchesRegularExpression('/<title>[^<]*Fiyatları '.$yil.': Aylık Ortalama 24\.500 TL/u', $il);
