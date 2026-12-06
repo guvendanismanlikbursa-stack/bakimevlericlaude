@@ -601,6 +601,8 @@ Route::prefix('admin')->name('admin.')->group(function () {
         // 6 Aralık 2026 (ücretsiz deneme planı): kuruma ilk temas - WhatsApp'tan gönder (+mail) / İşlem yapıldı (+mail).
         Route::post('/kurum-ilgi-talepleri/{facilityInterestLead}/whatsapp', [\App\Http\Controllers\Admin\FacilityInterestLeadController::class, 'whatsapp'])->name('facility-interest-leads.whatsapp');
         Route::post('/kurum-ilgi-talepleri/{facilityInterestLead}/islem-yapildi', [\App\Http\Controllers\Admin\FacilityInterestLeadController::class, 'islemYapildi'])->name('facility-interest-leads.islem');
+        // 6 Aralık 2026: deneme sürecinde ödeme yapan kurumu yönetici "deneme"den "üye"ye geçirir (kullanıcı talebi).
+        Route::post('/kurum-ilgi-talepleri/kurum/{facility}/uye-yap', [\App\Http\Controllers\Admin\FacilityInterestLeadController::class, 'uyeYap'])->name('facility-interest-leads.uye-yap');
 
         // 30 Eylul 2026: kullanicinin talebi - "ilgi ve talep ayni sey" -
         // Teklif Talebi + Kurum Ilgi Talebi artik TEK bir admin ekraninda

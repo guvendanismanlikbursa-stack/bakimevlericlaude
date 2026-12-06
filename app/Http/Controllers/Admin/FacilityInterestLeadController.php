@@ -4,7 +4,9 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Admin\Concerns\RedirectsOutOfRangePagination;
 use App\Http\Controllers\Controller;
+use App\Models\Facility;
 use App\Models\FacilityInterestLead;
+use App\Models\SubscriptionPackage;
 use App\Support\KurumTalepBildirimi;
 use Illuminate\Http\Request;
 
@@ -18,7 +20,7 @@ class FacilityInterestLeadController extends Controller
 
     public function index(Request $request)
     {
-        $query = FacilityInterestLead::with('facility.city');
+        $query = FacilityInterestLead::with('facility.city', 'benzerKaynak.facility');
 
         if ($request->filled('status')) {
             $query->where('status', $request->status);
@@ -30,7 +32,19 @@ class FacilityInterestLeadController extends Controller
             return $redirect;
         }
 
-        return view('admin.facility-interest-leads.index', compact('leads'));
+        // 6 Aralık 2026 (ücretsiz deneme planı 5. adım): deneme özeti + deneme kurumları (üye yapma düğmesiyle).
+        $denemeKurumlari = Facility::whereNotNull('trial_started_at')->with('city')->orderByDesc('trial_started_at')->limit(60)->get();
+        $ozet = [
+            'baglanti' => FacilityInterestLead::where(fn ($q) => $q->whereNotNull('admin_whatsapp_at')->orWhereNotNull('kurum_mail_at'))->distinct()->count('facility_id'),
+            'baslayan' => Facility::whereNotNull('trial_started_at')->count(),
+            'suren' => Facility::whereNotNull('trial_started_at')->where('trial_ends_at', '>', now())->count(),
+            'biten' => Facility::whereNotNull('trial_started_at')->where('trial_ends_at', '<=', now())->count(),
+            'uye' => Facility::whereNotNull('trial_started_at')->where('is_subscribed', true)->whereDate('subscription_paid_until', '>=', now()->toDateString())->count(),
+            'benzer' => FacilityInterestLead::whereNotNull('benzer_kaynak_id')->count(),
+        ];
+        $paketler = SubscriptionPackage::membership()->active()->orderBy('sort_order')->get();
+
+        return view('admin.facility-interest-leads.index', compact('leads', 'denemeKurumlari', 'ozet', 'paketler'));
     }
 
     public function update(Request $request, FacilityInterestLead $facilityInterestLead)
@@ -60,6 +74,45 @@ class FacilityInterestLeadController extends Controller
         $lead->forceFill(['admin_whatsapp_at' => now(), 'status' => $lead->status === 'yeni' ? 'iletisime_gecildi' : $lead->status])->save();
 
         return redirect()->away($wa);
+    }
+
+    /**
+     * 6 Aralık 2026 (kullanıcı talebi): deneme sürecinde ödeme yapan kurum "deneme"den "üye"ye geçer. Mevcut "Abone Yap" +
+     * "Ödeme Aldım" ikilisinin tek adımı; ödeme alındığı için süre hemen başlar, deneme kapanır (denemede açılan talepler açık
+     * kalır, üyelikle son 7 gün de açılır). Kullanıcı kararı: yalnız güncel üyelik paketleri (Ekonomik / Standart / Premium);
+     * eski aylık / 3-6 aylık seçenekleri yok. Süre ve ücret paketten gelir (ücret istenirse elle değiştirilir).
+     */
+    public function uyeYap(Request $request, Facility $facility)
+    {
+        $data = $request->validate([
+            'package_id' => ['required', 'integer', \Illuminate\Validation\Rule::exists('subscription_packages', 'id')->where('kind', 'membership')->where('is_active', true)],
+            'amount' => 'nullable|numeric|min:0',
+        ], ['package_id.required' => 'Üyelik paketi seçin.']);
+        $paket = SubscriptionPackage::membership()->findOrFail($data['package_id']);
+        $plan = $paket->planKey();
+        $tutar = isset($data['amount']) ? (float) $data['amount'] : $paket->price;
+        $bitis = match ($plan) {
+            'yearly' => now()->addYear(),
+            'semiannual' => now()->addMonths(6),
+            'quarterly' => now()->addMonths(3),
+            default => now()->addMonth(),
+        };
+
+        $facility->update([
+            'is_subscribed' => true,
+            'subscription_plan' => $plan,
+            'subscription_amount' => $tutar,
+            'subscription_package_id' => $paket->id,
+            'subscription_started_at' => now(),
+            'subscription_paid_until' => $bitis->toDateString(),
+        ]);
+        if ($facility->trial_ends_at && $facility->trial_ends_at->isFuture()) {
+            $facility->forceFill(['trial_ends_at' => now()])->save();
+        }
+        $facility->grantOwnerFeaturesForMembership();
+        log_admin_event('facility_trial_to_member', $facility, ['plan' => $plan, 'amount' => $tutar, 'package_id' => $paket->id, 'paid_until' => $bitis->toDateString()]);
+
+        return back()->with('success', "{$facility->name} {$paket->name} ile üye yapıldı (deneme kapandı), üyelik bitişi: {$bitis->format('d.m.Y')}.");
     }
 
     /** 6 Aralık 2026 (ücretsiz deneme planı): sabit hatlı kurum telefonla arandıktan sonra - kurumun mailine bildirim. */

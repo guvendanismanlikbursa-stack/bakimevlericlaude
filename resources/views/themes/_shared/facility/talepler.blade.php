@@ -26,7 +26,7 @@
       @php $acik = $facility->talepAcikMi($t); @endphp
       <div class="p-5">
         <div class="flex items-center justify-between gap-3 flex-wrap mb-1">
-          <div class="font-black text-gray-900">{{ $acik ? $t->full_name : 'Bir aile' }}</div>
+          <div class="font-black text-gray-900">{{ $acik ? $t->full_name : 'Bir aile' }}@if($t->benzer_kaynak_id) <span class="text-xs font-semibold text-gray-500">· bölgenizdeki kurumlara sordu</span>@endif</div>
           <span class="text-xs text-gray-400">{{ $t->created_at->format('d.m.Y H:i') }}</span>
         </div>
         @if($acik)

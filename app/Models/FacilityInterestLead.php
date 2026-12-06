@@ -11,6 +11,7 @@ class FacilityInterestLead extends Model
     protected $fillable = [
         'facility_id', 'brand', 'full_name', 'phone', 'email', 'message', 'source', 'status', 'sent_to_facility_at',
         'admin_whatsapp_at', 'admin_islem_at', 'kurum_mail_at', 'kurum_mail_hata', 'kurum_goruldu_at',
+        'benzer_kaynak_id', 'kurum_ozet_at',
     ];
 
     protected $casts = [
@@ -19,6 +20,8 @@ class FacilityInterestLead extends Model
         'admin_islem_at' => 'datetime',
         'kurum_mail_at' => 'datetime',
         'kurum_goruldu_at' => 'datetime',
+        'kurum_ozet_at' => 'datetime',
+        'benzer_kaynak_id' => 'integer',
     ];
 
     /**
@@ -42,6 +45,12 @@ class FacilityInterestLead extends Model
         }
 
         return $p[0].' '.mb_substr(end($p), 0, 1).'.';
+    }
+
+    /** 6 Aralık 2026: "benzer kurumlara da sor" kopyasıysa asıl talep. */
+    public function benzerKaynak()
+    {
+        return $this->belongsTo(self::class, 'benzer_kaynak_id');
     }
 
     public function facility()

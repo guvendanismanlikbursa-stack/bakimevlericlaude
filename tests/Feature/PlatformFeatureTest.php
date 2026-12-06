@@ -9953,4 +9953,112 @@ Metin {standart_fiyat}"])->assertRedirect();
         $this->assertSame('günlük 5 mail sınırı doldu', $talepler->last()->fresh()->kurum_mail_hata);
         $this->assertNotNull($talepler->last()->fresh()->admin_islem_at);
     }
+
+    // 6 Aralık 2026 (deneme planı 4. adım): aile "benzer kurumlara da sor" derse talep en yakın 3 benzer kuruma kopyalanır
+    // (toplam 4); önce aynı ilçe, sahipli/anlaşmalı/başka il/başka tür kurum seçilmez; kutu kaldırılırsa kopya yok.
+    public function test_benzer_kurumlara_da_sor_en_yakin_uc_kuruma_kopyalar(): void
+    {
+        $f = $this->rehabFacility;
+        $f->forceFill(['district' => 'Kadıköy', 'lat' => 40.99, 'lng' => 29.03])->save();
+        $ayniIlce = $this->facility('Benzer Ayni Ilce', $this->rehabCategory, false);
+        $ayniIlce->forceFill(['district' => 'Kadıköy', 'lat' => 41.20, 'lng' => 29.30])->save();
+        $yakin = $this->facility('Benzer Yakin', $this->rehabCategory, false);
+        $yakin->forceFill(['district' => 'Üsküdar', 'lat' => 41.00, 'lng' => 29.04])->save();
+        $orta = $this->facility('Benzer Orta', $this->rehabCategory, false);
+        $orta->forceFill(['district' => 'Ataşehir', 'lat' => 41.05, 'lng' => 29.10])->save();
+        $uzak = $this->facility('Benzer Uzak', $this->rehabCategory, false);
+        $uzak->forceFill(['district' => 'Silivri', 'lat' => 41.07, 'lng' => 28.25])->save();
+        $anlasmali = $this->facility('Benzer Anlasmali', $this->rehabCategory, false);
+        $anlasmali->forceFill(['district' => 'Kadıköy', 'is_broker_managed' => true])->save();
+
+        $sayfa = '/site/bakimevleri/kurumlar/'.$f->slug;
+        $this->get($sayfa)->assertOk()->assertSee('Talebim bölgemdeki benzer 3 kuruma da iletilsin', false)->assertSee('name="benzer_kurumlar" value="1" checked', false);
+        $this->from($sayfa)->post('/site/bakimevleri/kurum-ilgi-talebi', [
+            'facility_id' => $f->id, 'full_name' => 'Benzer Veli', 'phone' => '0555 123 45 67', 'benzer_kurumlar' => '1',
+        ])->assertRedirect()->assertSessionHas('success');
+
+        $asil = \App\Models\FacilityInterestLead::where('facility_id', $f->id)->where('full_name', 'Benzer Veli')->firstOrFail();
+        $kopyalar = \App\Models\FacilityInterestLead::where('benzer_kaynak_id', $asil->id)->get();
+        $this->assertSame(4, \App\Models\FacilityInterestLead::where('full_name', 'Benzer Veli')->count());
+        $this->assertEqualsCanonicalizing([$ayniIlce->id, $yakin->id, $orta->id], $kopyalar->pluck('facility_id')->all());
+        $this->assertTrue($kopyalar->every(fn ($k) => $k->source === 'benzer' && $k->phone === '0555 123 45 67'));
+
+        $this->withSession(['admin_id' => $this->admin->id])->get('/admin/kurum-ilgi-talepleri')
+            ->assertOk()->assertSee('🔁 Benzer kurum (asıl: '.$f->name.')', false)->assertSee('Ücretsiz deneme özeti');
+
+        // Kutu kaldırılırsa (gizli alan 0) kopya açılmaz.
+        $this->flushSession();
+        $this->from($sayfa)->post('/site/bakimevleri/kurum-ilgi-talebi', [
+            'facility_id' => $f->id, 'full_name' => 'Tek Veli', 'phone' => '0555 765 43 21', 'benzer_kurumlar' => '0',
+        ])->assertRedirect();
+        $this->assertSame(1, \App\Models\FacilityInterestLead::where('full_name', 'Tek Veli')->count());
+    }
+
+    // 6 Aralık 2026 (kullanıcı talebi): deneme sürecinde ödeme yapan kurumu yönetici "deneme"den "üye"ye geçirir; yalnız güncel
+    // üyelik paketleri (Ekonomik / Standart / Premium) seçilir, süre ve ücret paketten gelir; paket ücreti değişince forma yansır.
+    public function test_yonetici_deneme_kurumunu_uye_yapar(): void
+    {
+        $f = $this->rehabFacility;
+        $f->forceFill(['trial_started_at' => now()->subDays(2), 'trial_ends_at' => now()->addDays(5)])->save();
+        $standart = \App\Models\SubscriptionPackage::updateOrCreate(['kind' => 'membership', 'name' => 'Standart Üyelik'], ['price' => 34000, 'months' => 12, 'is_active' => true, 'sort_order' => 2]);
+        $eski = \App\Models\SubscriptionPackage::create(['kind' => 'membership', 'name' => 'Eski Paket', 'price' => 1, 'months' => 1, 'is_active' => false, 'sort_order' => 9]);
+        $this->withSession(['admin_id' => $this->admin->id])->get('/admin/kurum-ilgi-talepleri')
+            ->assertOk()->assertSee('Deneme kurumları (1)', false)->assertSee('Üye yap (ödeme alındı)', false)
+            ->assertSee('Standart Üyelik — 34.000 TL / yıllık', false)->assertDontSee('Eski Paket')->assertDontSee('3 Aylık');
+
+        // Yönetici paket ücretini Paketler ekranında değiştirince üye yap formuna ve kaydedilen ücrete yansır.
+        $standart->update(['price' => 36000]);
+        $this->withSession(['admin_id' => $this->admin->id])->get('/admin/kurum-ilgi-talepleri')
+            ->assertOk()->assertSee('Standart Üyelik — 36.000 TL / yıllık', false)->assertDontSee('Standart Üyelik — 34.000 TL', false);
+
+        // Paket seçmeden ya da pasif paketle üye yapılamaz.
+        $this->withSession(['admin_id' => $this->admin->id])->post('/admin/kurum-ilgi-talepleri/kurum/'.$f->id.'/uye-yap', [])->assertSessionHasErrors('package_id');
+        $this->withSession(['admin_id' => $this->admin->id])->post('/admin/kurum-ilgi-talepleri/kurum/'.$f->id.'/uye-yap', ['package_id' => $eski->id])->assertSessionHasErrors('package_id');
+        $this->assertFalse($f->fresh()->isActiveSubscriber());
+
+        $this->withSession(['admin_id' => $this->admin->id])
+            ->post('/admin/kurum-ilgi-talepleri/kurum/'.$f->id.'/uye-yap', ['package_id' => $standart->id])
+            ->assertRedirect()->assertSessionHas('success');
+        $f->refresh();
+        $this->assertTrue($f->isActiveSubscriber());
+        $this->assertFalse($f->isTrialActive());
+        $this->assertSame($standart->id, (int) $f->subscription_package_id);
+        $this->assertSame(now()->addYear()->toDateString(), $f->subscription_paid_until->toDateString());
+        $this->assertEquals(36000.0, $f->subscription_amount);
+        $this->withSession(['admin_id' => $this->admin->id])->get('/admin/kurum-ilgi-talepleri')
+            ->assertOk()->assertSee('★ Üye', false)->assertDontSee('Üye yap (ödeme alındı)', false);
+    }
+
+    // 6 Aralık 2026 (deneme planı 5. adım): "2 gün kaldı" ve "deneme bitti" birer kez; sınıra takılan talepler ertesi sabah özetle.
+    public function test_deneme_gorevleri_hatirlatma_bitti_ve_ozet_maili(): void
+    {
+        Mail::fake();
+        $kaldi = $this->rehabFacility;
+        $bitti = $this->facility('Deneme Bitti Kurum', $this->rehabCategory, false);
+        $ozetli = $this->facility('Ozet Kurum', $this->rehabCategory, false);
+        foreach ([[$kaldi, 'k1@test.local'], [$bitti, 'k2@test.local'], [$ozetli, 'k3@test.local']] as [$fx, $mail]) {
+            FacilityUser::create(['facility_id' => $fx->id, 'name' => 'Yetkili', 'email' => $mail, 'phone' => '0532'.random_int(1000000, 9999999),
+                'password' => Hash::make('Deneme12345'), 'must_change_password' => false, 'status' => 'active', 'email_verified_at' => now()]);
+            \App\Models\FacilityInterestLead::create(['facility_id' => $fx->id, 'brand' => 'bakimevleri', 'full_name' => 'Aile '.$fx->id,
+                'phone' => '05001112233', 'source' => 'form']);
+        }
+        $kaldi->forceFill(['trial_started_at' => now()->subDays(5), 'trial_ends_at' => now()->addHours(48)])->save();
+        $bitti->forceFill(['trial_started_at' => now()->subDays(8), 'trial_ends_at' => now()->subHours(20)])->save();
+        $ozetli->forceFill(['trial_started_at' => now()->subDays(2), 'trial_ends_at' => now()->addDays(5)])->save();
+        foreach (range(1, 2) as $i) {
+            $t = \App\Models\FacilityInterestLead::create(['facility_id' => $ozetli->id, 'brand' => 'bakimevleri', 'full_name' => 'Sinir Veli '.$i,
+                'phone' => '0500000000'.$i, 'source' => 'form', 'kurum_mail_hata' => \App\Support\KurumTalepBildirimi::SINIR_HATASI]);
+            $t->forceFill(['created_at' => now()->subDay()])->save();
+        }
+
+        $this->artisan('kurum:deneme-gorevleri')->assertSuccessful();
+        Mail::assertSent(\App\Mail\KurumDenemeHatirlatmaMail::class, fn ($m) => $m->tur === 'kaldi' && $m->hasTo('k1@test.local'));
+        Mail::assertSent(\App\Mail\KurumDenemeHatirlatmaMail::class, fn ($m) => $m->tur === 'bitti' && $m->hasTo('k2@test.local'));
+        Mail::assertSent(\App\Mail\KurumTalepOzetMail::class, fn ($m) => $m->hasTo('k3@test.local') && $m->talepler->count() === 2);
+        $this->assertSame(2, \App\Models\FacilityInterestLead::where('facility_id', $ozetli->id)->whereNotNull('kurum_ozet_at')->count());
+
+        // İkinci çalışmada aynı mailler tekrar gitmez.
+        $this->artisan('kurum:deneme-gorevleri')->assertSuccessful();
+        Mail::assertSentCount(3);
+    }
 }

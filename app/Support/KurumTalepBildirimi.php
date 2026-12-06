@@ -26,7 +26,13 @@ class KurumTalepBildirimi
 {
     public const GUNLUK_MAIL_SINIRI = 5;
 
+    /** Sınıra takılan talep bu işaretle kalır; ertesi sabah özet mailiyle gider (bkz. KurumDenemeGorevleri). */
+    public const SINIR_HATASI = 'günlük 5 mail sınırı doldu';
+
     public const DENEME_GUN = 7;
+
+    /** 6 Aralık 2026 kullanıcı kararı: aile "benzer kurumlara da sor" derse en yakın 3 kuruma daha (toplam 4). */
+    public const BENZER_KURUM_SAYISI = 3;
 
     /** Kurumun panel hesabı (aktif) var mı. */
     public static function panelHesabi(Facility $f): ?FacilityUser
@@ -91,7 +97,7 @@ class KurumTalepBildirimi
         $neden = match (true) {
             ! filled($f->email) || ! filter_var($f->email, FILTER_VALIDATE_EMAIL) => 'kurumun maili yok',
             (bool) $f->talep_bildirim_iptal_at => 'kurum bildirim istemiyor',
-            static::bugunGidenMail($f) >= static::GUNLUK_MAIL_SINIRI => 'günlük 5 mail sınırı doldu',
+            static::bugunGidenMail($f) >= static::GUNLUK_MAIL_SINIRI => static::SINIR_HATASI,
             default => null,
         };
         if ($neden) {
@@ -129,6 +135,59 @@ class KurumTalepBildirimi
         if ($f && static::panelHesabi($f) && ($f->isTrialActive() || $f->isActiveSubscriber() || $f->is_broker_managed)) {
             static::kurumaMail($lead, 'mail');
         }
+    }
+
+    /**
+     * Aynı ildeki, aynı türdeki, ön kayıtlı (sahipsiz + anlaşmasız), telefonu olan en yakın kurumlar:
+     * önce aynı ilçe, sonra konuma göre en yakın; konumu olmayanlar en sonda.
+     */
+    public static function benzerKurumlar(Facility $f, array $kategoriKapsami, int $adet = self::BENZER_KURUM_SAYISI)
+    {
+        $adaylar = Facility::published()->forBrand($kategoriKapsami)
+            ->where('city_id', $f->city_id)->where('facility_category_id', $f->facility_category_id)
+            ->where('id', '!=', $f->id)->where('is_claimed', false)->where('is_broker_managed', false)
+            ->whereNotNull('phone')->where('phone', '!=', '')
+            ->get(['id', 'name', 'district', 'lat', 'lng', 'phone']);
+
+        $ilce = mb_strtolower(trim((string) $f->district));
+        $mesafe = function (Facility $x) use ($f): float {
+            if (! $f->lat || ! $f->lng || ! $x->lat || ! $x->lng) {
+                return 1e9;
+            }
+            $r = M_PI / 180;
+            $a = sin(($x->lat - $f->lat) * $r / 2) ** 2 + cos($f->lat * $r) * cos($x->lat * $r) * sin(($x->lng - $f->lng) * $r / 2) ** 2;
+
+            return 12742 * asin(min(1, sqrt($a)));
+        };
+
+        return $adaylar->sortBy(fn (Facility $x) => [
+            ($ilce !== '' && mb_strtolower(trim((string) $x->district)) === $ilce) ? 0 : 1,
+            $mesafe($x),
+            $x->id,
+        ])->take($adet)->values();
+    }
+
+    /**
+     * Talebin benzer kurumlara kopyası (aile izin verdiyse). Aynı telefonla son 24 saatte o kuruma talep varsa atlanır.
+     * Denemedeki / üye kuruma kopya kendiliğinden bildirilir; diğerleri yöneticinin listesinde bekler.
+     */
+    public static function benzerKurumlaraKopyala(FacilityInterestLead $lead, array $kategoriKapsami): \Illuminate\Support\Collection
+    {
+        $telefon = preg_replace('/\D+/', '', (string) $lead->phone);
+        $kopyalar = collect();
+        foreach (static::benzerKurumlar($lead->facility, $kategoriKapsami) as $k) {
+            $varMi = FacilityInterestLead::where('facility_id', $k->id)->where('created_at', '>=', now()->subDay())->get(['phone'])
+                ->contains(fn ($l) => preg_replace('/\D+/', '', (string) $l->phone) === $telefon);
+            if ($varMi) {
+                continue;
+            }
+            $kopyalar->push(FacilityInterestLead::create([
+                'facility_id' => $k->id, 'brand' => $lead->brand, 'full_name' => $lead->full_name, 'phone' => $lead->phone,
+                'email' => $lead->email, 'message' => $lead->message, 'source' => 'benzer', 'benzer_kaynak_id' => $lead->id,
+            ]));
+        }
+
+        return $kopyalar;
     }
 
     /** "Bildirim istemiyorum" bağlantısının kuruma özel imzası (alan adından bağımsız, uygulama anahtarıyla). */

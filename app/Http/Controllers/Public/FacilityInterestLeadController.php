@@ -24,6 +24,8 @@ class FacilityInterestLeadController extends Controller
             'message' => 'nullable|string|max:1000',
             // 6 Kasım 2026: talebin geldiği düğme (form | arama | whatsapp).
             'kaynak' => 'nullable|in:form,arama,whatsapp',
+            // 6 Aralık 2026: "bölgemdeki benzer kurumlara da sor" (varsayılan işaretli; alan hiç gelmezse kopyalanmaz).
+            'benzer_kurumlar' => 'nullable|boolean',
         ]);
 
         $brand = current_brand();
@@ -56,6 +58,11 @@ class FacilityInterestLeadController extends Controller
             'source' => $validated['kaynak'] ?? 'form',
         ]);
 
+        // 6 Aralık 2026: aile izin verdiyse talep en yakın 3 benzer kuruma da kopyalanır (toplam 4 kurum).
+        $kopyalar = $request->boolean('benzer_kurumlar')
+            ? \App\Support\KurumTalepBildirimi::benzerKurumlaraKopyala($lead, $brand['category_scope'])
+            : collect();
+
         // 30 Eylul 2026: kullanicinin bildirdigi gercek hata - bu talepler
         // ADMIN'E HICBIR sekilde bildirilmiyordu (ne panel bildirimi ne
         // mail), admin gunlerce panele girmezse hic haberi olmuyordu.
@@ -65,11 +72,16 @@ class FacilityInterestLeadController extends Controller
         // gönderim bitene kadar sayfa bekliyordu ve veli "olmadı" sanıp tekrar basıyordu.
         \Illuminate\Support\defer(fn () => \App\Models\Admin::all()->each(fn ($admin) => notify_user(
             $admin, 'facility_interest_lead', 'Yeni kurum ilgi talebi',
-            "\"{$facility->name}\" (ön kayıtlı kurum) için {$lead->full_name} ".match ($lead->source) { 'arama' => '\"Ara\" düğmesinden', 'whatsapp' => '\"WhatsApp\" düğmesinden', default => '' }." bilgi/fiyat talebi gönderdi.",
+            "\"{$facility->name}\" (ön kayıtlı kurum) için {$lead->full_name} ".match ($lead->source) { 'arama' => '\"Ara\" düğmesinden', 'whatsapp' => '\"WhatsApp\" düğmesinden', default => '' }." bilgi/fiyat talebi gönderdi."
+                .($kopyalar->isNotEmpty() ? " Aile izniyle {$kopyalar->count()} benzer kuruma da kopyalandı." : ''),
             ['facility_id' => $facility->id, 'lead_id' => $lead->id]
         )));
-        // 6 Aralık 2026 (ücretsiz deneme planı): kurum denemede/üye ise talep kendiliğinden kurumun mailine gider.
-        \Illuminate\Support\defer(fn () => \App\Support\KurumTalepBildirimi::yeniTalepBildir($lead));
+        // 6 Aralık 2026 (ücretsiz deneme planı): aile izin verdiyse talep en yakın 3 benzer kuruma da kopyalanır (toplam 4);
+        // kurum denemede/üye ise talep (ve kopyası) kendiliğinden kurumun mailine gider.
+        \Illuminate\Support\defer(function () use ($lead, $kopyalar) {
+            \App\Support\KurumTalepBildirimi::yeniTalepBildir($lead);
+            $kopyalar->each(fn ($k) => \App\Support\KurumTalepBildirimi::yeniTalepBildir($k));
+        });
         $request->session()->put('ilgi_talebi_gonderildi', array_values(array_unique([...$gonderilen, $facility->id])));
 
         // 15 Ekim 2026: kullanicinin talebi - "en kisa surede" belirsizligi

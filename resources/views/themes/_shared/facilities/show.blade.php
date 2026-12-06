@@ -1242,6 +1242,12 @@
               <input type="tel" id="pencere-tel" name="phone" placeholder="Telefon" required autocomplete="tel" inputmode="tel" style="border:1px solid #d1d5db;border-radius:10px;padding:10px 12px;font-size:15px;width:100%;">
               <label for="pencere-not" class="sr-only">Notunuz (isteğe bağlı)</label>
               <textarea id="pencere-not" name="message" rows="2" placeholder="Notunuz (isteğe bağlı)" style="border:1px solid #d1d5db;border-radius:10px;padding:10px 12px;font-size:15px;width:100%;"></textarea>
+              {{-- 6 Aralık 2026 (kullanıcı kararı): varsayılan işaretli; aile kaldırabilir. Talep en yakın 3 benzer kuruma da iletilir. --}}
+              <input type="hidden" name="benzer_kurumlar" value="0">
+              <label style="display:flex;gap:8px;align-items:flex-start;font-size:13px;color:#374151;line-height:1.4;cursor:pointer;">
+                <input type="checkbox" name="benzer_kurumlar" value="1" checked style="margin-top:2px;width:16px;height:16px;flex:none;">
+                <span>Talebim bölgemdeki benzer 3 kuruma da iletilsin. <span style="color:#6b7280;">Adınız ve telefonunuz yalnız bu kurumlarla paylaşılır (<a href="{{ brand_route('pages.show', ['slug' => 'kvkk']) }}" target="_blank" style="text-decoration:underline;">KVKK</a>).</span></span>
+              </label>
               <button style="border:0;border-radius:12px;padding:12px;font-weight:900;font-size:15px;color:#fff;background:{{ $colors['primary'] }};cursor:pointer;">📩 Talebimi İlet</button>
             </form>
           </dialog>
@@ -1291,6 +1297,12 @@
           <input type="email" id="lead-email" name="email" value="{{ old('email') }}" placeholder="E-posta (opsiyonel)" class="border rounded-lg px-3 py-2 w-full">
           <label for="lead-message" class="sr-only">Mesajınız (opsiyonel)</label>
           <textarea id="lead-message" name="message" placeholder="Mesajınız (opsiyonel)" rows="2" class="border rounded-lg px-3 py-2 w-full">{{ old('message') }}</textarea>
+          {{-- 6 Aralık 2026 (kullanıcı kararı): varsayılan işaretli; aile kaldırabilir. Talep en yakın 3 benzer kuruma da iletilir. --}}
+          <input type="hidden" name="benzer_kurumlar" value="0">
+          <label class="flex gap-2 items-start text-xs text-gray-700 leading-snug cursor-pointer">
+            <input type="checkbox" name="benzer_kurumlar" value="1" checked style="margin-top:2px;width:16px;height:16px;flex:none;">
+            <span>Talebim bölgemdeki benzer 3 kuruma da iletilsin. <span class="text-gray-500">Adınız ve telefonunuz yalnız bu kurumlarla paylaşılır (<a href="{{ brand_route('pages.show', ['slug' => 'kvkk']) }}" target="_blank" class="underline">KVKK</a>).</span></span>
+          </label>
           <button class="w-full flex items-center justify-center gap-2 rounded-xl px-5 py-3 text-sm font-black text-white text-center shadow-sm hover:shadow-md transition" style="background: {{ $colors['primary'] }};">📩 Bilgi ve Fiyat Talep Et</button>
           {{-- 15 Ekim 2026: kullanicinin talebi - on kayitli (sahipsiz,
                anlasmasiz) kurumlarda gercek operasyonel pratik: 30 dakika-1

@@ -344,3 +344,11 @@ foreach ([7 => '06:20', 30 => '06:25', 90 => '06:30', 365 => '06:35'] as $gun =>
         1500
     );
 }
+
+// 6 Aralık 2026 (ücretsiz deneme planı 5. adım): deneme "2 gün kaldı" / "bitti" mailleri ve günlük 5 mail
+// sınırına takılan taleplerin ertesi sabah özeti (bkz. KurumDenemeGorevleri).
+ScheduledJobMonitor::attach(
+    Schedule::command('kurum:deneme-gorevleri')->dailyAt('09:20'),
+    'kurum:deneme-gorevleri',
+    60 * 24
+);
