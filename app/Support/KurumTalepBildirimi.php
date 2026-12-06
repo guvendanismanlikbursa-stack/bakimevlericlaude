@@ -196,10 +196,13 @@ class KurumTalepBildirimi
         return substr(hash_hmac('sha256', 'talep-bildirim-iptal:'.$facilityId, (string) config('app.key')), 0, 32);
     }
 
-    /** Deneme ilk gerçek taleple başlar; üye ya da anlaşmalı kuruma deneme açılmaz. */
+    /**
+     * Deneme ilk gerçek taleple başlar; üye, anlaşmalı ya da sahiplenilmiş kuruma deneme açılmaz
+     * (kullanıcı kararı: sahipli ve anlaşmalı kurumlar eskisi gibi devam eder).
+     */
     public static function denemeyiBaslat(Facility $f): void
     {
-        if ($f->trial_started_at || $f->isActiveSubscriber() || $f->is_broker_managed) {
+        if ($f->trial_started_at || $f->isActiveSubscriber() || $f->is_broker_managed || $f->is_claimed) {
             return;
         }
         $f->forceFill(['trial_started_at' => now(), 'trial_ends_at' => now()->addDays(static::DENEME_GUN)])->save();

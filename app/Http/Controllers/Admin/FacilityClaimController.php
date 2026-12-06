@@ -101,15 +101,19 @@ class FacilityClaimController extends Controller
             $facility = $claim->facility()->lockForUpdate()->firstOrFail();
             abort_if($facility->is_claimed, 400, 'Bu kurum zaten sahiplenilmis.');
 
-            if (FacilityUser::where('email', $claim->applicant_email)->exists()) {
+            // 6 Aralık 2026 (kullanıcı onayı): ücretsiz denemede kurum panel hesabını zaten açmış olabilir. Başvurudaki
+            // e-posta AYNI kurumun hesabıysa yeni hesap açılmaz, o hesap sahiplenme yetkisi kazanır (şifresi değişmez).
+            // Başka bir kurumun hesabıysa eskisi gibi hata verilir.
+            $mevcutHesap = FacilityUser::where('email', $claim->applicant_email)->first();
+            if ($mevcutHesap && (int) $mevcutHesap->facility_id !== (int) $facility->id) {
                 return ['error' => 'Bu e-posta zaten bir kurum hesabina ait. Baska bir basvuru/e-posta gerekiyor.'];
             }
 
-            if ($error = email_taken_by_other_account_type($claim->applicant_email)) {
+            if (! $mevcutHesap && ($error = email_taken_by_other_account_type($claim->applicant_email))) {
                 return ['error' => $error];
             }
 
-            $facilityUser = FacilityUser::create([
+            $facilityUser = $mevcutHesap ? tap($mevcutHesap)->update(['status' => 'active', 'role' => 'owner']) : FacilityUser::create([
                 'facility_id' => $facility->id,
                 'name' => $claim->applicant_name,
                 'email' => $claim->applicant_email,
@@ -171,7 +175,8 @@ class FacilityClaimController extends Controller
             return [
                 'facility' => $facility,
                 'email' => $claim->applicant_email,
-                'password' => $temporaryPassword,
+                'password' => $mevcutHesap ? null : $temporaryPassword,
+                'mevcut_hesap' => (bool) $mevcutHesap,
                 'login_url' => facility_brand_login_url($claim->brand),
             ];
         });
@@ -183,7 +188,8 @@ class FacilityClaimController extends Controller
         // Mail::queue kullanildi: QUEUE_CONNECTION=sync iken aninda,
         // ileride database/redis queue'ya gecilince arka planda gonderilir.
         // Boylece admin onay islemi SMTP gecikmesine takilmaz.
-        try {
+        // Mevcut (deneme) hesapta şifre değişmediği için geçici şifreli onay maili gönderilmez; hoş geldin maili gider.
+        if (! $mailPayload['mevcut_hesap']) try {
             Mail::to($mailPayload['email'])->sendNow(
                 new FacilityClaimApprovedMail($mailPayload['facility'], $mailPayload['email'], $mailPayload['password'], $mailPayload['login_url'])
             );
@@ -201,15 +207,21 @@ class FacilityClaimController extends Controller
             notify_admin_of_exception($e);
         }
 
-        \App\Http\Controllers\Facility\EmailVerificationController::send(
-            \App\Models\FacilityUser::where('email', $mailPayload['email'])->firstOrFail(),
-            config("brands.brands.{$claim->brand}")
-        );
+        $onaylananHesap = \App\Models\FacilityUser::where('email', $mailPayload['email'])->firstOrFail();
+        if (! $onaylananHesap->hasVerifiedEmail()) {
+            \App\Http\Controllers\Facility\EmailVerificationController::send($onaylananHesap, config("brands.brands.{$claim->brand}"));
+        }
 
         log_admin_event('facility_claim_approved', $claim, ['facility_id' => $mailPayload['facility']->id]);
 
         $facilityUser = \App\Models\FacilityUser::where('email', $mailPayload['email'])->first();
-        notify_user($facilityUser, 'claim_approved', 'Sahiplenme başvurunuz onaylandı', 'Kurum hesabınız aktifleşti, giriş bilgileri e-posta ile gönderildi.');
+        notify_user($facilityUser, 'claim_approved', 'Sahiplenme başvurunuz onaylandı', $mailPayload['mevcut_hesap']
+            ? 'Kurumunuz sahiplenildi; mevcut panel hesabınızla ve şifrenizle devam edebilirsiniz.'
+            : 'Kurum hesabınız aktifleşti, giriş bilgileri e-posta ile gönderildi.');
+
+        if ($mailPayload['mevcut_hesap']) {
+            return redirect()->route('admin.claims.index')->with('success', "Başvuru onaylandı. Kurumun bu e-postayla ({$mailPayload['email']}) açılmış panel hesabı zaten vardı; yeni hesap açılmadı, mevcut hesap sahiplenme yetkisi kazandı (şifresi değişmedi).");
+        }
 
         // 30 Temmuz 2026: gecici sifre SADECE mail icine gomuluyordu, admin
         // paneli mail gecikirse/gitmezse (bkz. Gmail SMTP gecikme sorunu)

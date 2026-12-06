@@ -61,6 +61,11 @@ class KurumDenemeController extends Controller
             'kvkk.accepted' => 'Devam etmek için kullanım koşullarını onaylayın.',
         ]);
 
+        // Sitenin diğer kayıt yerleriyle aynı kural: aile hesabına ait e-posta ile kurum hesabı açılmaz.
+        if ($hata = email_taken_by_other_account_type($v['email'])) {
+            return back()->withErrors(['email' => $hata])->withInput($request->except('password', 'password_confirmation'));
+        }
+
         // Bağlantı kurumun kendi mailine gittiyse ve aynı mail yazıldıysa, mail sahipliği kanıtlanmış sayılır.
         $mailDogru = $davet->kanal === 'mail' && filled($facility->email)
             && mb_strtolower(trim($facility->email)) === mb_strtolower(trim($v['email']));
@@ -78,6 +83,7 @@ class KurumDenemeController extends Controller
         });
 
         $request->session()->regenerate();
+        $request->session()->regenerateToken();
         $request->session()->forget(['admin_id', 'admin_name', 'family_user_id', 'family_user_name', 'impersonator_admin_id', 'impersonator_admin_name']);
         session(['facility_user_id' => $user->id, 'facility_user_name' => $user->name]);
 

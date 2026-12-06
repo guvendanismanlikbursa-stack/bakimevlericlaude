@@ -37,8 +37,8 @@ class FacilityInterestLeadController extends Controller
         $ozet = [
             'baglanti' => FacilityInterestLead::where(fn ($q) => $q->whereNotNull('admin_whatsapp_at')->orWhereNotNull('kurum_mail_at'))->distinct()->count('facility_id'),
             'baslayan' => Facility::whereNotNull('trial_started_at')->count(),
-            'suren' => Facility::whereNotNull('trial_started_at')->where('trial_ends_at', '>', now())->count(),
-            'biten' => Facility::whereNotNull('trial_started_at')->where('trial_ends_at', '<=', now())->count(),
+            'suren' => Facility::whereNotNull('trial_started_at')->where('trial_ends_at', '>', now())->whereNot(fn ($q) => $q->where('is_subscribed', true)->whereDate('subscription_paid_until', '>=', now()->toDateString()))->count(),
+            'biten' => Facility::whereNotNull('trial_started_at')->where('trial_ends_at', '<=', now())->whereNot(fn ($q) => $q->where('is_subscribed', true)->whereDate('subscription_paid_until', '>=', now()->toDateString()))->count(),
             'uye' => Facility::whereNotNull('trial_started_at')->where('is_subscribed', true)->whereDate('subscription_paid_until', '>=', now()->toDateString())->count(),
             'benzer' => FacilityInterestLead::whereNotNull('benzer_kaynak_id')->count(),
         ];

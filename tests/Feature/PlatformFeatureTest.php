@@ -8885,8 +8885,7 @@ class PlatformFeatureTest extends TestCase
     {
         $this->get('/robots.txt')->assertOk()->assertSee('Sitemap:', false)->assertHeaderMissing('X-Robots-Tag');
         config(['app.bekleme' => true]);
-        $this->get('/robots.txt')->assertOk()->assertSee("Disallow: /
-", false)   /* 2 Aralık 2026: satır sonu metin içine gömülüydü, Windows'ta 
+        $this->get('/robots.txt')->assertOk()->assertSee("Disallow: /\n", false)   /* 2 Aralık 2026: satır sonu metin içine gömülüydü, Windows'ta 
  olup eşleşmiyordu */->assertDontSee('Sitemap:', false)
             ->assertHeader('X-Robots-Tag', 'noindex, nofollow');
         $this->get('/site/bakimevleri/')->assertOk()->assertHeader('X-Robots-Tag', 'noindex, nofollow');
@@ -10060,5 +10059,36 @@ Metin {standart_fiyat}"])->assertRedirect();
         // İkinci çalışmada aynı mailler tekrar gitmez.
         $this->artisan('kurum:deneme-gorevleri')->assertSuccessful();
         Mail::assertSentCount(3);
+    }
+
+    // 6 Aralık 2026: deneme hesabı açmış kurum aynı e-postayla sahiplenme başvurusu yaparsa onay hata vermez; mevcut hesap
+    // sahiplenme yetkisi kazanır, şifresi değişmez. Sahiplenilmiş kuruma deneme açılmaz.
+    public function test_deneme_hesabi_olan_kurum_ayni_epostayla_sahiplenebilir(): void
+    {
+        Mail::fake();
+        $f = $this->rehabFacility;
+        $hesap = FacilityUser::create(['facility_id' => $f->id, 'name' => 'Deneme Yetkili', 'email' => 'deneme-sahip@test.local', 'phone' => '05321234567',
+            'password' => Hash::make('Deneme12345'), 'must_change_password' => false, 'status' => 'active', 'email_verified_at' => now()]);
+        $claim = FacilityClaim::create(['facility_id' => $f->id, 'brand' => 'bakimevleri', 'applicant_name' => 'Deneme Yetkili',
+            'applicant_email' => 'deneme-sahip@test.local', 'applicant_phone' => '05321234567', 'document_path' => 'belgeler/x.pdf', 'status' => 'pending']);
+
+        $this->withSession(['admin_id' => $this->admin->id])->post('/admin/sahiplenme-basvurulari/'.$claim->id.'/onayla')
+            ->assertRedirect()->assertSessionHas('success')->assertSessionHasNoErrors();
+        $this->assertTrue($f->fresh()->is_claimed);
+        $this->assertSame(1, FacilityUser::where('email', 'deneme-sahip@test.local')->count());
+        $this->assertTrue(Hash::check('Deneme12345', $hesap->fresh()->password));
+        Mail::assertNotSent(FacilityClaimApprovedMail::class);
+
+        // Başka kurumun hesabındaki e-postayla sahiplenme yine reddedilir.
+        $baska = $this->facility('Baska Kurum', $this->rehabCategory, false);
+        $claim2 = FacilityClaim::create(['facility_id' => $baska->id, 'brand' => 'bakimevleri', 'applicant_name' => 'X',
+            'applicant_email' => 'deneme-sahip@test.local', 'applicant_phone' => '05321234568', 'document_path' => 'belgeler/y.pdf', 'status' => 'pending']);
+        $this->withSession(['admin_id' => $this->admin->id])->post('/admin/sahiplenme-basvurulari/'.$claim2->id.'/onayla')->assertSessionHasErrors('email');
+        $this->assertFalse($baska->fresh()->is_claimed);
+
+        // Sahiplenilmiş kurum talepler sayfasını açınca deneme başlamaz.
+        \App\Models\FacilityInterestLead::create(['facility_id' => $f->id, 'brand' => 'bakimevleri', 'full_name' => 'Eski Veli', 'phone' => '05001231231', 'source' => 'form']);
+        $this->withSession(['facility_user_id' => $hesap->id])->get('/site/bakimevleri/kurum-panel/talepler')->assertOk();
+        $this->assertNull($f->fresh()->trial_started_at);
     }
 }
