@@ -68,6 +68,8 @@ class FacilityInterestLeadController extends Controller
             "\"{$facility->name}\" (ön kayıtlı kurum) için {$lead->full_name} ".match ($lead->source) { 'arama' => '\"Ara\" düğmesinden', 'whatsapp' => '\"WhatsApp\" düğmesinden', default => '' }." bilgi/fiyat talebi gönderdi.",
             ['facility_id' => $facility->id, 'lead_id' => $lead->id]
         )));
+        // 6 Aralık 2026 (ücretsiz deneme planı): kurum denemede/üye ise talep kendiliğinden kurumun mailine gider.
+        \Illuminate\Support\defer(fn () => \App\Support\KurumTalepBildirimi::yeniTalepBildir($lead));
         $request->session()->put('ilgi_talebi_gonderildi', array_values(array_unique([...$gonderilen, $facility->id])));
 
         // 15 Ekim 2026: kullanicinin talebi - "en kisa surede" belirsizligi

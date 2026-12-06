@@ -24,6 +24,7 @@ class Facility extends Model
         'vacancy_male', 'vacancy_female', 'vacancy_general', 'vacancy_updated_at',
         'site_visited_at', 'google_maps_url', 'google_reviews_fetched_at',
         'is_subscribed', 'subscription_plan', 'subscription_started_at', 'subscription_paid_until', 'subscription_amount',
+        'trial_started_at', 'trial_ends_at', 'talep_bildirim_iptal_at',
         'subscription_package_id', 'offer_token', 'offer_link_opened_at', 'offer_link_open_count',
         'marketing_status', 'marketing_status_at', 'marketing_brochure_requested', 'marketing_callback_at',
         'website_status', 'website_url', 'website_source', 'website_checked_at',
@@ -88,6 +89,9 @@ class Facility extends Model
             'invitation_status_at' => 'datetime',
             'is_subscribed' => 'boolean',
             'subscription_started_at' => 'datetime',
+            'trial_started_at' => 'datetime',
+            'trial_ends_at' => 'datetime',
+            'talep_bildirim_iptal_at' => 'datetime',
             'subscription_paid_until' => 'date',
             'offer_link_opened_at' => 'datetime',
             'subscription_amount' => 'float',
@@ -141,6 +145,42 @@ class Facility extends Model
     // odeme suresi dolunca telefon/WhatsApp butonlari otomatik (bir sonraki
     // sayfa yuklemesinde, ek bir gece gorevi beklemeden) gizlenir - ayri bir
     // "aktif" bayragi olsaydi bunu ayrica senkronlamak gerekirdi.
+    /**
+     * 6 Aralık 2026 (ücretsiz deneme planı): 7 günlük deneme ilk gerçek taleple başlar (bkz. App\Support\KurumTalepBildirimi).
+     */
+    public function isTrialActive(): bool
+    {
+        return $this->trial_started_at && $this->trial_ends_at && $this->trial_ends_at->isFuture();
+    }
+
+    /** Talebin içeriğini görebilir mi: denemeden önceki 7 gün + deneme süresinde gelenler, üyeyse üyelikten 7 gün öncesinden beri gelenler; anlaşmalı hepsi. */
+    public function talepAcikMi(FacilityInterestLead $lead): bool
+    {
+        if ($this->is_broker_managed) {
+            return true;
+        }
+        $t = $lead->created_at;
+        if ($this->trial_started_at && $this->trial_ends_at && $t >= $this->trial_started_at->copy()->subDays(7) && $t <= $this->trial_ends_at) {
+            return true;
+        }
+        if ($this->isActiveSubscriber()) {
+            $bas = ($this->subscription_started_at ?? now())->copy()->subDays(7);
+
+            return $t >= $bas;
+        }
+
+        return false;
+    }
+
+    /**
+     * Ailenin adını / telefonunu / mailini görebilir mi. 6 Aralık 2026 kullanıcı kararı: deneme süresinde talebin
+     * TAMAMI açık (kurumu üyeliğe teşvik için); denemede açılan talep deneme bitince de açık kalır.
+     */
+    public function talepIletisimGorebilir(FacilityInterestLead $lead): bool
+    {
+        return $this->talepAcikMi($lead);
+    }
+
     public function isActiveSubscriber(): bool
     {
         return $this->is_subscribed

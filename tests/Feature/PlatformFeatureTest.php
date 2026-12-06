@@ -9869,4 +9869,88 @@ Metin {standart_fiyat}"])->assertRedirect();
         $this->get('/site/bakimeviara/fiyat-rehberi/rehabilitasyon/istanbul')->assertOk()->assertSee('7.748 TL', false);
         $this->get('/site/bakimevleri/fiyat-rehberi/cocuk/istanbul')->assertOk()->assertDontSee('7.748 TL', false)->assertDontSee('>0 TL<', false);
     }
+
+    // 6 Aralık 2026 (ücretsiz deneme planı): yönetici "WhatsApp'tan gönder" → kuruma mail + WhatsApp; kurum bağlantıdan
+    // hesap açar → 7 günlük deneme başlar → talebin içeriği açık, ailenin telefonu gizli; sonraki talep kendiliğinden maille gider.
+    public function test_kurum_deneme_akisi_whatsapp_mail_hesap_ve_kilit(): void
+    {
+        Mail::fake();
+        $f = $this->rehabFacility;
+        $f->forceFill(['phone' => '0532 111 22 33', 'email' => 'kurum-deneme@test.local'])->save();
+        $lead = \App\Models\FacilityInterestLead::create([
+            'facility_id' => $f->id, 'brand' => 'bakimevleri', 'full_name' => 'Ayşe Yılmaz',
+            'phone' => '05447778899', 'message' => 'Annem için fiyat? Numaram 0544 777 88 99', 'source' => 'form',
+        ]);
+
+        $this->withSession(['admin_id' => $this->admin->id])->get('/admin/kurum-ilgi-talepleri')
+            ->assertOk()->assertSee("WhatsApp'tan gönder + mail", false);
+        $cevap = $this->withSession(['admin_id' => $this->admin->id])->post('/admin/kurum-ilgi-talepleri/'.$lead->id.'/whatsapp');
+        $this->assertStringStartsWith('https://wa.me/905321112233?text=', $cevap->headers->get('Location'));
+        Mail::assertSent(\App\Mail\KurumTalepDavetMail::class, fn ($m) => $m->hasTo('kurum-deneme@test.local'));
+        $lead->refresh();
+        $this->assertNotNull($lead->admin_whatsapp_at);
+        $this->assertNotNull($lead->kurum_mail_at);
+
+        // Maildeki bağlantıyla hesap açılır (mail kanalı + aynı mail = doğrulanmış), deneme başlar.
+        $davetMail = null;
+        Mail::assertSent(\App\Mail\KurumTalepDavetMail::class, function ($m) use (&$davetMail) { $davetMail = $m; return true; });
+        $yol = parse_url($davetMail->baglanti, PHP_URL_PATH);
+        $this->get($yol)->assertOk()->assertSee('Ücretsiz Denemeyi Başlat')->assertDontSee('05447778899');
+        $this->post($yol, [
+            'name' => 'Kurum Yetkili', 'phone' => '05321112233', 'email' => 'kurum-deneme@test.local',
+            'password' => 'Deneme12345', 'password_confirmation' => 'Deneme12345', 'kvkk' => '1',
+        ])->assertRedirect();
+        $f->refresh();
+        $this->assertTrue($f->isTrialActive());
+        $hesap = FacilityUser::where('email', 'kurum-deneme@test.local')->first();
+        $this->assertNotNull($hesap->email_verified_at);
+        $this->get($yol)->assertOk()->assertSee('geçersiz', false);
+
+        // Panel: deneme süresinde talebin tamamı açık (ad, mesaj, telefon) - kullanıcı kararı 6 Aralık 2026.
+        $this->withSession(['facility_user_id' => $hesap->id])->get('/site/bakimevleri/kurum-panel/talepler')
+            ->assertOk()->assertSee('Ayşe Yılmaz')->assertSee('0544 777 88 99')->assertSee('wa.me/905447778899', false);
+
+        // Deneme bittikten sonra gelen talep kilitli; denemede açılan açık kalır.
+        $f->forceFill(['trial_started_at' => now()->subDays(8), 'trial_ends_at' => now()->subDay()])->save();
+        $lead->forceFill(['created_at' => now()->subDays(3)])->save();
+        $kilitli = \App\Models\FacilityInterestLead::create([
+            'facility_id' => $f->id, 'brand' => 'bakimevleri', 'full_name' => 'Gizli Veli', 'phone' => '05001112233', 'source' => 'form',
+        ]);
+        $this->withSession(['facility_user_id' => $hesap->id])->get('/site/bakimevleri/kurum-panel/talepler')
+            ->assertOk()->assertSee('Ayşe Yılmaz')->assertDontSee('Gizli Veli')->assertDontSee('05001112233')->assertSee('üyelikte açılır');
+        $kilitli->delete();
+        $f->forceFill(['trial_started_at' => now(), 'trial_ends_at' => now()->addDays(7)])->save();
+
+        // Sonraki talep kendiliğinden kuruma maille bildirilir.
+        $yeni = \App\Models\FacilityInterestLead::create([
+            'facility_id' => $f->id, 'brand' => 'bakimevleri', 'full_name' => 'Mehmet Kaya', 'phone' => '05009998877', 'source' => 'form',
+        ]);
+        \App\Support\KurumTalepBildirimi::yeniTalepBildir($yeni);
+        Mail::assertSent(\App\Mail\KurumYeniTalepMail::class, fn ($m) => $m->hasTo('kurum-deneme@test.local'));
+
+        // Bildirim iptal bağlantısı: yanlış imza 404, doğru imza kapatır; sonra mail gitmez.
+        $this->get('/site/bakimevleri/kurum-bildirim-iptal/'.$f->id.'/yanlis')->assertNotFound();
+        $this->get('/site/bakimevleri/kurum-bildirim-iptal/'.$f->id.'/'.\App\Support\KurumTalepBildirimi::iptalImzasi($f->id))->assertOk()->assertSee('Bildirimler kapatıldı');
+        $this->assertFalse(\App\Support\KurumTalepBildirimi::kurumaMail($yeni->fresh(), 'mail'));
+        $this->assertSame('kurum bildirim istemiyor', $yeni->fresh()->kurum_mail_hata);
+    }
+
+    // 6 Aralık 2026 (ücretsiz deneme planı): sabit hatlı kurum - yalnız "İşlem yapıldı" (mail gider); günde en fazla 5 mail.
+    public function test_kurum_deneme_sabit_hat_islem_yapildi_ve_gunluk_sinir(): void
+    {
+        Mail::fake();
+        $f = $this->rehabFacility;
+        $f->forceFill(['phone' => '0212 444 55 66', 'email' => 'sabit@test.local'])->save();
+        $talepler = collect(range(1, 6))->map(fn ($i) => \App\Models\FacilityInterestLead::create([
+            'facility_id' => $f->id, 'brand' => 'bakimevleri', 'full_name' => 'Veli '.$i, 'phone' => '0500000000'.$i, 'source' => 'form',
+        ]));
+        $this->withSession(['admin_id' => $this->admin->id])->get('/admin/kurum-ilgi-talepleri')
+            ->assertOk()->assertDontSee("WhatsApp'tan gönder", false)->assertSee('İşlem yapıldı (mail gönder)', false);
+        foreach ($talepler as $t) {
+            $this->withSession(['admin_id' => $this->admin->id])->post('/admin/kurum-ilgi-talepleri/'.$t->id.'/islem-yapildi')->assertRedirect();
+        }
+        Mail::assertSentCount(5);
+        $this->assertSame('günlük 5 mail sınırı doldu', $talepler->last()->fresh()->kurum_mail_hata);
+        $this->assertNotNull($talepler->last()->fresh()->admin_islem_at);
+    }
 }

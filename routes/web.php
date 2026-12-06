@@ -162,6 +162,10 @@ $siteRoutes = function () {
     // FacilityInterestLeadController ayni tarihli yorum.
     Route::post('/kurum-ilgi-talebi', [\App\Http\Controllers\Public\FacilityInterestLeadController::class, 'store'])->middleware('throttle:public-form')->name('facility-interest-leads.store');
     Route::get('/toplu-fiyat-al', [EngagementController::class, 'bulkQuote'])->name('engagement.bulk-quote');
+    // 6 Aralık 2026 (ücretsiz deneme planı): kuruma özel deneme bağlantısı + bildirim iptali, bkz. KurumDenemeController.
+    Route::get('/kurum-deneme/{token}', [\App\Http\Controllers\Public\KurumDenemeController::class, 'show'])->middleware('throttle:public-light')->name('kurum-deneme.show');
+    Route::post('/kurum-deneme/{token}', [\App\Http\Controllers\Public\KurumDenemeController::class, 'store'])->middleware('throttle:public-sensitive')->name('kurum-deneme.store');
+    Route::get('/kurum-bildirim-iptal/{facility}/{imza}', [\App\Http\Controllers\Public\KurumDenemeController::class, 'bildirimIptal'])->middleware('throttle:public-light')->name('kurum-bildirim-iptal');
     Route::post('/toplu-teklif-talebi', [OfferRequestController::class, 'storeBulk'])->middleware('throttle:public-form')->name('offer-requests.store-bulk');
     // 23 Ekim 2026: kullanıcının talebi - kurumun internet sitesi (bkz. KurumSitesiController).
     // 23 Ekim 2026: kullanıcının talebi - doktorun internet sitesi (bkz. DoktorSitesiController).
@@ -383,6 +387,8 @@ $siteRoutes = function () {
             // Danismani"ndan gelen talepleri sadece premium kurumlar gorsun.
             Route::get('/firsat-havuzu', [\App\Http\Controllers\Facility\CareAdvisorLeadController::class, 'index'])->name('care-advisor-leads.index');
             Route::get('/firsat-havuzu/{lead}/whatsapp', [\App\Http\Controllers\Facility\CareAdvisorLeadController::class, 'whatsapp'])->name('care-advisor-leads.whatsapp');
+            // 6 Aralık 2026 (ücretsiz deneme planı): aile talepleri (deneme/üyelik kilidi), bkz. Facility\TalepController.
+            Route::get('/talepler', [\App\Http\Controllers\Facility\TalepController::class, 'index'])->name('talepler.index');
 
             Route::get('/yorumlar', [\App\Http\Controllers\Facility\ReviewController::class, 'index'])->name('reviews.index');
             Route::post('/yorumlar/{review}/cevapla', [\App\Http\Controllers\Facility\ReviewController::class, 'reply'])->name('reviews.reply');
@@ -592,6 +598,9 @@ Route::prefix('admin')->name('admin.')->group(function () {
         // ve Fiyat Talep Et" formundan gelen kayitlarin listesi.
         Route::get('/kurum-ilgi-talepleri', [\App\Http\Controllers\Admin\FacilityInterestLeadController::class, 'index'])->name('facility-interest-leads.index');
         Route::put('/kurum-ilgi-talepleri/{facilityInterestLead}', [\App\Http\Controllers\Admin\FacilityInterestLeadController::class, 'update'])->name('facility-interest-leads.update');
+        // 6 Aralık 2026 (ücretsiz deneme planı): kuruma ilk temas - WhatsApp'tan gönder (+mail) / İşlem yapıldı (+mail).
+        Route::post('/kurum-ilgi-talepleri/{facilityInterestLead}/whatsapp', [\App\Http\Controllers\Admin\FacilityInterestLeadController::class, 'whatsapp'])->name('facility-interest-leads.whatsapp');
+        Route::post('/kurum-ilgi-talepleri/{facilityInterestLead}/islem-yapildi', [\App\Http\Controllers\Admin\FacilityInterestLeadController::class, 'islemYapildi'])->name('facility-interest-leads.islem');
 
         // 30 Eylul 2026: kullanicinin talebi - "ilgi ve talep ayni sey" -
         // Teklif Talebi + Kurum Ilgi Talebi artik TEK bir admin ekraninda

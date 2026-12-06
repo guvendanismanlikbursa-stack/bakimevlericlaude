@@ -10,11 +10,39 @@ class FacilityInterestLead extends Model
 {
     protected $fillable = [
         'facility_id', 'brand', 'full_name', 'phone', 'email', 'message', 'source', 'status', 'sent_to_facility_at',
+        'admin_whatsapp_at', 'admin_islem_at', 'kurum_mail_at', 'kurum_mail_hata', 'kurum_goruldu_at',
     ];
 
     protected $casts = [
         'sent_to_facility_at' => 'datetime',
+        'admin_whatsapp_at' => 'datetime',
+        'admin_islem_at' => 'datetime',
+        'kurum_mail_at' => 'datetime',
+        'kurum_goruldu_at' => 'datetime',
     ];
+
+    /**
+     * 6 Aralık 2026 (talep kilidi): üye olmayan kurum ailenin mesajını görürken içine yazılmış telefon / mail gizlenir
+     * (iletişim bilgisi yalnız ücretli üyelikte, kullanıcı kararı).
+     */
+    public function maskeliMesaj(): string
+    {
+        $m = (string) $this->message;
+        $m = preg_replace('/[A-Za-z0-9._%+\-]+@[A-Za-z0-9.\-]+\.[A-Za-z]{2,}/u', '[e-posta gizli]', $m);
+
+        return preg_replace('/(\+?\d[\d\s().\-]{7,}\d)/u', '[telefon gizli]', $m);
+    }
+
+    /** Aileye görünmeyen, kuruma gösterilen ad: yalnız ilk ad + soyadın baş harfi. */
+    public function kisaAd(): string
+    {
+        $p = preg_split('/\s+/u', trim((string) $this->full_name)) ?: [];
+        if (count($p) < 2) {
+            return $p[0] ?? 'Aile';
+        }
+
+        return $p[0].' '.mb_substr(end($p), 0, 1).'.';
+    }
 
     public function facility()
     {
