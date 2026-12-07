@@ -46,19 +46,8 @@
     // Her grafik: [kimlik, başlık, açıklama, saat anahtarı, gelen son saat, kesinleşmemiş ilk saat]
     // 24 Kasım 2026: grafikler Google'ın gönderdiği son saatten geriye 24 saat (g_tik / g_saat); eski önbellekte yoksa eski diziler.
     $g24 = collect($s24)->contains(fn ($x) => isset($x['g_saat']));
-    // 7 Aralık 2026: kullanıcının talebi - saatlik grafikler Google'ın 2-3 saat gecikmesi yüzünden işe yaramıyordu; artık
-    // son 7 gün, gün gün (veri: Sitelerin Durumu ile aynı, AnalitikPanelVerisi::durumGrafigi). Kartlar 24 saat kalır.
-    $grafikler = [];
-    $gunVeri = [];
-    foreach (['sc' => ['tik', '🔍 Google aramasından tıklama — son 7 gün', 'Kaynak: Search Console. Google günlük tıklamayı 2–3 gün geriden verir; son günler henüz gelmemiş olabilir.', 'tıklama'],
-              'ga' => ['giris', '👤 Siteye giriş (ziyaret) — son 7 gün', 'Kaynak: Google Analytics. Google dünkü güne kadar verir.', 'ziyaret']] as $gid => [$olc, $gBas, $gAc, $gBirim]) {
-        $d = $durum[7][$olc] ?? null;
-        if (! $d || ($gid === 'sc' && ! $scVar)) {
-            continue;
-        }
-        $grafikler[] = [$gid, $gBas, $gAc, $gBirim, $d['aralik'] ?? ''];
-        $gunVeri[$gid] = $d;
-    }
+    // 7 Aralık 2026: kullanıcının talebi - kartların altındaki 7 günlük sütun grafikler kaldırıldı (aynı veri aşağıdaki
+    // "Sitelerin Durumu" çizgi grafiğinde var). Kartlar 24 saat kalır.
   @endphp
   <div id="son24" style="{{ $kart }}">
     <h2 style="{{ $h2 }}">🕒 Son 24 Saat</h2>
@@ -87,13 +76,13 @@
         yenile(); setInterval(yenile, 60000);
       })();
     </script>
-    <p style="{{ $acik }}">@if($g24)Kartlar son 24 saati, alttaki grafikler son 7 günü gün gün gösterir (Türkiye saati).@elseif($s24Bas && $s24Bitis)@if($sc24)Grafikler: @endif{{ $s24Bas->format('d.m H:00') }} – {{ $s24Bitis->format('d.m H:00') }} arası (Türkiye saati).@endif
+    <p style="{{ $acik }}">@if($g24)Kartlar son 24 saati gösterir (Türkiye saati). Gün gün gidiş için aşağıdaki <b>Sitelerin Durumu</b> grafiğine bakın.@elseif($s24Bas && $s24Bitis)@if($sc24)Grafikler: @endif{{ $s24Bas->format('d.m H:00') }} – {{ $s24Bitis->format('d.m H:00') }} arası (Türkiye saati).@endif
       Son yenileme: <b>{{ \Illuminate\Support\Carbon::parse($son24['tarih'])->format('H:i') }}</b> (her saat başını 5 geçe yenilenir). Hong Kong/Çin bot trafiği sayılmaz.</p>
     @if($sc24)
       {{-- 20 Kasım 2026: kartlar Search Console'daki "24 saat" ekranıyla aynı saatleri sayar (bkz. AnalitikPanelVerisi::cekSon24). --}}
-      <p style="font-size:12.5px;color:#374151;background:#f0f9ff;border:1px solid #bae6fd;border-radius:10px;padding:8px 12px;margin:0 0 12px;">Kartlardaki sayılar <b>{{ \Illuminate\Support\Carbon::createFromFormat('YmdH', (string) $son24['sc24_bas'])->format('d.m H:00') }} – {{ \Illuminate\Support\Carbon::createFromFormat('YmdH', (string) $son24['sc24_son'])->addHour()->format('d.m H:00') }}</b> arasını kapsar: <b>Search Console'daki "24 saat" ekranıyla aynı saatler</b>, rakamlar orayla aynı çıkar. Google son 2–3 saati henüz göndermediği için pencere oraya kadardır; daha yeni saatler aşağıdaki grafiklerde.</p>
+      <p style="font-size:12.5px;color:#374151;background:#f0f9ff;border:1px solid #bae6fd;border-radius:10px;padding:8px 12px;margin:0 0 12px;">Kartlardaki sayılar <b>{{ \Illuminate\Support\Carbon::createFromFormat('YmdH', (string) $son24['sc24_bas'])->format('d.m H:00') }} – {{ \Illuminate\Support\Carbon::createFromFormat('YmdH', (string) $son24['sc24_son'])->addHour()->format('d.m H:00') }}</b> arasını kapsar: <b>Search Console'daki "24 saat" ekranıyla aynı saatler</b>, rakamlar orayla aynı çıkar. Google son 2–3 saati henüz göndermediği için pencere oraya kadardır.</p>
     @elseif($ortak && $s24Bas)
-      <p style="font-size:12.5px;color:#374151;background:#f0f9ff;border:1px solid #bae6fd;border-radius:10px;padding:8px 12px;margin:0 0 12px;">Kartlardaki sayılar <b>{{ $s24Bas->format('d.m H:00') }} – {{ $sonrakiSaat($son24['ortak_son']) }}</b> arasını kapsar: Google'ın tıklamaları @if($son24['ortak_kesin'] ?? true)<b>kesinleştirdiği</b> son saate kadar.@else yayınladığı son saate kadar (Google bu saatleri henüz kesinleştirmedi, tıklama sayısı biraz artabilir).@endif Böylece tıklama ve giriş <b>aynı saatler</b> için karşılaştırılır. Daha yeni saatler aşağıdaki grafiklerde.</p>
+      <p style="font-size:12.5px;color:#374151;background:#f0f9ff;border:1px solid #bae6fd;border-radius:10px;padding:8px 12px;margin:0 0 12px;">Kartlardaki sayılar <b>{{ $s24Bas->format('d.m H:00') }} – {{ $sonrakiSaat($son24['ortak_son']) }}</b> arasını kapsar: Google'ın tıklamaları @if($son24['ortak_kesin'] ?? true)<b>kesinleştirdiği</b> son saate kadar.@else yayınladığı son saate kadar (Google bu saatleri henüz kesinleştirmedi, tıklama sayısı biraz artabilir).@endif Böylece tıklama ve giriş <b>aynı saatler</b> için karşılaştırılır.</p>
     @endif
 
     <details style="background:#f8fafc;border:1px solid #e5e7eb;border-radius:12px;padding:10px 14px;margin-bottom:14px;">
@@ -104,7 +93,7 @@
         <div style="margin-bottom:6px;"><b>📊 Kendi sayacımız</b> — kaynak <b>bizim sunucumuz</b>. Ziyaretçi siteye dışarıdan (Google, doğrudan adres, başka site) girdiği anda bir kez sayılır. Çerez kullanmaz, kimseyi tanımaz; bu yüzden çerezi kabul etmeyenleri ve 3 saniyeden önce çıkanları da sayar. Botlar (bot kalkanı) sayılmaz. <b>7 Aralık 2026'dan itibaren</b> Facebook/Meta ve Bing'in sayfa tarayıcıları da sayılmıyor; bu tarihten önceki "doğrudan" girişler bu tarayıcıları da içerir (o yüzden yüksek görünür). Arama motorundan gelen giriş sayısının Google tıklamasına yakın çıkması beklenir.</div>
         <div style="margin-bottom:6px;">Kartlardaki tıklama, görünme ve giriş sayıları <b>aynı saatleri</b> kapsar: Search Console'daki "24 saat" ekranının saatleri. Google son saatleri sonradan biraz artırabilir; Search Console ekranı da aynı şekilde değişir.</div>
         @if($scVar)<div style="margin-bottom:6px;"><b>👁 Google'da görünme</b> — sitemizin arama sonuçlarında <b>listelenme</b> sayısı. Ziyaretçi değildir; arananlarda ne kadar göründüğümüzü gösterir.</div>@endif
-        <div style="color:#6b7280;">Google iki kaynağı da 2–3 saat geriden gönderir. Henüz gelmeyen saatler grafikte gri kesikli kutu olarak görünür.</div>
+        <div style="color:#6b7280;">Google iki kaynağı da 2–3 saat geriden gönderir.</div>
       </div>
     </details>
 
@@ -147,89 +136,6 @@
       @endforeach
     </div>
 
-    @foreach($grafikler as [$gid, $gBaslik, $gAciklama, $birim, $gAralik])
-      @php
-        $d = $gunVeri[$gid];
-        $gunToplam = [];
-        foreach ($d['etiket'] as $i => $et) { $gunToplam[$i] = collect($d['seri'])->sum(fn ($seri) => (int) ($seri[$i] ?? 0)); }
-        $gunEnCok = max(1, max($gunToplam ?: [0]));
-      @endphp
-      {{-- 17 Kasım 2026: renkli bloklara gelince (ya da dokununca) o günde hangi siteye kaç olduğu gösterilir. --}}
-      <div style="margin-top:{{ $loop->first ? 0 : 22 }}px;">
-        <div style="font-size:13.5px;font-weight:800;color:#374151;">{{ $gBaslik }}</div>
-        <div style="font-size:12px;color:#6b7280;margin-bottom:6px;">{{ $gAciklama }} @if($gAralik)Aralık: <b>{{ $gAralik }}</b> · toplam <b>{{ $sayi(array_sum($gunToplam)) }}</b> {{ $birim }}.@endif</div>
-        <div style="display:flex;flex-wrap:wrap;align-items:center;gap:6px 14px;margin-bottom:8px;">
-          @foreach(array_keys($d['seri']) as $s)
-            <span style="display:inline-flex;align-items:center;gap:5px;font-size:12px;color:#4b5563;"><span style="width:10px;height:10px;border-radius:2px;background:{{ $renk[$s] ?? '#6b7280' }};"></span>{{ $s }}</span>
-          @endforeach
-          <span style="font-size:11.5px;color:#9ca3af;">— sayıları görmek için sütunun üzerine gelin ya da dokunun</span>
-        </div>
-        <div class="js-saat-grafik" style="position:relative;">
-          <div style="display:flex;align-items:flex-end;gap:8px;height:130px;border-bottom:1px solid #e5e7eb;">
-            @foreach($d['etiket'] as $i => $et)
-              @php
-                $n = $gunToplam[$i];
-                $detay = [];
-                foreach ($d['seri'] as $s => $seri) { $detay[] = [$s, $renk[$s] ?? '#6b7280', (int) ($seri[$i] ?? 0)]; }
-              @endphp
-              <div class="js-saat-sutun" tabindex="0" data-baslik="{{ $et }}" data-toplam="{{ $n }}" data-birim="{{ $birim }}" data-detay='@json($detay)' data-islenmedi="0" data-kesin-degil="0"
-                   aria-label="{{ $et }}: {{ $n }} {{ $birim }}" style="flex:1;min-width:0;display:flex;flex-direction:column;justify-content:flex-end;height:100%;cursor:pointer;border-radius:4px 4px 0 0;overflow:hidden;">
-                @if($n === 0)
-                  <div style="height:3px;background:#d1d5db;"></div>
-                @else
-                  @foreach($d['seri'] as $s => $seri)
-                    @if(($seri[$i] ?? 0) > 0)<div style="height:{{ round($seri[$i] / $gunEnCok * 100, 1) }}%;background:{{ $renk[$s] ?? '#6b7280' }};"></div>@endif
-                  @endforeach
-                @endif
-              </div>
-            @endforeach
-          </div>
-          <div class="js-saat-kutu" role="status" style="display:none;position:absolute;bottom:138px;z-index:20;min-width:200px;background:#111827;color:#fff;border-radius:10px;padding:10px 12px;font-size:12.5px;line-height:1.6;box-shadow:0 8px 24px rgba(0,0,0,.25);pointer-events:none;"></div>
-        </div>
-        <div style="display:flex;gap:8px;font-size:11px;color:#6b7280;margin-top:3px;">
-          @foreach($d['etiket'] as $i => $et)
-            <div style="flex:1;min-width:0;text-align:center;white-space:nowrap;">{{ $et }}<br><b style="color:#374151;">{{ $sayi($gunToplam[$i]) }}</b></div>
-          @endforeach
-        </div>
-      </div>
-    @endforeach
-    <script>
-      (function () {
-        function yaz(t) { var d = document.createElement('div'); d.textContent = t; return d.innerHTML; }
-        document.querySelectorAll('#son24 .js-saat-grafik').forEach(function (kap) {
-          var kutu = kap.querySelector('.js-saat-kutu');
-          var secili = null;
-          function goster(el) {
-            var h = '<div style="font-weight:800;margin-bottom:4px;">' + yaz(el.getAttribute('data-baslik')) + '</div>';
-            if (el.getAttribute('data-islenmedi') === '1') {
-              h += '<div>Google bu saati henüz göndermedi.</div><div style="color:#cbd5e1;">2–3 saat içinde gelir.</div>';
-            } else {
-              var detay = []; try { detay = JSON.parse(el.getAttribute('data-detay') || '[]'); } catch (e) {}
-              detay.forEach(function (d) {
-                h += '<div style="display:flex;align-items:center;gap:7px;"><span style="width:10px;height:10px;border-radius:2px;flex:none;background:' + d[1] + ';"></span>'
-                  + '<span style="flex:1;">' + yaz(d[0]) + '</span><b>' + d[2] + '</b></div>';
-              });
-              h += '<div style="border-top:1px solid rgba(255,255,255,.2);margin-top:5px;padding-top:4px;display:flex;justify-content:space-between;gap:10px;"><span>Toplam</span><b>' + yaz(el.getAttribute('data-toplam')) + ' ' + yaz(el.getAttribute('data-birim')) + '</b></div>';
-              if (el.getAttribute('data-kesin-degil') === '1') { h += '<div style="color:#fcd34d;margin-top:3px;">Google hâlâ sayıyor, artabilir.</div>'; }
-            }
-            kutu.innerHTML = h; kutu.style.display = 'block';
-            var kr = kap.getBoundingClientRect(), sr = el.getBoundingClientRect(), g = kutu.offsetWidth;
-            kutu.style.left = Math.max(0, Math.min(sr.left - kr.left + sr.width / 2 - g / 2, kr.width - g)) + 'px';
-            if (secili) { secili.style.outline = ''; }
-            secili = el; el.style.outline = '2px solid #111827';
-          }
-          function gizle() { kutu.style.display = 'none'; if (secili) { secili.style.outline = ''; secili = null; } }
-          kap.querySelectorAll('.js-saat-sutun').forEach(function (el) {
-            // Fare: üzerine gelince açılır, çıkınca kapanır. Dokunmatik ekran: dokununca açılır, dışarı dokununca kapanır.
-            el.addEventListener('pointerenter', function (e) { if (e.pointerType === 'mouse') { goster(el); } });
-            el.addEventListener('focus', function () { goster(el); });
-            el.addEventListener('click', function (e) { e.stopPropagation(); goster(el); });
-          });
-          kap.addEventListener('pointerleave', function (e) { if (e.pointerType === 'mouse') { gizle(); } });
-          document.addEventListener('click', function (e) { if (!kap.contains(e.target)) { gizle(); } });
-        });
-      })();
-    </script>
   </div>
 @endif
 
