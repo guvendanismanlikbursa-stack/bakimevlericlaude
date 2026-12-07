@@ -64,7 +64,8 @@
           '0–2 yaş (bebek) grubunda bakıcı başına düşen çocuk sayısı daha az tutulduğu için kreşlerin çoğu bu yaş grubundan 3 yaş ve üzerine göre daha yüksek ücret alır. Aile ve Sosyal Hizmetler Bakanlığı\'na bağlı özel kreşler 0–36 ay, gündüz bakımevleri 37–66 ay arası çocukları alır; MEB\'e bağlı anaokulları ise genellikle 3 yaşından itibaren kayıt yapar.'];
   }
 @endphp
-@section('title', $konu.' Fiyatları '.$yil.($piyasaGenel ? ': İllere Göre Aylık Ücretler, Ort. '.$tl($piyasaGenel['ort']) : ': İllere Göre Ücretler ve Kurumlar'))
+{{-- 7 Aralık 2026 (SEO denetimi): "Huzurevi ve Yaşlı Bakımevi Fiyatları 2026: İllere Göre Ücretler ve Kurumlar" 78 karakterdi, Google kesiyordu. --}}
+@section('title', $konu.' Fiyatları '.$yil.($piyasaGenel ? ': İllere Göre Aylık Ücretler, Ort. '.$tl($piyasaGenel['ort']) : ': İllere Göre Ücretler'))
 @section('og_title', $konu.' Fiyatları '.$yil.' – İllere Göre')
 @section('meta_description', ($piyasaGenel ? $konu.' fiyatları '.$yil.': aylık ortalama '.$tl($piyasaGenel['ort']).', çoğu '.$tl($piyasaGenel['alt']).' – '.$tl($piyasaGenel['ust']).' arası. ' : '').'Türkiye genelinde '.number_format($toplam, 0, ',', '.').' '.$konuKucuk.' kurumu: il il kurum sayısı, kurumların girdiği ücretler'.($resmiYasli ? ', resmi taban–tavan ücretler' : ($meb ? ', MEB desteği' : '')).' ve aile puanları. İlinizi seçin, ücretsiz fiyat isteyin.')
 @section('og_image', seo_og_image($section))

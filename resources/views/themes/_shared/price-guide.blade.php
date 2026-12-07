@@ -307,7 +307,7 @@
   <div class="bg-white border border-gray-100 rounded-xl p-6 shadow-sm mt-8">
     <h2 class="text-lg font-black text-gray-950 mb-3">İlgili rehberler</h2>
     <ul class="space-y-2.5" style="display:grid;gap:10px;">
-      <li class="text-sm"><a href="{{ brand_route('price-guide.national', ['sectionSlug' => $section['slug']]) }}" class="text-primary font-bold hover:underline">Türkiye geneli {{ $section['seo_title'] ?? $section['title'] }} fiyatları {{ $fYil }} – il il karşılaştırma</a></li>
+      <li class="text-sm"><a href="{{ brand_route('price-guide.national', ['sectionSlug' => $section['slug']]) }}" class="text-primary font-bold hover:underline">Türkiye geneli {{ $bolumKonu }} fiyatları {{ $fYil }} – il il karşılaştırma</a></li>
       @foreach($fYazilar as $y)
         <li class="text-sm"><a href="{{ $y['url'] }}" class="text-primary font-bold hover:underline">{{ $y['baslik'] }}</a></li>
       @endforeach
