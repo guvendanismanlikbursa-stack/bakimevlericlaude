@@ -27,6 +27,9 @@ class GirisSayaci
         '185.60.216.0/22', '185.89.216.0/22', '204.15.20.0/22', '2a03:2880::/32',
         // Microsoft / Bing tarayıcısı
         '157.55.0.0/16', '40.77.0.0/16', '207.46.0.0/16', '52.167.144.0/24', '13.66.139.0/24', '13.66.144.0/24', '199.30.24.0/23', '65.55.210.0/24',
+        // 7 Aralık 2026 (kullanıcının "veriler doğru mu" denetimi): veri merkezi tarayıcıları - sahte "google.com" kaynağıyla geldiği için
+        // "arama motoru" girişi sayılıyordu. Chiron (US-CHIRON, IP değiştirerek 10. sayfa listeleri, iletişim, kurum kaydı) ve AviationAI.
+        '5.183.88.0/22', '195.64.115.0/24', '195.64.119.0/24', '195.64.120.0/22', '195.64.124.0/23', '48.44.0.0/14',
     ];
 
     public const BOT_KIMLIK = '/bot|crawl|spider|slurp|headless|python|curl|wget|scrapy|lighthouse|phantom|selenium|preview|facebookexternalhit|facebookcatalog|meta-externalagent|meta-externalfetcher|compatible;/i';

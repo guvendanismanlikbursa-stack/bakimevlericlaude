@@ -2659,6 +2659,8 @@ class PlatformFeatureTest extends TestCase
         $chrome = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/145.0.0.0 Safari/537.36';
         $this->withHeader('User-Agent', $chrome)->withServerVariables(['REMOTE_ADDR' => '173.252.87.36'])->post('/site/bakimeviara/giris-sayaci', ['r' => '']);
         $this->withHeader('User-Agent', $chrome)->withServerVariables(['REMOTE_ADDR' => '157.55.39.58'])->post('/site/bakimeviara/giris-sayaci', ['r' => '']);
+        // Veri merkezi tarayıcısı sahte google.com kaynağıyla (Chiron) - arama motoru girişi sayılmaz.
+        $this->withHeader('User-Agent', $chrome)->withServerVariables(['REMOTE_ADDR' => '195.64.124.214'])->post('/site/bakimeviara/giris-sayaci', ['r' => 'www.google.com']);
         $this->withHeader('User-Agent', 'meta-externalagent/1.1 (+https://developers.facebook.com/docs/sharing/webmasters/crawler)')->post('/site/bakimeviara/giris-sayaci', ['r' => '']);
         $this->withHeader('User-Agent', 'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36 (compatible; GoogleOther)')->post('/site/bakimeviara/giris-sayaci', ['r' => '']);
 
