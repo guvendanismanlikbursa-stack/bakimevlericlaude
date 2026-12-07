@@ -173,6 +173,10 @@ class KurumTalepBildirimi
      */
     public static function benzerKurumlaraKopyala(FacilityInterestLead $lead, array $kategoriKapsami): \Illuminate\Support\Collection
     {
+        // 7 Aralık 2026 (kullanıcı kararı): küfür / hakaret / suçlama içeren mesaj benzer kurumlara kopyalanmaz.
+        if (static::uygunsuzMesajMi($lead->message)) {
+            return collect();
+        }
         $telefon = preg_replace('/\D+/', '', (string) $lead->phone);
         $kopyalar = collect();
         foreach (static::benzerKurumlar($lead->facility, $kategoriKapsami) as $k) {
@@ -188,6 +192,25 @@ class KurumTalepBildirimi
         }
 
         return $kopyalar;
+    }
+
+    /** Küfür / hakaret / suçlama içeren mesaj (kelime başına göre; "fiziksel" gibi kelimeler yakalanmaz). */
+    public static function uygunsuzMesajMi(?string $mesaj): bool
+    {
+        if (! filled($mesaj)) {
+            return false;
+        }
+        $kokler = ['amk', 'aq', 'sikt', 'siker', 'sikey', 'sikim', 'orospu', 'piç', 'şerefsiz', 'serefsiz', 'namussuz', 'kahpe',
+            'yavşak', 'yavsak', 'gerizekal', 'katil', 'belanı', 'belani', 'belasın', 'dolandırıcı', 'dolandirici', 'hırsız', 'hirsiz',
+            'alçak', 'alcak', 'lanet', 'rezil', 'haysiyetsiz', 'ahlaksız', 'ahlaksiz', 'pislik', 'köpek'];
+        $m = mb_strtolower($mesaj, 'UTF-8');
+        foreach ($kokler as $k) {
+            if (preg_match('/(?<!\p{L})'.preg_quote($k, '/').'/u', $m)) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /** "Bildirim istemiyorum" bağlantısının kuruma özel imzası (alan adından bağımsız, uygulama anahtarıyla). */

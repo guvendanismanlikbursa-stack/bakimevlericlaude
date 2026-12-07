@@ -18,6 +18,9 @@ use Illuminate\Pagination\LengthAwarePaginator;
 // goruntulenir, aksiyon (WhatsApp gonder / sil) alinamaz.
 class FeeInfoRequestController extends Controller
 {
+    /** @var \Illuminate\Support\Collection asıl talep id → benzer kurum kopyaları */
+    private $kopyalar;
+
     public function index(Request $request)
     {
         $scope = $request->query('scope', 'tumu');
@@ -25,8 +28,10 @@ class FeeInfoRequestController extends Controller
         $offerRequests = OfferRequest::with('facility.city')->withCount('messages')->whereNotNull('facility_id')->latest()->limit(500)->get()
             ->map(fn (OfferRequest $r) => $this->normalizeOffer($r));
 
-        $interestLeads = FacilityInterestLead::with('facility.city')->latest()->limit(500)->get()
-            ->map(fn (FacilityInterestLead $l) => $this->normalizeLead($l));
+        $leadModelleri = FacilityInterestLead::with('facility.city', 'benzerKaynak.facility')->latest()->limit(500)->get();
+        // 7 Aralık 2026: asıl talebin hangi benzer kurumlara kopyalandığı (bkz. KurumTalepBildirimi::benzerKurumlaraKopyala).
+        $this->kopyalar = FacilityInterestLead::with('facility:id,name')->whereIn('benzer_kaynak_id', $leadModelleri->pluck('id'))->get()->groupBy('benzer_kaynak_id');
+        $interestLeads = $leadModelleri->map(fn (FacilityInterestLead $l) => $this->normalizeLead($l));
 
         // 5 Ekim 2026: kullanicinin talebi - "İşlem Yapıldı" sekmesi olmali
         // ki islenmis talepler "bekleyen/yeni" gorunumunden ayrilsin, surekli
@@ -40,6 +45,9 @@ class FeeInfoRequestController extends Controller
             ->when($scope === 'sahipli', fn ($c) => $c->where('kurum_durumu', 'sahipli'))
             ->when($scope === 'bekleyen', fn ($c) => $c->where('kurum_durumu', '!=', 'sahipli')->whereNull('sent_to_facility_at'))
             ->when($scope === 'islem_yapildi', fn ($c) => $c->whereNotNull('sent_to_facility_at'))
+            // 7 Aralık 2026: ailenin kendi seçtiği kuruma gelen talep / "benzer kurumlara da sor" kopyası.
+            ->when($scope === 'gercek', fn ($c) => $c->where('benzer', false))
+            ->when($scope === 'benzer', fn ($c) => $c->where('benzer', true))
             ->sortByDesc('created_at')
             ->values();
 
@@ -54,6 +62,8 @@ class FeeInfoRequestController extends Controller
             'sahipli' => $tamListe->where('kurum_durumu', 'sahipli')->count(),
             'bekleyen' => $tamListe->where('kurum_durumu', '!=', 'sahipli')->whereNull('sent_to_facility_at')->count(),
             'islem_yapildi' => $tamListe->whereNotNull('sent_to_facility_at')->count(),
+            'gercek' => $tamListe->where('benzer', false)->count(),
+            'benzer' => $tamListe->where('benzer', true)->count(),
         ];
 
         $page = (int) $request->query('page', 1);
@@ -66,7 +76,8 @@ class FeeInfoRequestController extends Controller
             ['path' => $request->url(), 'query' => $request->query()]
         );
 
-        return view('admin.fee-info-requests.index', ['items' => $items, 'scope' => $scope, 'sayilar' => $sayilar]);
+        return view('admin.fee-info-requests.index', ['items' => $items, 'scope' => $scope, 'sayilar' => $sayilar]
+            + FacilityInterestLeadController::denemeOzeti());
     }
 
     public function sendWhatsapp(Request $request, string $type, int $id)
@@ -76,6 +87,13 @@ class FeeInfoRequestController extends Controller
             return back()->with('error', 'Kayıt bulunamadı.');
         }
         abort_if($facility->is_claimed && ! $facility->is_broker_managed, 403, 'Sahipli kurum talepleri buradan yönetilemez.');
+
+        // 7 Aralık 2026: ön kayıtlı kurumun talebinde ailenin bilgisi WhatsApp'a YAZILMAZ; kuruma özel ücretsiz deneme
+        // bağlantısı gider ve aynı anda kurumun mailine bildirim düşer (6 Aralık kullanıcı kararı). Anlaşmalı kurum ve
+        // teklif talepleri eskisi gibi.
+        if ($type === 'ilgi' && ! $facility->is_broker_managed) {
+            return app(FacilityInterestLeadController::class)->whatsapp($model);
+        }
 
         $mesaj = $this->whatsappMessage($model, $facility);
         $url = facility_whatsapp_url_with_message($facility, $mesaj);
@@ -118,6 +136,11 @@ class FeeInfoRequestController extends Controller
             return back()->with('error', 'Kayıt bulunamadı.');
         }
         abort_if($facility && $facility->is_claimed && ! $facility->is_broker_managed, 403, 'Sahipli kurum talepleri buradan yönetilemez.');
+
+        // 7 Aralık 2026: ön kayıtlı kurumun talebinde "İşlem yapıldı" kurumun mailine bildirim de gönderir (6 Aralık kararı).
+        if ($type === 'ilgi' && $facility && ! $facility->is_broker_managed) {
+            return app(FacilityInterestLeadController::class)->islemYapildi($model);
+        }
 
         $model->update([
             'sent_to_facility_at' => $model->sent_to_facility_at ?? now(),
@@ -171,6 +194,7 @@ class FeeInfoRequestController extends Controller
             'message' => $r->message,
             'created_at' => $r->created_at,
             'sent_to_facility_at' => $r->sent_to_facility_at,
+            'benzer' => false,
             // 5 Kasım 2026: yazışma incelemesi yalnızca üye aile + en az bir mesaj varsa anlamlı.
             'yazisma_var' => $r->family_user_id && ($r->messages_count ?? 0) > 0,
         ];
@@ -193,6 +217,10 @@ class FeeInfoRequestController extends Controller
             'message' => $l->message,
             'created_at' => $l->created_at,
             'sent_to_facility_at' => $l->sent_to_facility_at,
+            'lead' => $l,
+            'benzer' => (bool) $l->benzer_kaynak_id,
+            'asil_kurum' => $l->benzerKaynak?->facility?->name,
+            'kopya_kurumlar' => ($this->kopyalar[$l->id] ?? collect())->map(fn ($k) => $k->facility?->name)->filter()->values()->all(),
         ];
     }
 

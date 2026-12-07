@@ -2,7 +2,6 @@
 
 namespace App\Http\Controllers\Admin;
 
-use App\Http\Controllers\Admin\Concerns\RedirectsOutOfRangePagination;
 use App\Http\Controllers\Controller;
 use App\Models\Facility;
 use App\Models\FacilityInterestLead;
@@ -16,23 +15,19 @@ use Illuminate\Http\Request;
 // olmasi ("bakin, sitemizden size zaten X aile soru soruyor").
 class FacilityInterestLeadController extends Controller
 {
-    use RedirectsOutOfRangePagination;
-
     public function index(Request $request)
     {
-        $query = FacilityInterestLead::with('facility.city', 'benzerKaynak.facility');
+        // 7 Aralık 2026: kullanıcı menüdeki "Ücret ve Bilgi Talepleri" sayfasını kullanıyor; menüde olmayan bu eski sayfa
+        // oraya yönlenir (deneme düğmeleri, etiketler ve özet artık orada).
+        return redirect()->route('admin.fee-info-requests.index', ['scope' => 'on_kayitli']);
+    }
 
-        if ($request->filled('status')) {
-            $query->where('status', $request->status);
-        }
-
-        $leads = $query->latest()->paginate(30)->withQueryString();
-
-        if ($redirect = $this->redirectIfPageOutOfRange($request, $leads)) {
-            return $redirect;
-        }
-
-        // 6 Aralık 2026 (ücretsiz deneme planı 5. adım): deneme özeti + deneme kurumları (üye yapma düğmesiyle).
+    /**
+     * 6 Aralık 2026 (ücretsiz deneme planı 5. adım): deneme özeti + deneme kurumları (üye yapma düğmesiyle).
+     * 7 Aralık 2026: yöneticinin kullandığı "Ücret ve Bilgi Talepleri" sayfası da bunu gösterir (bkz. FeeInfoRequestController).
+     */
+    public static function denemeOzeti(): array
+    {
         $denemeKurumlari = Facility::whereNotNull('trial_started_at')->with('city')->orderByDesc('trial_started_at')->limit(60)->get();
         $ozet = [
             'baglanti' => FacilityInterestLead::where(fn ($q) => $q->whereNotNull('admin_whatsapp_at')->orWhereNotNull('kurum_mail_at'))->distinct()->count('facility_id'),
@@ -44,7 +39,7 @@ class FacilityInterestLeadController extends Controller
         ];
         $paketler = SubscriptionPackage::membership()->active()->orderBy('sort_order')->get();
 
-        return view('admin.facility-interest-leads.index', compact('leads', 'denemeKurumlari', 'ozet', 'paketler'));
+        return compact('denemeKurumlari', 'ozet', 'paketler');
     }
 
     public function update(Request $request, FacilityInterestLead $facilityInterestLead)
@@ -71,7 +66,8 @@ class FacilityInterestLeadController extends Controller
         if (! $lead->kurum_mail_at) {
             KurumTalepBildirimi::kurumaMail($lead, 'mail');
         }
-        $lead->forceFill(['admin_whatsapp_at' => now(), 'status' => $lead->status === 'yeni' ? 'iletisime_gecildi' : $lead->status])->save();
+        $lead->forceFill(['admin_whatsapp_at' => now(), 'sent_to_facility_at' => $lead->sent_to_facility_at ?? now(), 'status' => $lead->status === 'yeni' ? 'iletisime_gecildi' : $lead->status])->save();
+        log_admin_event('fee_info_request_sent_whatsapp', $lead, ['type' => 'ilgi', 'deneme_baglantisi' => true]);
 
         return redirect()->away($wa);
     }
@@ -121,7 +117,8 @@ class FacilityInterestLeadController extends Controller
         $lead = $facilityInterestLead->loadMissing('facility.city');
         abort_unless($lead->facility, 404);
         $gitti = $lead->kurum_mail_at ? true : KurumTalepBildirimi::kurumaMail($lead, 'mail');
-        $lead->forceFill(['admin_islem_at' => now(), 'status' => $lead->status === 'yeni' ? 'iletisime_gecildi' : $lead->status])->save();
+        $lead->forceFill(['admin_islem_at' => now(), 'sent_to_facility_at' => $lead->sent_to_facility_at ?? now(), 'status' => $lead->status === 'yeni' ? 'iletisime_gecildi' : $lead->status])->save();
+        log_admin_event('fee_info_request_marked_handled', $lead, ['type' => 'ilgi', 'mail' => $gitti]);
 
         return back()->with($gitti ? 'success' : 'error', $gitti ? 'İşlem kaydedildi, kuruma mail gönderildi.' : 'İşlem kaydedildi; mail gitmedi: '.$lead->kurum_mail_hata);
     }

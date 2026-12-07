@@ -5428,7 +5428,7 @@ class PlatformFeatureTest extends TestCase
         $this->assertDatabaseHas('facility_interest_leads', ['facility_id' => $facility->id, 'source' => 'whatsapp']);
         // Talep gönderildikten sonra aynı oturumda düğmeler yerine "Talebiniz alındı" görünür.
         $this->get('/site/bakimeviara/kurumlar/'.$facility->slug)->assertDontSee('data-ilgi-ac="arama"', false)->assertSee('Talebiniz alındı');
-        $this->withSession(['admin_id' => $this->admin->id])->get('/admin/kurum-ilgi-talepleri')->assertOk()->assertSee('"WhatsApp" düğmesinden', false);
+        $this->withSession(['admin_id' => $this->admin->id])->get('/admin/ucret-bilgi-talepleri')->assertOk()->assertSee('"WhatsApp" düğmesinden', false);
         $this->flushSession();
 
         // CSRF jetonu olmadan (sendBeacon) kabul edilir; aynı ziyaretçi 24 saatte bir kez sayılır.
@@ -9881,9 +9881,9 @@ Metin {standart_fiyat}"])->assertRedirect();
             'phone' => '05447778899', 'message' => 'Annem için fiyat? Numaram 0544 777 88 99', 'source' => 'form',
         ]);
 
-        $this->withSession(['admin_id' => $this->admin->id])->get('/admin/kurum-ilgi-talepleri')
-            ->assertOk()->assertSee("WhatsApp'tan gönder + mail", false);
-        $cevap = $this->withSession(['admin_id' => $this->admin->id])->post('/admin/kurum-ilgi-talepleri/'.$lead->id.'/whatsapp');
+        $this->withSession(['admin_id' => $this->admin->id])->get('/admin/ucret-bilgi-talepleri')
+            ->assertOk()->assertSee("WhatsApp'tan Gönder + mail", false)->assertSee('⭐ Gerçek talep', false)->assertSee('✉ Kuruma mail gitmedi', false);
+        $cevap = $this->withSession(['admin_id' => $this->admin->id])->post('/admin/ucret-bilgi-talepleri/ilgi/'.$lead->id.'/whatsapp');
         $this->assertStringStartsWith('https://wa.me/905321112233?text=', $cevap->headers->get('Location'));
         Mail::assertSent(\App\Mail\KurumTalepDavetMail::class, fn ($m) => $m->hasTo('kurum-deneme@test.local'));
         $lead->refresh();
@@ -9943,10 +9943,10 @@ Metin {standart_fiyat}"])->assertRedirect();
         $talepler = collect(range(1, 6))->map(fn ($i) => \App\Models\FacilityInterestLead::create([
             'facility_id' => $f->id, 'brand' => 'bakimevleri', 'full_name' => 'Veli '.$i, 'phone' => '0500000000'.$i, 'source' => 'form',
         ]));
-        $this->withSession(['admin_id' => $this->admin->id])->get('/admin/kurum-ilgi-talepleri')
-            ->assertOk()->assertDontSee("WhatsApp'tan gönder", false)->assertSee('İşlem yapıldı (mail gönder)', false);
+        $this->withSession(['admin_id' => $this->admin->id])->get('/admin/ucret-bilgi-talepleri')
+            ->assertOk()->assertDontSee("WhatsApp'tan Gönder", false)->assertSee('İşlem Yapıldı (mail gönder)', false);
         foreach ($talepler as $t) {
-            $this->withSession(['admin_id' => $this->admin->id])->post('/admin/kurum-ilgi-talepleri/'.$t->id.'/islem-yapildi')->assertRedirect();
+            $this->withSession(['admin_id' => $this->admin->id])->post('/admin/ucret-bilgi-talepleri/ilgi/'.$t->id.'/islem-yapildi')->assertRedirect();
         }
         Mail::assertSentCount(5);
         $this->assertSame('günlük 5 mail sınırı doldu', $talepler->last()->fresh()->kurum_mail_hata);
@@ -9982,8 +9982,10 @@ Metin {standart_fiyat}"])->assertRedirect();
         $this->assertEqualsCanonicalizing([$ayniIlce->id, $yakin->id, $orta->id], $kopyalar->pluck('facility_id')->all());
         $this->assertTrue($kopyalar->every(fn ($k) => $k->source === 'benzer' && $k->phone === '0555 123 45 67'));
 
-        $this->withSession(['admin_id' => $this->admin->id])->get('/admin/kurum-ilgi-talepleri')
-            ->assertOk()->assertSee('🔁 Benzer kurum (asıl: '.$f->name.')', false)->assertSee('Ücretsiz deneme özeti');
+        $this->withSession(['admin_id' => $this->admin->id])->get('/admin/ucret-bilgi-talepleri')
+            ->assertOk()->assertSee('🔁 Benzer kurum kopyası — asıl talep: '.$f->name, false)->assertSee('+ 3 benzer kuruma iletildi', false)->assertSee('Ücretsiz deneme özeti');
+        $this->withSession(['admin_id' => $this->admin->id])->get('/admin/ucret-bilgi-talepleri?scope=benzer')->assertOk()->assertSee('Benzer Ayni Ilce')->assertDontSee('⭐ Gerçek talep — ailenin', false);
+        $this->withSession(['admin_id' => $this->admin->id])->get('/admin/kurum-ilgi-talepleri')->assertRedirect();
 
         // Kutu kaldırılırsa (gizli alan 0) kopya açılmaz.
         $this->flushSession();
@@ -9991,6 +9993,13 @@ Metin {standart_fiyat}"])->assertRedirect();
             'facility_id' => $f->id, 'full_name' => 'Tek Veli', 'phone' => '0555 765 43 21', 'benzer_kurumlar' => '0',
         ])->assertRedirect();
         $this->assertSame(1, \App\Models\FacilityInterestLead::where('full_name', 'Tek Veli')->count());
+
+        // Hakaret / suçlama içeren mesaj benzer kurumlara kopyalanmaz; 'fiziksel' gibi kelimeler engellenmez.
+        $this->assertTrue(\App\Support\KurumTalepBildirimi::uygunsuzMesajMi('Sizin Allah belanızı versin katiller'));
+        $this->assertFalse(\App\Support\KurumTalepBildirimi::uygunsuzMesajMi('Annem için fiziksel terapi ve fiyat bilgisi istiyorum'));
+        $this->flushSession();
+        $this->from($sayfa)->post('/site/bakimevleri/kurum-ilgi-talebi', ['facility_id' => $f->id, 'full_name' => 'Kufur Veli', 'phone' => '0555 999 88 77', 'message' => 'Sizin Allah belanızı versin katiller', 'benzer_kurumlar' => '1'])->assertRedirect();
+        $this->assertSame(1, \App\Models\FacilityInterestLead::where('full_name', 'Kufur Veli')->count());
     }
 
     // 6 Aralık 2026 (kullanıcı talebi): deneme sürecinde ödeme yapan kurumu yönetici "deneme"den "üye"ye geçirir; yalnız güncel
@@ -10001,13 +10010,13 @@ Metin {standart_fiyat}"])->assertRedirect();
         $f->forceFill(['trial_started_at' => now()->subDays(2), 'trial_ends_at' => now()->addDays(5)])->save();
         $standart = \App\Models\SubscriptionPackage::updateOrCreate(['kind' => 'membership', 'name' => 'Standart Üyelik'], ['price' => 34000, 'months' => 12, 'is_active' => true, 'sort_order' => 2]);
         $eski = \App\Models\SubscriptionPackage::create(['kind' => 'membership', 'name' => 'Eski Paket', 'price' => 1, 'months' => 1, 'is_active' => false, 'sort_order' => 9]);
-        $this->withSession(['admin_id' => $this->admin->id])->get('/admin/kurum-ilgi-talepleri')
+        $this->withSession(['admin_id' => $this->admin->id])->get('/admin/ucret-bilgi-talepleri')
             ->assertOk()->assertSee('Deneme kurumları (1)', false)->assertSee('Üye yap (ödeme alındı)', false)
             ->assertSee('Standart Üyelik — 34.000 TL / yıllık', false)->assertDontSee('Eski Paket')->assertDontSee('3 Aylık');
 
         // Yönetici paket ücretini Paketler ekranında değiştirince üye yap formuna ve kaydedilen ücrete yansır.
         $standart->update(['price' => 36000]);
-        $this->withSession(['admin_id' => $this->admin->id])->get('/admin/kurum-ilgi-talepleri')
+        $this->withSession(['admin_id' => $this->admin->id])->get('/admin/ucret-bilgi-talepleri')
             ->assertOk()->assertSee('Standart Üyelik — 36.000 TL / yıllık', false)->assertDontSee('Standart Üyelik — 34.000 TL', false);
 
         // Paket seçmeden ya da pasif paketle üye yapılamaz.
@@ -10024,7 +10033,7 @@ Metin {standart_fiyat}"])->assertRedirect();
         $this->assertSame($standart->id, (int) $f->subscription_package_id);
         $this->assertSame(now()->addYear()->toDateString(), $f->subscription_paid_until->toDateString());
         $this->assertEquals(36000.0, $f->subscription_amount);
-        $this->withSession(['admin_id' => $this->admin->id])->get('/admin/kurum-ilgi-talepleri')
+        $this->withSession(['admin_id' => $this->admin->id])->get('/admin/ucret-bilgi-talepleri')
             ->assertOk()->assertSee('★ Üye', false)->assertDontSee('Üye yap (ödeme alındı)', false);
     }
 
