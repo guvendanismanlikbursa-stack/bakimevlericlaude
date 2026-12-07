@@ -10100,4 +10100,21 @@ Metin {standart_fiyat}"])->assertRedirect();
         $this->withSession(['facility_user_id' => $hesap->id])->get('/site/bakimevleri/kurum-panel/talepler')->assertOk();
         $this->assertNull($f->fresh()->trial_started_at);
     }
+
+    // 7 Aralık 2026: telefon alanına numara yerine yazı (ör. soyad) yazılırsa talep oluşmaz ve uyarı formun üstünde görünür.
+    public function test_ilgi_formu_gecersiz_telefonu_kabul_etmez_ve_uyari_gosterir(): void
+    {
+        $f = $this->rehabFacility;
+        $sayfa = '/site/bakimevleri/kurumlar/'.$f->slug;
+        foreach (['Maktabi', '12345', '0123 456 78 90', '0555 12 34'] as $yanlis) {
+            $this->from($sayfa)->post('/site/bakimevleri/kurum-ilgi-talebi', ['facility_id' => $f->id, 'full_name' => 'Gecersiz Veli', 'phone' => $yanlis])
+                ->assertRedirect($sayfa.'#ilgi-formu')->assertSessionHasErrors('phone');
+        }
+        $this->assertSame(0, \App\Models\FacilityInterestLead::where('full_name', 'Gecersiz Veli')->count());
+        $this->withSession(['errors' => (new \Illuminate\Support\ViewErrorBag)->put('default', new \Illuminate\Support\MessageBag(['phone' => 'Lütfen geçerli bir telefon numarası yazın (örn. 0532 123 45 67).']))])
+            ->get($sayfa)->assertOk()->assertSee('Lütfen geçerli bir telefon numarası yazın', false);
+        foreach (['0532 123 45 67', '+90 (212) 444 55 66', '5321234567', '0850 333 22 11'] as $dogru) {
+            $this->assertTrue(\App\Http\Controllers\Public\FacilityInterestLeadController::gecerliTelefon($dogru), $dogru);
+        }
+    }
 }

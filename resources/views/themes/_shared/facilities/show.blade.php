@@ -1239,7 +1239,7 @@
               <label for="pencere-ad" class="sr-only">Adınız Soyadınız</label>
               <input type="text" id="pencere-ad" name="full_name" placeholder="Adınız Soyadınız" required autocomplete="name" style="border:1px solid #d1d5db;border-radius:10px;padding:10px 12px;font-size:15px;width:100%;">
               <label for="pencere-tel" class="sr-only">Telefon</label>
-              <input type="tel" id="pencere-tel" name="phone" placeholder="Telefon" required autocomplete="tel" inputmode="tel" style="border:1px solid #d1d5db;border-radius:10px;padding:10px 12px;font-size:15px;width:100%;">
+              <input type="tel" id="pencere-tel" name="phone" placeholder="Telefon (örn. 0532 123 45 67)" required autocomplete="tel" inputmode="tel" style="border:1px solid #d1d5db;border-radius:10px;padding:10px 12px;font-size:15px;width:100%;">
               <label for="pencere-not" class="sr-only">Notunuz (isteğe bağlı)</label>
               <textarea id="pencere-not" name="message" rows="2" placeholder="Notunuz (isteğe bağlı)" style="border:1px solid #d1d5db;border-radius:10px;padding:10px 12px;font-size:15px;width:100%;"></textarea>
               {{-- 6 Aralık 2026 (kullanıcı kararı): varsayılan işaretli; aile kaldırabilir. Talep en yakın 3 benzer kuruma da iletilir. --}}
@@ -1289,10 +1289,14 @@
           @include('themes._shared.partials.honeypot')
           <input type="hidden" name="facility_id" value="{{ $facility->id }}">
           <input type="hidden" name="kaynak" value="form">
+          {{-- 7 Aralık 2026: doğrulama hatası artık formun üstünde görünür (önceden sessizce kayboluyordu). --}}
+          @if($errors->hasAny(['full_name', 'phone', 'email', 'message']))
+            <div role="alert" class="rounded-lg p-3 text-sm font-semibold" style="background:#fef2f2;color:#b91c1c;">@foreach(['full_name', 'phone', 'email', 'message'] as $hataAlani)@if($errors->has($hataAlani))<div>{{ $errors->first($hataAlani) }}</div>@endif @endforeach</div>
+          @endif
           <label for="lead-full-name" class="sr-only">Adınız Soyadınız</label>
           <input type="text" id="lead-full-name" name="full_name" value="{{ old('full_name') }}" placeholder="Adınız Soyadınız" required class="border rounded-lg px-3 py-2 w-full">
           <label for="lead-phone" class="sr-only">Telefon</label>
-          <input type="text" id="lead-phone" name="phone" value="{{ old('phone') }}" placeholder="Telefon" required class="border rounded-lg px-3 py-2 w-full">
+          <input type="tel" id="lead-phone" name="phone" value="{{ old('phone') }}" placeholder="Telefon (örn. 0532 123 45 67)" required autocomplete="tel" inputmode="tel" class="border rounded-lg px-3 py-2 w-full">
           <label for="lead-email" class="sr-only">E-posta (opsiyonel)</label>
           <input type="email" id="lead-email" name="email" value="{{ old('email') }}" placeholder="E-posta (opsiyonel)" class="border rounded-lg px-3 py-2 w-full">
           <label for="lead-message" class="sr-only">Mesajınız (opsiyonel)</label>
@@ -1313,6 +1317,19 @@
         // 28 Ekim 2026: ilk basışta düğme kilitlenir - art arda basılsa da tek talep gider.
         document.querySelectorAll('[data-ilgi-formu]').forEach(function (form) {
           form.addEventListener('submit', function (e) {
+            // 7 Aralık 2026: telefon alanına numara yerine yazı (ör. soyad) yazılmasın - gönderimden önce uyarı.
+            var tel = form.querySelector('[name="phone"]');
+            if (tel) {
+              var d = tel.value.replace(/\D+/g, '');
+              if (d.length === 12 && d.indexOf('90') === 0) { d = d.slice(2); } else if (d.length === 11 && d.charAt(0) === '0') { d = d.slice(1); }
+              if (d.length !== 10 || '23458'.indexOf(d.charAt(0)) < 0) {
+                e.preventDefault();
+                tel.setCustomValidity('Lütfen geçerli bir telefon numarası yazın (örn. 0532 123 45 67).');
+                tel.reportValidity();
+                tel.addEventListener('input', function () { tel.setCustomValidity(''); }, { once: true });
+                return;
+              }
+            }
             if (form.dataset.gonderiliyor) { e.preventDefault(); return; }
             form.dataset.gonderiliyor = '1';
             var btn = form.querySelector('button:not([type="button"])');

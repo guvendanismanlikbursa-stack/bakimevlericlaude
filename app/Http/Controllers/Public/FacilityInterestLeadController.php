@@ -12,21 +12,48 @@ use Illuminate\Http\Request;
 // kurumlarda gorunen "Bilgi ve Fiyat Talep Et" formu.
 class FacilityInterestLeadController extends Controller
 {
+    /** 7 Aralık 2026: 10 haneli Türkiye numarası (sabit hat 2/3/4, cep 5, 850 hatları); başta 0, +90, boşluk serbest. */
+    public static function gecerliTelefon(string $telefon): bool
+    {
+        $d = preg_replace('/\D+/', '', $telefon);
+        if (strlen($d) === 12 && str_starts_with($d, '90')) {
+            $d = substr($d, 2);
+        } elseif (strlen($d) === 11 && str_starts_with($d, '0')) {
+            $d = substr($d, 1);
+        }
+
+        return strlen($d) === 10 && str_contains('23458', $d[0]);
+    }
+
     public function store(Request $request)
     {
         $request->validate(['website' => 'max:0']);
 
-        $validated = $request->validate([
+        // 7 Aralık 2026: kullanıcının bildirdiği gerçek sorun - telefon alanına soyad yazılabiliyordu ("Maktabi"), aileye
+        // ulaşılamıyordu. Yalnız geçerli Türkiye numarası kabul edilir; hata olursa form yeniden açılır ve uyarı görünür
+        // (önceden doğrulama hatası sayfanın başına sessizce dönüyordu, kişi talebinin gittiğini sanıyordu).
+        $dogrulayici = \Illuminate\Support\Facades\Validator::make($request->all(), [
             'facility_id' => 'required|integer|exists:facilities,id',
             'full_name' => 'required|string|max:120',
-            'phone' => 'required|string|max:30',
+            'phone' => ['required', 'string', 'max:30', function ($alan, $deger, $hata) {
+                if (! static::gecerliTelefon((string) $deger)) {
+                    $hata('Lütfen geçerli bir telefon numarası yazın (örn. 0532 123 45 67).');
+                }
+            }],
             'email' => 'nullable|email|max:150',
             'message' => 'nullable|string|max:1000',
             // 6 Kasım 2026: talebin geldiği düğme (form | arama | whatsapp).
             'kaynak' => 'nullable|in:form,arama,whatsapp',
             // 6 Aralık 2026: "bölgemdeki benzer kurumlara da sor" (varsayılan işaretli; alan hiç gelmezse kopyalanmaz).
             'benzer_kurumlar' => 'nullable|boolean',
+        ], [
+            'full_name.required' => 'Lütfen adınızı ve soyadınızı yazın.',
+            'phone.required' => 'Lütfen telefon numaranızı yazın.',
         ]);
+        if ($dogrulayici->fails()) {
+            return redirect()->to(strtok(url()->previous(), '#').'#ilgi-formu')->withErrors($dogrulayici)->withInput();
+        }
+        $validated = $dogrulayici->validated();
 
         $brand = current_brand();
         $facility = Facility::published()->forBrand($brand['category_scope'])->findOrFail($validated['facility_id']);
