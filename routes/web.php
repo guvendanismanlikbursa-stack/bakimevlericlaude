@@ -120,7 +120,8 @@ $siteRoutes = function () {
     Route::post('/uzmanlar/olay', [\App\Http\Controllers\Public\ExpertController::class, 'cardEvent'])->middleware('throttle:public-browse')->name('experts.card-event');
     // 1 Kasım 2026: gerçek ziyaretçi sayacı - sayfadaki küçük betik günde bir kez çağırır; yalnızca sayfa metnini çeken botlar çağırmaz.
     Route::post('/ziyaret', function (\Illuminate\Http\Request $request) {
-        if (app()->bound('currentBrand') && ! preg_match('/bot|crawl|spider|headless|python|curl|wget|scrapy|lighthouse|phantom|selenium/i', (string) $request->userAgent())) {
+        // 7 Aralık 2026: Meta/Bing sayfa tarayıcıları da ayıklanır (bkz. GirisSayaci::botMu).
+        if (app()->bound('currentBrand') && ! \App\Support\GirisSayaci::botMu($request)) {
             \App\Models\SiteVisit::recordRealVisit(app('currentBrand')['slug']);
         }
 
@@ -129,7 +130,7 @@ $siteRoutes = function () {
     // 19 Kasım 2026: çerezsiz giriş sayacı - ziyaretçi siteye dışarıdan girdiği anda bir kez (bkz. App\Support\GirisSayaci).
     Route::post('/giris-sayaci', function (\Illuminate\Http\Request $request) {
         $site = \App\Support\AnalitikPanelVerisi::host((string) (current_brand()['domains'][0] ?? ''));
-        if ($site && ! session('admin_id') && ! preg_match('/bot|crawl|spider|headless|python|curl|wget|scrapy|lighthouse|phantom|selenium|preview/i', (string) $request->userAgent())) {
+        if ($site && ! session('admin_id') && ! \App\Support\GirisSayaci::botMu($request)) {
             try {
                 \App\Support\GirisSayaci::kaydet($site, \App\Support\GirisSayaci::kaynak(substr((string) $request->input('r'), 0, 120)));
             } catch (\Throwable $e) {
@@ -768,6 +769,8 @@ Route::prefix('admin')->name('admin.')->group(function () {
         Route::delete('/aile-sorulari/{question}', [AdminFacilityQuestionController::class, 'destroy'])->name('questions.destroy');
 
         Route::get('/site-istatistikleri', [AdminSiteStatsController::class, 'index'])->name('site-stats.index');
+        // 7 Aralık 2026: kullanıcının talebi - sitede şu an kaç kişi var (GA4 gerçek zamanlı), istatistik sayfası her dakika çağırır.
+        Route::get('/site-istatistikleri/anlik', [AdminSiteStatsController::class, 'anlik'])->name('site-stats.anlik');
         Route::get('/aileler/{familyUser}', [AdminSiteStatsController::class, 'showFamily'])->name('family-users.show');
         Route::get('/yakin-arama-kayitlari', [AdminNearbySearchController::class, 'index'])->name('nearby-searches.index');
 

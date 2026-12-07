@@ -46,15 +46,48 @@
     // Her grafik: [kimlik, başlık, açıklama, saat anahtarı, gelen son saat, kesinleşmemiş ilk saat]
     // 24 Kasım 2026: grafikler Google'ın gönderdiği son saatten geriye 24 saat (g_tik / g_saat); eski önbellekte yoksa eski diziler.
     $g24 = collect($s24)->contains(fn ($x) => isset($x['g_saat']));
+    // 7 Aralık 2026: kullanıcının talebi - saatlik grafikler Google'ın 2-3 saat gecikmesi yüzünden işe yaramıyordu; artık
+    // son 7 gün, gün gün (veri: Sitelerin Durumu ile aynı, AnalitikPanelVerisi::durumGrafigi). Kartlar 24 saat kalır.
     $grafikler = [];
-    if ($scVar) {
-        $grafikler[] = ['sc', '🔍 Google aramasından tıklama — saat saat', 'Kaynak: Search Console. Soluk sütunlar: Google hâlâ sayıyor, rakam artabilir.', $g24 ? 'g_tik' : 'tik_saat', (string) ($son24['sc_son'] ?? ''), (string) ($son24['sc_eksik'] ?? '')];
+    $gunVeri = [];
+    foreach (['sc' => ['tik', '🔍 Google aramasından tıklama — son 7 gün', 'Kaynak: Search Console. Google günlük tıklamayı 2–3 gün geriden verir; son günler henüz gelmemiş olabilir.', 'tıklama'],
+              'ga' => ['giris', '👤 Siteye giriş (ziyaret) — son 7 gün', 'Kaynak: Google Analytics. Google dünkü güne kadar verir.', 'ziyaret']] as $gid => [$olc, $gBas, $gAc, $gBirim]) {
+        $d = $durum[7][$olc] ?? null;
+        if (! $d || ($gid === 'sc' && ! $scVar)) {
+            continue;
+        }
+        $grafikler[] = [$gid, $gBas, $gAc, $gBirim, $d['aralik'] ?? ''];
+        $gunVeri[$gid] = $d;
     }
-    $grafikler[] = ['ga', '👤 Siteye giren kişi — saat saat', 'Kaynak: Google Analytics.', $g24 ? 'g_saat' : 'saat', (string) ($son24['son'] ?? ''), ''];
   @endphp
   <div id="son24" style="{{ $kart }}">
     <h2 style="{{ $h2 }}">🕒 Son 24 Saat</h2>
-    <p style="{{ $acik }}">@if($g24)Grafikler, Google'ın gönderdiği son saatten geriye 24 saati gösterir (Türkiye saati).@elseif($s24Bas && $s24Bitis)@if($sc24)Grafikler: @endif{{ $s24Bas->format('d.m H:00') }} – {{ $s24Bitis->format('d.m H:00') }} arası (Türkiye saati).@endif
+    {{-- 7 Aralık 2026: kullanıcının talebi - sitede o anda kaç kişi olduğu (GA4 gerçek zamanlı), her dakika yenilenir. --}}
+    <div id="anlik-kutu" data-url="{{ route('admin.site-stats.anlik') }}" style="display:flex;flex-wrap:wrap;align-items:center;gap:10px 18px;background:#f0fdf4;border:1px solid #bbf7d0;border-radius:12px;padding:10px 14px;margin:6px 0 12px;">
+      <div style="display:flex;align-items:center;gap:8px;font-size:14px;font-weight:900;color:#065f46;"><span style="width:10px;height:10px;border-radius:999px;background:#22c55e;box-shadow:0 0 0 4px rgba(34,197,94,.2);"></span>Şu an sitede</div>
+      @foreach(\App\Services\GoogleVeriServisi::SITELER as $s)
+        <div style="font-size:13px;color:#374151;"><span style="display:inline-block;width:9px;height:9px;border-radius:2px;background:{{ $renk[$s] ?? '#6b7280' }};margin-right:4px;"></span>{{ $s }}: <b data-anlik-site="{{ $s }}" data-alan="dk30" style="font-size:16px;color:#111827;">…</b> <span style="color:#6b7280;">(son 5 dk: <b data-anlik-site="{{ $s }}" data-alan="dk5">…</b>)</span></div>
+      @endforeach
+      <div style="font-size:11.5px;color:#6b7280;flex-basis:100%;">Kaynak: Google Analytics "Gerçek zamanlı" (son 30 dakikada sitede olan kişi). Her dakika yenilenir · <span id="anlik-saat">yükleniyor…</span></div>
+    </div>
+    <script>
+      (function () {
+        var kutu = document.getElementById('anlik-kutu'); if (!kutu) return;
+        function yenile() {
+          fetch(kutu.getAttribute('data-url'), { headers: { 'Accept': 'application/json' }, credentials: 'same-origin' })
+            .then(function (r) { return r.json(); })
+            .then(function (v) {
+              if (v.hata) { document.getElementById('anlik-saat').textContent = v.hata; return; }
+              kutu.querySelectorAll('[data-anlik-site]').forEach(function (el) {
+                var s = v.siteler[el.getAttribute('data-anlik-site')] || {}; el.textContent = s[el.getAttribute('data-alan')] ?? 0;
+              });
+              document.getElementById('anlik-saat').textContent = 'son güncelleme ' + v.saat;
+            }).catch(function () { document.getElementById('anlik-saat').textContent = 'bağlantı kurulamadı, birazdan tekrar denenecek'; });
+        }
+        yenile(); setInterval(yenile, 60000);
+      })();
+    </script>
+    <p style="{{ $acik }}">@if($g24)Kartlar son 24 saati, alttaki grafikler son 7 günü gün gün gösterir (Türkiye saati).@elseif($s24Bas && $s24Bitis)@if($sc24)Grafikler: @endif{{ $s24Bas->format('d.m H:00') }} – {{ $s24Bitis->format('d.m H:00') }} arası (Türkiye saati).@endif
       Son yenileme: <b>{{ \Illuminate\Support\Carbon::parse($son24['tarih'])->format('H:i') }}</b> (her saat başını 5 geçe yenilenir). Hong Kong/Çin bot trafiği sayılmaz.</p>
     @if($sc24)
       {{-- 20 Kasım 2026: kartlar Search Console'daki "24 saat" ekranıyla aynı saatleri sayar (bkz. AnalitikPanelVerisi::cekSon24). --}}
@@ -68,7 +101,7 @@
       <div style="font-size:13px;color:#374151;line-height:1.65;margin-top:8px;">
         @if($scVar)<div style="margin-bottom:6px;"><b>🔍 Google'dan tıklama</b> — kaynak <b>Google Search Console</b>. Google aramasında sitemize kaç kez tıklandığı. Search Console ekranında gördüğünüz rakamla <b>aynı kaynaktır</b>. SEO başarısını bu ölçer.</div>@endif
         <div style="margin-bottom:6px;"><b>👤 Siteye giriş</b> — kaynak <b>Google Analytics</b>. Siteye yapılan ziyaretlerin tamamı: Google'dan gelenler <b>ve</b> Bing/Yandex, doğrudan adres yazanlar, yapay zekâ asistanları, başka siteler. Bu yüzden Google tıklamasından <b>fazla</b> çıkabilir; altında kaynağına göre ayrılmış hali yazar. Çerez bandında "Yalnızca zorunlu çerezler" seçenler ve sayfa açılır açılmaz (3 sn içinde) çıkanlar Analytics'te görünmediği için arama motorundan gelen giriş, Google tıklamasından <b>az</b> da çıkabilir.</div>
-        <div style="margin-bottom:6px;"><b>📊 Kendi sayacımız</b> — kaynak <b>bizim sunucumuz</b>. Ziyaretçi siteye dışarıdan (Google, doğrudan adres, başka site) girdiği anda bir kez sayılır. Çerez kullanmaz, kimseyi tanımaz; bu yüzden çerezi kabul etmeyenleri ve 3 saniyeden önce çıkanları da sayar. Botlar (bot kalkanı) sayılmaz. Arama motorundan gelen giriş sayısının Google tıklamasına yakın çıkması beklenir.</div>
+        <div style="margin-bottom:6px;"><b>📊 Kendi sayacımız</b> — kaynak <b>bizim sunucumuz</b>. Ziyaretçi siteye dışarıdan (Google, doğrudan adres, başka site) girdiği anda bir kez sayılır. Çerez kullanmaz, kimseyi tanımaz; bu yüzden çerezi kabul etmeyenleri ve 3 saniyeden önce çıkanları da sayar. Botlar (bot kalkanı) sayılmaz. <b>7 Aralık 2026'dan itibaren</b> Facebook/Meta ve Bing'in sayfa tarayıcıları da sayılmıyor; bu tarihten önceki "doğrudan" girişler bu tarayıcıları da içerir (o yüzden yüksek görünür). Arama motorundan gelen giriş sayısının Google tıklamasına yakın çıkması beklenir.</div>
         <div style="margin-bottom:6px;">Kartlardaki tıklama, görünme ve giriş sayıları <b>aynı saatleri</b> kapsar: Search Console'daki "24 saat" ekranının saatleri. Google son saatleri sonradan biraz artırabilir; Search Console ekranı da aynı şekilde değişir.</div>
         @if($scVar)<div style="margin-bottom:6px;"><b>👁 Google'da görünme</b> — sitemizin arama sonuçlarında <b>listelenme</b> sayısı. Ziyaretçi değildir; arananlarda ne kadar göründüğümüzü gösterir.</div>@endif
         <div style="color:#6b7280;">Google iki kaynağı da 2–3 saat geriden gönderir. Henüz gelmeyen saatler grafikte gri kesikli kutu olarak görünür.</div>
@@ -114,53 +147,48 @@
       @endforeach
     </div>
 
-    @foreach($grafikler as [$gid, $gBaslik, $gAciklama, $gAnahtar, $gSon, $gEksik])
+    @foreach($grafikler as [$gid, $gBaslik, $gAciklama, $birim, $gAralik])
       @php
-        $saatToplam = [];
-        foreach ($s24 as $sv) { foreach ($sv[$gAnahtar] ?? [] as $k => $n) { $saatToplam[(string) $k] = ($saatToplam[(string) $k] ?? 0) + (int) $n; } }
-        $saatEnCok = max(1, max($saatToplam ?: [0]));
-        $birim = $gid === 'sc' ? 'tıklama' : 'kişi';
+        $d = $gunVeri[$gid];
+        $gunToplam = [];
+        foreach ($d['etiket'] as $i => $et) { $gunToplam[$i] = collect($d['seri'])->sum(fn ($seri) => (int) ($seri[$i] ?? 0)); }
+        $gunEnCok = max(1, max($gunToplam ?: [0]));
       @endphp
-      {{-- 17 Kasım 2026: kullanıcının talebi - renkli bloklara gelince (ya da dokununca) o saatte hangi siteye kaç olduğu net gösterilir. --}}
+      {{-- 17 Kasım 2026: renkli bloklara gelince (ya da dokununca) o günde hangi siteye kaç olduğu gösterilir. --}}
       <div style="margin-top:{{ $loop->first ? 0 : 22 }}px;">
         <div style="font-size:13.5px;font-weight:800;color:#374151;">{{ $gBaslik }}</div>
-        <div style="font-size:12px;color:#6b7280;margin-bottom:6px;">{{ $gAciklama }} @if($gSon)Son gelen saat: <b>{{ $saatBicim($gSon) }}–{{ $sonrakiSaat($gSon) }}</b>.@endif</div>
+        <div style="font-size:12px;color:#6b7280;margin-bottom:6px;">{{ $gAciklama }} @if($gAralik)Aralık: <b>{{ $gAralik }}</b> · toplam <b>{{ $sayi(array_sum($gunToplam)) }}</b> {{ $birim }}.@endif</div>
         <div style="display:flex;flex-wrap:wrap;align-items:center;gap:6px 14px;margin-bottom:8px;">
-          @foreach($s24 as $s => $x)
+          @foreach(array_keys($d['seri']) as $s)
             <span style="display:inline-flex;align-items:center;gap:5px;font-size:12px;color:#4b5563;"><span style="width:10px;height:10px;border-radius:2px;background:{{ $renk[$s] ?? '#6b7280' }};"></span>{{ $s }}</span>
           @endforeach
-          <span style="display:inline-flex;align-items:center;gap:5px;font-size:12px;color:#4b5563;"><span style="width:10px;height:10px;border-radius:2px;border:1.5px dashed #94a3b8;background:#f1f5f9;"></span>henüz gelmedi</span>
           <span style="font-size:11.5px;color:#9ca3af;">— sayıları görmek için sütunun üzerine gelin ya da dokunun</span>
         </div>
         <div class="js-saat-grafik" style="position:relative;">
-          <div style="display:flex;align-items:flex-end;gap:2px;height:110px;border-bottom:1px solid #e5e7eb;">
-            @foreach($saatToplam as $k => $n)
+          <div style="display:flex;align-items:flex-end;gap:8px;height:130px;border-bottom:1px solid #e5e7eb;">
+            @foreach($d['etiket'] as $i => $et)
               @php
-                $saatBas = (int) substr($k, 8, 2);
+                $n = $gunToplam[$i];
                 $detay = [];
-                foreach ($s24 as $s => $x) { $detay[] = [$s, $renk[$s] ?? '#6b7280', (int) ($x[$gAnahtar][$k] ?? 0)]; }
-                $islenmedi = $gSon === '' || $k > $gSon;
-                $kesinDegil = ! $islenmedi && $gEksik !== '' && $k >= $gEksik;
+                foreach ($d['seri'] as $s => $seri) { $detay[] = [$s, $renk[$s] ?? '#6b7280', (int) ($seri[$i] ?? 0)]; }
               @endphp
-              <div class="js-saat-sutun" tabindex="0" data-baslik="{{ substr($k, 6, 2) }}.{{ substr($k, 4, 2) }} · {{ sprintf('%02d:00–%02d:00', $saatBas, ($saatBas + 1) % 24) }}" data-toplam="{{ $n }}" data-birim="{{ $birim }}" data-detay='@json($detay)' data-islenmedi="{{ $islenmedi ? 1 : 0 }}" data-kesin-degil="{{ $kesinDegil ? 1 : 0 }}"
-                   aria-label="{{ sprintf('%02d:00', $saatBas) }}: {{ $islenmedi ? 'henüz gelmedi' : $n.' '.$birim }}" style="flex:1;min-width:0;display:flex;flex-direction:column;justify-content:flex-end;height:100%;cursor:pointer;border-radius:3px 3px 0 0;{{ $kesinDegil ? 'opacity:.45;' : '' }}">
-                @if($islenmedi)
-                  <div style="height:100%;border:1.5px dashed #cbd5e1;border-bottom:none;border-radius:3px 3px 0 0;background:repeating-linear-gradient(135deg,#f8fafc 0 4px,#eef2f7 4px 8px);"></div>
-                @elseif($n === 0)
+              <div class="js-saat-sutun" tabindex="0" data-baslik="{{ $et }}" data-toplam="{{ $n }}" data-birim="{{ $birim }}" data-detay='@json($detay)' data-islenmedi="0" data-kesin-degil="0"
+                   aria-label="{{ $et }}: {{ $n }} {{ $birim }}" style="flex:1;min-width:0;display:flex;flex-direction:column;justify-content:flex-end;height:100%;cursor:pointer;border-radius:4px 4px 0 0;overflow:hidden;">
+                @if($n === 0)
                   <div style="height:3px;background:#d1d5db;"></div>
                 @else
-                  @foreach($s24 as $s => $x)
-                    @if(($x[$gAnahtar][$k] ?? 0) > 0)<div style="height:{{ round($x[$gAnahtar][$k] / $saatEnCok * 100, 1) }}%;background:{{ $renk[$s] ?? '#6b7280' }};"></div>@endif
+                  @foreach($d['seri'] as $s => $seri)
+                    @if(($seri[$i] ?? 0) > 0)<div style="height:{{ round($seri[$i] / $gunEnCok * 100, 1) }}%;background:{{ $renk[$s] ?? '#6b7280' }};"></div>@endif
                   @endforeach
                 @endif
               </div>
             @endforeach
           </div>
-          <div class="js-saat-kutu" role="status" style="display:none;position:absolute;bottom:118px;z-index:20;min-width:200px;background:#111827;color:#fff;border-radius:10px;padding:10px 12px;font-size:12.5px;line-height:1.6;box-shadow:0 8px 24px rgba(0,0,0,.25);pointer-events:none;"></div>
+          <div class="js-saat-kutu" role="status" style="display:none;position:absolute;bottom:138px;z-index:20;min-width:200px;background:#111827;color:#fff;border-radius:10px;padding:10px 12px;font-size:12.5px;line-height:1.6;box-shadow:0 8px 24px rgba(0,0,0,.25);pointer-events:none;"></div>
         </div>
-        <div style="display:flex;gap:2px;font-size:10.5px;color:#9ca3af;margin-top:3px;">
-          @foreach($saatToplam as $k => $n)
-            <div style="flex:1;min-width:0;text-align:center;white-space:nowrap;overflow:visible;">{{ (int) substr($k, 8, 2) % 3 === 0 ? substr($k, 8, 2) : '' }}</div>
+        <div style="display:flex;gap:8px;font-size:11px;color:#6b7280;margin-top:3px;">
+          @foreach($d['etiket'] as $i => $et)
+            <div style="flex:1;min-width:0;text-align:center;white-space:nowrap;">{{ $et }}<br><b style="color:#374151;">{{ $sayi($gunToplam[$i]) }}</b></div>
           @endforeach
         </div>
       </div>

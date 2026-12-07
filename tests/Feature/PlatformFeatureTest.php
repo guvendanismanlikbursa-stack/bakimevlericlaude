@@ -2655,6 +2655,12 @@ class PlatformFeatureTest extends TestCase
         $this->post('/site/bakimeviara/giris-sayaci', ['r' => ''])->assertNoContent();
         $this->post('/site/bakimeviara/giris-sayaci', ['r' => 'l.facebook.com'])->assertNoContent();
         $this->withHeader('User-Agent', 'Googlebot/2.1')->post('/site/bakimeviara/giris-sayaci', ['r' => 'www.google.com']);
+        // 7 Aralık 2026: Meta/Facebook ve Bing sayfa tarayıcıları (normal Chrome kimliğiyle gelseler de) sayılmaz.
+        $chrome = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/145.0.0.0 Safari/537.36';
+        $this->withHeader('User-Agent', $chrome)->withServerVariables(['REMOTE_ADDR' => '173.252.87.36'])->post('/site/bakimeviara/giris-sayaci', ['r' => '']);
+        $this->withHeader('User-Agent', $chrome)->withServerVariables(['REMOTE_ADDR' => '157.55.39.58'])->post('/site/bakimeviara/giris-sayaci', ['r' => '']);
+        $this->withHeader('User-Agent', 'meta-externalagent/1.1 (+https://developers.facebook.com/docs/sharing/webmasters/crawler)')->post('/site/bakimeviara/giris-sayaci', ['r' => '']);
+        $this->withHeader('User-Agent', 'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36 (compatible; GoogleOther)')->post('/site/bakimeviara/giris-sayaci', ['r' => '']);
 
         $s = \App\Support\GirisSayaci::aralik(now()->format('YmdH'), now()->format('YmdH'));
         $this->assertSame(['toplam' => 4, 'arama' => 2, 'dogrudan' => 1, 'diger' => 1], $s['bakimeviara.com']);
@@ -10130,5 +10136,24 @@ Metin {standart_fiyat}"])->assertRedirect();
         $this->get('/site/bakimevleri/kurumlar/'.$f->slug.'/sahiplen')->assertStatus(410);
         $this->get('/site/bakimevleri/kurumlar/hic-olmayan-kurum-xyz')->assertNotFound();
         $this->get('/site/bakimevleri/kurumlar/'.$this->rehabFacility->slug)->assertOk();
+    }
+
+    // 7 Aralık 2026: istatistik ekranındaki "Şu an sitede" kutusu - GA4 gerçek zamanlı, site bazında, HK/Çin hariç.
+    public function test_istatistik_anlik_ziyaretci(): void
+    {
+        config(['services.google_analytics.property_id' => '123']);
+        // Google giriş jetonu önbellekte hazır (gerçek hizmet hesabı anahtarı gerekmez).
+        \Illuminate\Support\Facades\Cache::put('google_token_'.md5('https://www.googleapis.com/auth/analytics.readonly'), 't', 60);
+        \Illuminate\Support\Facades\Cache::forget('google_anlik');
+        Http::fake([
+            'analyticsdata.googleapis.com/*' => Http::sequence()
+                ->push(['rows' => [['dimensionValues' => [['value' => 'bakimevleri.com']], 'metricValues' => [['value' => '7']]], ['dimensionValues' => [['value' => 'bakimeviara.com']], 'metricValues' => [['value' => '2']]]]])
+                ->push(['rows' => [['dimensionValues' => [['value' => 'bakimevleri.com']], 'metricValues' => [['value' => '3']]]]]),
+        ]);
+        $this->withSession(['admin_id' => $this->admin->id])->getJson('/admin/site-istatistikleri/anlik')->assertOk()
+            ->assertJson(['siteler' => ['bakimevleri.com' => ['dk30' => 7, 'dk5' => 3], 'bakimeviara.com' => ['dk30' => 2, 'dk5' => 0], 'bakimevibul.com' => ['dk30' => 0, 'dk5' => 0]]]);
+        Http::assertSent(fn ($r) => str_contains($r->url(), 'runRealtimeReport') && in_array('Hong Kong', $r->data()['dimensionFilter']['notExpression']['filter']['inListFilter']['values'] ?? [], true));
+        $this->flushSession();
+        $this->get('/admin/site-istatistikleri/anlik')->assertRedirect();
     }
 }

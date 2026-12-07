@@ -14,6 +14,30 @@ class GirisSayaci
 {
     public const ARAMA_MOTORLARI = '/(^|\\.)(google|bing|yandex|duckduckgo|yahoo|ecosia|qwant|brave|search\\.yahoo|msn)\\./i';
 
+    /**
+     * 7 Aralık 2026: kullanıcının sorusu ("610 giriş ama 212 Google tıklaması") - sunucu kayıtlarında görüldü: "doğrudan"
+     * girişlerin büyük kısmı (24 saatte ~1.500) Facebook/Meta'nın sayfa tarayıcısı. Normal Chrome kimliğiyle geliyor ve
+     * JavaScript çalıştırıyor, bu yüzden kimlik filtresine takılmıyordu. Meta ve Bing'in resmi IP blokları da ayıklanır.
+     * Siteye erişimleri engellenmez (paylaşım önizlemesi, arama dizini), yalnız ziyaretçi sayılmazlar.
+     */
+    public const TARAYICI_IP_BLOKLARI = [
+        // Meta / Facebook (AS32934)
+        '31.13.24.0/21', '31.13.64.0/18', '45.64.40.0/22', '66.220.144.0/20', '69.63.176.0/20', '69.171.224.0/19', '74.119.76.0/22',
+        '102.132.96.0/20', '103.4.96.0/22', '129.134.0.0/16', '157.240.0.0/16', '163.70.128.0/17', '173.252.64.0/18', '179.60.192.0/22',
+        '185.60.216.0/22', '185.89.216.0/22', '204.15.20.0/22', '2a03:2880::/32',
+        // Microsoft / Bing tarayıcısı
+        '157.55.0.0/16', '40.77.0.0/16', '207.46.0.0/16', '52.167.144.0/24', '13.66.139.0/24', '13.66.144.0/24', '199.30.24.0/23', '65.55.210.0/24',
+    ];
+
+    public const BOT_KIMLIK = '/bot|crawl|spider|slurp|headless|python|curl|wget|scrapy|lighthouse|phantom|selenium|preview|facebookexternalhit|facebookcatalog|meta-externalagent|meta-externalfetcher|compatible;/i';
+
+    /** Ziyaretçi değil (bot / sayfa tarayıcısı) mı. */
+    public static function botMu(\Illuminate\Http\Request $request): bool
+    {
+        return (bool) preg_match(self::BOT_KIMLIK, (string) $request->userAgent())
+            || \Symfony\Component\HttpFoundation\IpUtils::checkIp((string) $request->ip(), self::TARAYICI_IP_BLOKLARI);
+    }
+
     public static function kaynak(?string $referansHost): string
     {
         $h = strtolower(trim((string) $referansHost));

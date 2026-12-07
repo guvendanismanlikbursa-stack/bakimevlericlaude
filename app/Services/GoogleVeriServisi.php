@@ -76,6 +76,41 @@ class GoogleVeriServisi
         return $satirlar;
     }
 
+    /**
+     * 7 Aralık 2026: kullanıcının talebi - sitede o anda kaç kişi var. GA4 gerçek zamanlı raporu (Analytics'teki
+     * "Gerçek zamanlı" ekranıyla aynı kaynak): son 30 dakika ve son 5 dakika, site (veri akışı) bazında.
+     * Hong Kong/Çin bot trafiği sayılmaz. 45 saniye önbellek (sayfa her dakika yeniler, Google kotası korunur).
+     *
+     * @return array{saat:string, siteler: array<string, array{dk30:int, dk5:int}>}
+     */
+    public function anlik(): array
+    {
+        return Cache::remember('google_anlik', 45, function () {
+            $siteler = array_fill_keys(self::SITELER, ['dk30' => 0, 'dk5' => 0]);
+            foreach (['dk30' => null, 'dk5' => [['startMinutesAgo' => 4, 'endMinutesAgo' => 0]]] as $alan => $aralik) {
+                $istek = ['dimensions' => [['name' => 'streamName']], 'metrics' => [['name' => 'activeUsers']], 'limit' => 20,
+                    'dimensionFilter' => ['notExpression' => ['filter' => ['fieldName' => 'country',
+                        'inListFilter' => ['values' => \App\Support\AnalitikPanelVerisi::HARIC_ULKELER]]]]];
+                if ($aralik) {
+                    $istek['minuteRanges'] = $aralik;
+                }
+                $yanit = $this->http()->withToken($this->token('https://www.googleapis.com/auth/analytics.readonly'))
+                    ->post('https://analyticsdata.googleapis.com/v1beta/properties/'.config('services.google_analytics.property_id').':runRealtimeReport', $istek);
+                if (! $yanit->ok()) {
+                    throw new \RuntimeException('Analytics gerçek zamanlı hatası: '.$yanit->status().' '.mb_substr($yanit->body(), 0, 200));
+                }
+                foreach ($yanit->json('rows') ?? [] as $r) {
+                    $site = \App\Support\AnalitikPanelVerisi::host((string) ($r['dimensionValues'][0]['value'] ?? ''));
+                    if ($site && isset($siteler[$site])) {
+                        $siteler[$site][$alan] += (int) ($r['metricValues'][0]['value'] ?? 0);
+                    }
+                }
+            }
+
+            return ['saat' => now()->format('H:i:s'), 'siteler' => $siteler];
+        });
+    }
+
     /** Search Console arama verisi (site: bakimevleri.com gibi). */
     public function aramaKonsolu(string $site, string $bas, string $son, array $boyutlar = [], int $limit = 25): array
     {

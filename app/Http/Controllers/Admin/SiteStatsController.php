@@ -13,6 +13,16 @@ class SiteStatsController extends Controller
 {
     use RedirectsOutOfRangePagination;
 
+    /** 7 Aralık 2026: sitede şu an kaç kişi var (GA4 gerçek zamanlı), JSON. */
+    public function anlik()
+    {
+        try {
+            return response()->json(app(\App\Services\GoogleVeriServisi::class)->anlik());
+        } catch (\Throwable $e) {
+            return response()->json(['hata' => 'Google şu an cevap vermedi, birazdan tekrar denenecek.'], 200);
+        }
+    }
+
     public function index(Request $request)
     {
         // 15 Kasım 2026: kullanıcının kararı - ziyaret rakamları Google Analytics'ten (bkz. App\Support\AnalitikPanelVerisi).
