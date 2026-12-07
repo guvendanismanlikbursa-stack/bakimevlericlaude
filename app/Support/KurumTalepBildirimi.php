@@ -76,6 +76,10 @@ class KurumTalepBildirimi
 
     public static function whatsappAdresi(Facility $f, string $metin): ?string
     {
+        // 7 Aralık 2026: WhatsApp yalnız cep hattına gider (sabit hatlı kurum telefonla aranır, "İşlem yapıldı").
+        if (classify_phone_type($f->phone) !== 'mobile') {
+            return null;
+        }
         $d = preg_replace('/\D+/', '', (string) $f->phone);
         if (strlen($d) < 10) {
             return null;

@@ -9949,6 +9949,9 @@ Metin {standart_fiyat}"])->assertRedirect();
             $this->withSession(['admin_id' => $this->admin->id])->post('/admin/ucret-bilgi-talepleri/ilgi/'.$t->id.'/islem-yapildi')->assertRedirect();
         }
         Mail::assertSentCount(5);
+        // Sabit hatlı kuruma WhatsApp bağlantısı açılmaz (doğrudan istekle de).
+        $this->withSession(['admin_id' => $this->admin->id])->post('/admin/ucret-bilgi-talepleri/ilgi/'.$talepler->first()->id.'/whatsapp')->assertRedirect();
+        $this->assertNull($talepler->first()->fresh()->admin_whatsapp_at);
         $this->assertSame('günlük 5 mail sınırı doldu', $talepler->last()->fresh()->kurum_mail_hata);
         $this->assertNotNull($talepler->last()->fresh()->admin_islem_at);
     }
