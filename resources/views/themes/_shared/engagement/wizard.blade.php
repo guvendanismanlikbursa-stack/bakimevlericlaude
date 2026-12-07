@@ -1,4 +1,7 @@
 @extends('layouts.brand')
+{{-- 7 Aralık 2026 (SEO denetimi): başlık/açıklama yoktu, site sloganı çıkıyordu. --}}
+@section('title', 'Kurum Seçim Sihirbazı: Size En Uygun Kurumu Kolayca Bulun')
+@section('meta_description', 'Bütçe, konum ve ihtiyaçlarınızı seçin; sihirbaz size en uygun kreş, anaokulu, huzurevi, bakımevi ve özel eğitim kurumlarını önersin. Ücretsiz.')
 @section('content')
 @php
   $variant = $engagementStyle['variant'] ?? 'classic';

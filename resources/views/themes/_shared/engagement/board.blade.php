@@ -1,4 +1,7 @@
 @extends('layouts.brand')
+{{-- 7 Aralık 2026 (SEO denetimi): başlık/açıklama yoktu, site sloganı çıkıyordu. --}}
+@section('title', match ($boardMode ?? '') { 'compare' => 'Kurum Karşılaştırma: Fiyat, Yorum ve Olanakları Yan Yana Görün', 'bulk-quote' => 'Toplu Fiyat Teklifi: Birden Fazla Kuruma Tek Formla Sorun', 'favorites' => 'Favori Kurumlarım', default => 'Kurumlar' })
+@section('meta_description', match ($boardMode ?? '') { 'compare' => 'Seçtiğiniz kurumları fiyat, puan, kapasite ve hizmetlerine göre yan yana karşılaştırın; size en uygun bakım ve eğitim kurumunu kolayca seçin.', 'bulk-quote' => 'Beğendiğiniz kurumların hepsine tek formla fiyat ve bilgi talebi gönderin; kurumlar size dönüş yapsın, teklifleri karşılaştırın.', default => 'Kaydettiğiniz favori kurumları tek ekranda görün, karşılaştırın ve tek tıkla fiyat teklifi isteyin.' })
 @section('content')
 @php
   $variant = $engagementStyle['variant'] ?? 'classic';

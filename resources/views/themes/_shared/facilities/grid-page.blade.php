@@ -1,6 +1,7 @@
 @extends('layouts.brand')
 @section('title', $title)
-@section('meta_description', ($subtitle ?? $title).' | '.current_brand()['name'])
+{{-- 7 Aralık 2026 (SEO denetimi): açıklama 40-55 karakterdi; Google'ın gösterdiği uzunluğa tamamlandı. --}}
+@section('meta_description', rtrim($subtitle ?? $title, '. ').'. Türkiye genelinde fotoğraf, fiyat ve yorumlarıyla inceleyin, ücretsiz teklif alın.')
 {{-- 9 Kasım 2026 (Search Console verisi): akışın ileri sayfaları (ör. 249. sayfa) zayıf içerik; Google'a kapalı. --}}
 @if(! ($activeSection['slug'] ?? null) || $activeSection['slug'] !== (current_brand()['default_section'] ?? null) || (int) request('page', 1) > 1)
   {{-- bkz. layouts/brand.blade.php - bolum secilmemis (TUM kategoriler

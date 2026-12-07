@@ -26,6 +26,16 @@ class ForceHttps
             return redirect()->to('https://'.$request->getHost().$request->getRequestUri(), 301);
         }
 
+        // 7 Aralık 2026 (SEO denetimi): sayfalı listelerin "?page=1" adresi Google'da ayrı sayfa olarak dizine girmişti
+        // (ör. /fiyat-rehberi/.../yasli-bakim-evi?page=1), aynı içerik ikiye bölünüyordu. 1. sayfa parametresiz adrese
+        // 301 ile gider; diğer sorgu parametreleri korunur. Yalnız GET, yönetim paneli hariç.
+        if ($request->isMethod('GET') && $request->query('page') === '1' && ! $request->is('admin', 'admin/*')) {
+            $sorgu = $request->query();
+            unset($sorgu['page']);
+
+            return redirect()->to($request->url().($sorgu ? '?'.http_build_query($sorgu) : ''), 301);
+        }
+
         return $next($request);
     }
 }

@@ -1,4 +1,7 @@
 @extends('layouts.brand')
+{{-- 7 Aralık 2026 (SEO denetimi): başlık/açıklama yoktu, site sloganı çıkıyordu. --}}
+@section('title', 'Kurumlardan Son Eklenen Fotoğraflar')
+@section('meta_description', 'Kreş, anaokulu, huzurevi ve özel eğitim kurumlarının en son eklediği gerçek fotoğraflar. Ziyaret etmeden önce ortamı ve olanakları inceleyin.')
 {{-- 9 Kasım 2026 (Search Console verisi): akışın ileri sayfaları (ör. 249. sayfa) zayıf içerik; Google'a kapalı. --}}
 @if(! ($activeSection['slug'] ?? null) || $activeSection['slug'] !== (current_brand()['default_section'] ?? null) || (int) request('page', 1) > 1)
   @section('robots_meta', 'noindex,follow')

@@ -10156,4 +10156,23 @@ Metin {standart_fiyat}"])->assertRedirect();
         $this->flushSession();
         $this->get('/admin/site-istatistikleri/anlik')->assertRedirect();
     }
+
+    // 7 Aralık 2026 (SEO denetimi): başlıkta kesme işareti çift kaçışlanmaz; ?page=1 parametresiz adrese 301;
+    // başlığı/açıklaması olmayan sayfalar artık site sloganını değil kendi başlığını taşır.
+    public function test_seo_baslik_kacis_page1_ve_eksik_basliklar(): void
+    {
+        $html = $this->get('/site/bakimevleri/rehber/cocuk')->assertOk()->getContent();
+        $this->assertStringNotContainsString('&amp;#039;', $html);
+        $this->assertMatchesRegularExpression("/<title>[^<]*Türkiye(&#039;|')nin 81 İlinde/u", $html);
+
+        $this->get('/site/bakimevleri/kurumlar?bolum=cocuk&page=1')->assertStatus(301)->assertRedirect('/site/bakimevleri/kurumlar?bolum=cocuk');
+        $this->get('/site/bakimevleri/kurumlar?page=1')->assertStatus(301)->assertRedirect('/site/bakimevleri/kurumlar');
+        $this->get('/site/bakimevleri/kurumlar?page=2')->assertStatus(200);
+
+        $this->get('/site/bakimevleri/karar-sihirbazi')->assertOk()->assertSee('<title>Kurum Seçim Sihirbazı: Size En Uygun Kurumu Kolayca Bulun</title>', false);
+        $this->get('/site/bakimevleri/karsilastir')->assertOk()->assertSee('Kurum Karşılaştırma: Fiyat, Yorum ve Olanakları Yan Yana Görün', false);
+        $this->get('/site/bakimevleri/son-eklenen-fotograflar')->assertOk()->assertSee('<title>Kurumlardan Son Eklenen Fotoğraflar', false);
+        $this->get('/site/bakimevleri/sss')->assertOk()->assertSee('en çok sorulan soruların kısa ve net cevapları', false);
+        $this->get('/site/bakimevleri/yeni-eklenen-kurumlar')->assertOk()->assertSee('fotoğraf, fiyat ve yorumlarıyla inceleyin', false);
+    }
 }

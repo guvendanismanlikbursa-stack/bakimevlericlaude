@@ -1,5 +1,7 @@
 @extends('layouts.brand')
 @section('title', 'Sıkça Sorulan Sorular')
+{{-- 7 Aralık 2026 (SEO denetimi): açıklama yoktu, site sloganı çıkıyordu. --}}
+@section('meta_description', 'Kurum arama, ücretsiz fiyat teklifi, ziyaret talebi, kurum sahiplenme ve üyelik hakkında en çok sorulan soruların kısa ve net cevapları.')
 
 @section('content')
 @php $primary = current_brand()['primary_color']; @endphp

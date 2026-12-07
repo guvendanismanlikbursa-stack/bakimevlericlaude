@@ -13,7 +13,9 @@
   // kaldirildi, tek kaynak burasi oldu. Ayni degeri og:title/twitter:title
   // varsayilani icin de kullanip (once hep sabit $brand['tagline']'a
   // dusuyordu, paylasilan sayfanin gercek basligiyla alakasiz goruniyordu).
-  $__pageTitle = trim($__env->yieldContent('title', $brand['tagline']));
+  // 7 Aralık 2026 (SEO denetimi): @section('title', $x) metni bir kez kaçışlıyor, <title> {{ }} ile bir kez daha - Google'da
+  // "Türkiye&#039;nin" görünüyordu. Açıklamadaki gibi önce geri açılır; çıktıda {{ }} / yieldContent varsayılanı tek kez kaçışlar.
+  $__pageTitle = html_entity_decode(trim($__env->yieldContent('title', $brand['tagline'])), ENT_QUOTES, 'UTF-8');
   // 9 Kasım 2026 (SEO denetimi): Google ~60 karakterden sonrasını kesiyor; site adı eki yalnız
   // başlık kısaysa eklenir (uzun kurum/doktor başlıklarında konum bilgisi görünür kalsın).
   $__fullTitle = mb_strlen($__pageTitle.' · '.$brand['name']) <= 65 ? $__pageTitle.' · '.$brand['name'] : $__pageTitle;
