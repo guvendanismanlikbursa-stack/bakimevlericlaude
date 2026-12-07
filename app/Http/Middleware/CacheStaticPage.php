@@ -31,7 +31,7 @@ class CacheStaticPage
         // 2 Aralık 2026: kart/detay/alt bilgi yeniden düzeni canlıya alındıktan sonra eski HTML'in 60 dk gösterilmemesi için
         // sürüm v2 (eski önbellek kullanılmaz; diğer önbellekler - Google verisi, site haritası - etkilenmez). Şablonda
         // herkese görünen büyük bir değişiklikten sonra sürümü artırmak, tüm sayfa önbelleğini anında yeniler.
-        $key = 'static-page:v2:'.(membership_live() ? 'm1:' : 'm0:').(doctors_live() ? 'd1:' : '').substr(md5(implode(',', hidden_category_ids())), 0, 6).':'.md5($request->getHost().'|'.$request->getRequestUri().'|'.($request->ajax() ? 'ajax' : ''));
+        $key = self::anahtar($request->getHost(), $request->getRequestUri(), $request->ajax());
         $staleOnly = $mode === 'stale';
 
         $fresh = $staleOnly ? null : Cache::get($key);
@@ -55,6 +55,36 @@ class CacheStaticPage
         }
 
         return $response;
+    }
+
+    /** Önbellek anahtarı (handle() ile aynı formül). */
+    public static function anahtar(string $host, string $uri, bool $ajax = false): string
+    {
+        return 'static-page:v2:'.(membership_live() ? 'm1:' : 'm0:').(doctors_live() ? 'd1:' : '').substr(md5(implode(',', hidden_category_ids())), 0, 6).':'.md5($host.'|'.$uri.'|'.($ajax ? 'ajax' : ''));
+    }
+
+    /**
+     * 7 Aralık 2026: kullanıcının bildirimi - "Ana Görsel Yap" yapılan görsel ana sayfa kartında görünmüyordu: ana sayfa 60 dk
+     * sayfa önbelleğinde + 10 dk bölüm verisi önbelleğinde kalıyordu. Görsel değişince 3 sitenin ana sayfaları (tüm bölüm
+     * sekmeleri) ve bölüm verisi hemen yenilenir. Bayat yedek (":stale", yalnız 500 hatasında kullanılır) bırakılır.
+     */
+    public static function anaSayfalariYenile(): void
+    {
+        try {
+            $bolumSluglari = array_map(fn ($b) => $b['slug'] ?? '', (array) config('brands.service_sections', []));
+            foreach ((array) config('brands.brands', []) as $marka) {
+                foreach (array_unique(array_merge([''], $bolumSluglari)) as $bolum) {
+                    foreach (array_slice((array) ($marka['domains'] ?? []), 0, 2) as $host) {
+                        Cache::forget(self::anahtar($host, $bolum === '' ? '/' : '/?bolum='.$bolum));
+                    }
+                    if ($bolum !== '') {
+                        Cache::forget('home:sections:v3:'.md5(implode('|', [$marka['slug'] ?? '', $bolum, '1'])));
+                    }
+                }
+            }
+        } catch (\Throwable $e) {
+            report($e);
+        }
     }
 
     private function hasPersonalState(Request $request): bool

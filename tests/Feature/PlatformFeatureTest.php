@@ -6483,6 +6483,23 @@ class PlatformFeatureTest extends TestCase
         $this->assertFalse($img1->fresh()->is_primary);
     }
 
+    public function test_ana_gorsel_degisince_ana_sayfa_onbellegi_yenilenir(): void
+    {
+        // 7 Aralık 2026: ana görsel değişince ana sayfa kartı 60 dk eski görseli gösteriyordu.
+        $img = FacilityImage::create(['facility_id' => $this->rehabFacility->id, 'path' => 'facilities/c.png', 'sort_order' => 0]);
+        $anahtar = \App\Http\Middleware\CacheStaticPage::anahtar('bakimevleri.com', '/');
+        $bolumAnahtari = 'home:sections:v3:'.md5('bakimevleri|cocuk|1');
+        \Illuminate\Support\Facades\Cache::put($anahtar, 'eski', 600);
+        \Illuminate\Support\Facades\Cache::put($anahtar.':stale', 'eski', 600);
+        \Illuminate\Support\Facades\Cache::put($bolumAnahtari, ['eski'], 600);
+
+        $this->withSession(['admin_id' => $this->admin->id])->post('/admin/kurumlar/gorsel/'.$img->id.'/ana-gorsel-yap')->assertRedirect();
+
+        $this->assertNull(\Illuminate\Support\Facades\Cache::get($anahtar));
+        $this->assertNull(\Illuminate\Support\Facades\Cache::get($bolumAnahtari));
+        $this->assertSame('eski', \Illuminate\Support\Facades\Cache::get($anahtar.':stale'));
+    }
+
     public function test_facility_user_can_set_primary_image_on_own_facility(): void
     {
         $img1 = FacilityImage::create(['facility_id' => $this->childFacility->id, 'path' => 'facilities/c.png', 'sort_order' => 0]);

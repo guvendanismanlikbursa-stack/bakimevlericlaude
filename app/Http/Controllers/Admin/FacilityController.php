@@ -1074,6 +1074,7 @@ class FacilityController extends Controller
     {
         FacilityImage::where('facility_id', $image->facility_id)->update(['is_primary' => false]);
         $image->update(['is_primary' => true]);
+        \App\Http\Middleware\CacheStaticPage::anaSayfalariYenile();
 
         return back()->with('success', 'Ana görsel güncellendi.');
     }
