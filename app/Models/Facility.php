@@ -150,6 +150,15 @@ class Facility extends Model
     /**
      * 6 Aralık 2026 (ücretsiz deneme planı): 7 günlük deneme ilk gerçek taleple başlar (bkz. App\Support\KurumTalepBildirimi).
      */
+    /**
+     * 7 Aralık 2026: adres yalnız silinmiş kurumlara aitse (silinmemiş hiçbir kurum bu adresi kullanmıyorsa) true.
+     * Kurum sayfası ve sahiplenme sayfası bu durumda 410 döner.
+     */
+    public static function silinmisAdresMi(string $slug): bool
+    {
+        return $slug !== '' && ! static::where('slug', $slug)->exists() && static::onlyTrashed()->where('slug', $slug)->exists();
+    }
+
     public function isTrialActive(): bool
     {
         return $this->trial_started_at && $this->trial_ends_at && $this->trial_ends_at->isFuture();

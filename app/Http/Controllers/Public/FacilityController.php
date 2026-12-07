@@ -246,7 +246,9 @@ class FacilityController extends Controller
                 }
             }
 
-            abort(404);
+            // 7 Aralık 2026: kullanıcının onayı - silinmiş kurumun adresi 404 yerine 410 (kalıcı kaldırıldı) verir;
+            // Google bu adresleri listesinden daha çabuk çıkarır. Ziyaretçi aynı "bulunamadı" sayfasını görür.
+            abort(Facility::silinmisAdresMi($slug) ? 410 : 404);
         }
 
         // "En cok goruntulenen kurumlar" ve performans sayfasi icin sayac.

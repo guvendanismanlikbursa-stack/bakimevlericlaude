@@ -24,6 +24,9 @@ class FacilityClaimController extends Controller
             }
         }
 
+        // 7 Aralık 2026: silinmiş kurumun sahiplenme adresi 410 (kalıcı kaldırıldı), bkz. FacilityController::show.
+        abort_if(Facility::silinmisAdresMi($slug), 410);
+
         $facility = $this->facilityForRequest($request, $brand['category_scope']);
 
         abort_if($facility->is_claimed, 404, 'Bu kurum zaten sahiplenilmis.');

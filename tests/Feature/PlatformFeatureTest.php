@@ -10117,4 +10117,15 @@ Metin {standart_fiyat}"])->assertRedirect();
             $this->assertTrue(\App\Http\Controllers\Public\FacilityInterestLeadController::gecerliTelefon($dogru), $dogru);
         }
     }
+
+    // 7 Aralık 2026: silinmiş kurumun sayfası ve sahiplenme adresi 410 döner (Google daha çabuk çıkarır); hiç olmayan adres 404.
+    public function test_silinmis_kurum_adresi_410_doner(): void
+    {
+        $f = $this->facility('Silinecek Kurum', $this->rehabCategory, false);
+        $f->delete();
+        $this->get('/site/bakimevleri/kurumlar/'.$f->slug)->assertStatus(410)->assertSee('Aradığınız sayfa bulunamadı', false);
+        $this->get('/site/bakimevleri/kurumlar/'.$f->slug.'/sahiplen')->assertStatus(410);
+        $this->get('/site/bakimevleri/kurumlar/hic-olmayan-kurum-xyz')->assertNotFound();
+        $this->get('/site/bakimevleri/kurumlar/'.$this->rehabFacility->slug)->assertOk();
+    }
 }
