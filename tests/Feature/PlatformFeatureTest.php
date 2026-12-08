@@ -9690,6 +9690,9 @@ Metin {standart_fiyat}"])->assertRedirect();
     // 18 Kasım 2026: SEO fırsatları - Search Console aranan kelime + sayfa verisinden iş yapılabilir listeler.
     public function test_seo_firsatlari_listeleri_doktor_haric_eski_adres_bilgi(): void
     {
+        // 8 Aralık 2026: listeler yalnız hâlâ var olan kurum adreslerini gösterir.
+        $this->facilityUser->facility->update(['slug' => 'ozel-lotus-kres']);
+        $this->rehabFacility->update(['slug' => 'avrupa-ada']);
         $satir = fn ($sorgu, $sayfa, $tik, $gos, $sira) => ['keys' => [$sorgu, $sayfa], 'clicks' => $tik, 'impressions' => $gos, 'ctr' => $gos ? $tik / $gos : 0, 'position' => $sira];
         $this->mock(\App\Services\GoogleVeriServisi::class, fn ($m) => $m->shouldReceive('aramaKonsolu')->andReturnUsing(fn ($site) => $site !== 'bakimevleri.com' ? [] : [
             // genel arama, www'lu ve www'suz iki satır -> tek satırda birleşir
@@ -9697,6 +9700,8 @@ Metin {standart_fiyat}"])->assertRedirect();
             $satir('ankara huzurevi fiyatları', 'https://www.bakimevleri.com/fiyat-rehberi/yasli-bakim/ankara/', 0, 40, 16),
             // kurum adıyla arama, ilk sayfada ama tıklanmıyor
             $satir('özel lotus kreş selçuklu', 'https://bakimevleri.com/kurumlar/ozel-lotus-kres', 0, 190, 8.3),
+            // artık kurum olmayan adres (doktor bölümüne taşınmış) -> hiçbir listeye girmez
+            $satir('tasinmis fizyoterapist', 'https://bakimevleri.com/kurumlar/tasinmis-fizyoterapist', 0, 900, 6.0),
             // kurum adı, 2. sayfa eşiği
             $satir('avrupa ada rehabilitasyon', 'https://bakimevleri.com/kurumlar/avrupa-ada', 1, 110, 11.9),
             // doktor sayfası: hiçbir listeye girmez
@@ -9872,6 +9877,17 @@ Metin {standart_fiyat}"])->assertRedirect();
         $this->get('/site/bakimevibul/rehber/cocuk')->assertStatus(301)->assertRedirect('https://bakimevleri.com/rehber/cocuk');
         $this->assertStringEndsWith('/rehber/cocuk/'.$sehir, $kanonik($this->get('/site/bakimevleri/rehber/cocuk/'.$sehir)->assertOk()));
         $this->assertStringStartsWith('https://bakimevleri.com/rehber/cocuk/'.$sehir, (string) $kanonik($this->get('/site/bakimevleri/kurumlar?bolum=cocuk&city='.$sehir)->assertOk()));
+
+        // 8 Aralık 2026: tür süzülmüş liste tür rehberini, bölümsüz liste sitenin kendi bölümünün şehir rehberini gösterir;
+        // bölüm seçme ara sayfası arama dışıdır. Kurum sayfası başlığına site adı eklenmez.
+        $tur = $this->childCategory->slug;
+        $this->assertSame('https://bakimevleri.com/rehber/cocuk/'.$sehir.'/kategori/'.$tur, $kanonik($this->get('/site/bakimevleri/kurumlar?bolum=cocuk&city='.$sehir.'&category='.$tur)->assertOk()));
+        $this->assertSame('https://bakimevleri.com/rehber/cocuk/'.$sehir, $kanonik($this->get('/site/bakimevleri/kurumlar?city='.$sehir)->assertOk()));
+        $this->get('/site/bakimevleri/kurumlar')->assertOk()->assertSee('<meta name="robots" content="noindex,follow">', false);
+        $this->get('/site/bakimevleri/kurumlar?bolum=cocuk')->assertOk()->assertDontSee('content="noindex', false);
+        $f = $this->facilityUser->facility->fresh();
+        $baslik = preg_match('#<title>([^<]*)</title>#', $this->get('/site/bakimevleri/kurumlar/'.$f->slug)->getContent(), $m) ? $m[1] : '';
+        $this->assertStringNotContainsString(' · ', html_entity_decode($baslik));
     }
 
     // 9 Kasım 2026: kurum sayfası ilçe rehberine bağlanır (metin bağlantısı + breadcrumb kodu).

@@ -18,7 +18,7 @@
   $__pageTitle = html_entity_decode(trim($__env->yieldContent('title', $brand['tagline'])), ENT_QUOTES, 'UTF-8');
   // 9 Kasım 2026 (SEO denetimi): Google ~60 karakterden sonrasını kesiyor; site adı eki yalnız
   // başlık kısaysa eklenir (uzun kurum/doktor başlıklarında konum bilgisi görünür kalsın).
-  $__fullTitle = mb_strlen($__pageTitle.' · '.$brand['name']) <= 65 ? $__pageTitle.' · '.$brand['name'] : $__pageTitle;
+  $__fullTitle = trim($__env->yieldContent('title_site_adi_yok')) === '' && mb_strlen($__pageTitle.' · '.$brand['name']) <= 65 ? $__pageTitle.' · '.$brand['name'] : $__pageTitle;
   // Açıklamanın sonundaki " | site adı" eki atılır, ~158 karakteri aşarsa kelime sınırında kısaltılır.
   $__metaDesc = html_entity_decode(trim($__env->yieldContent('meta_description', $brand['tagline'])), ENT_QUOTES, 'UTF-8');
   $__metaDesc = preg_replace('/\s*\|\s*'.preg_quote($brand['name'], '/').'\s*$/u', '', $__metaDesc);

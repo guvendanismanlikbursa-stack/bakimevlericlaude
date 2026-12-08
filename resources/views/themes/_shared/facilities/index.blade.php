@@ -17,11 +17,22 @@
   // 9 Kasım 2026 (Search Console verisi): "nilüfer kreş" gibi aramalarda /kurumlar?bolum=cocuk&city=bursa&district=Nilüfer
   // ile /rehber/cocuk/bursa/nilufer birbiriyle yarışıyordu. Yalnız il/ilçe süzülmüş liste, aynı yerin rehber
   // sayfasını asıl adres gösterir (her "ilçe + tür" araması için tek ana sayfa).
-  $__yalnizYer = $activeSection && request()->filled('city')
-      && collect(request()->query())->except(['bolum', 'city', 'district', 'page'])->filter(fn ($v) => $v !== null && $v !== '')->isEmpty();
+  // 8 Aralık 2026 (SEO fırsatları, kullanıcı onayı): tür (kategori) süzülmüş liste de aynı yerin tür rehberini asıl adres
+  // gösterir. Bölüm seçilmemiş /kurumlar ("önce bölüm seçin" ekranı) içeriksiz bir ara sayfa olduğu halde "bursa kreş",
+  // "istanbul fizik tedavi merkezleri" gibi aramalarda 30-60. sırada şehir rehberinin önüne geçiyordu (son 30 günde 0
+  // tıklama): arama dışı (noindex,follow); şehir seçiliyse sitenin kendi bölümünün şehir rehberi asıl adres olur.
+  $__bolumYok = ! $activeSection;
+  $__yerBolum = $activeSection ?: (function () { $s = current_brand()['default_section'] ?? null; return $s ? active_service_section($s, current_brand()) : null; })();
+  $__yalnizYer = $__yerBolum && request()->filled('city')
+      && collect(request()->query())->except(['bolum', 'city', 'district', 'category', 'page'])->filter(fn ($v) => $v !== null && $v !== '')->isEmpty();
+  $__rehberRota = ! $__yalnizYer ? null : (request()->filled('category') && ! $__bolumYok
+      ? brand_route('location-guide.category', array_filter(['sectionSlug' => $__yerBolum['slug'] ?? null, 'citySlug' => request('city'), 'categorySlug' => request('category'), 'districtSlug' => request('district') ? \Illuminate\Support\Str::slug(request('district')) : null]))
+      : ($__yerBolum ? brand_route('location-guide.show', array_filter(['sectionSlug' => $__yerBolum['slug'], 'citySlug' => request('city'), 'districtSlug' => request('district') ? \Illuminate\Support\Str::slug(request('district')) : null])) : null));
 @endphp
-@if($__yalnizYer && (int) request('page', 1) <= 1)
-  @section('canonical', 'https://'.bolum_sahibi_host($activeSection['slug']).preg_replace('#^/site/[^/]+#', '', (string) parse_url(brand_route('location-guide.show', array_filter(['sectionSlug' => $activeSection['slug'], 'citySlug' => request('city'), 'districtSlug' => request('district') ? \Illuminate\Support\Str::slug(request('district')) : null])), PHP_URL_PATH)))
+@if($__yalnizYer && $__rehberRota && (int) request('page', 1) <= 1 && ! ($__bolumYok && request()->filled('category')))
+  @section('canonical', 'https://'.bolum_sahibi_host($__yerBolum['slug']).preg_replace('#^/site/[^/]+#', '', (string) parse_url($__rehberRota, PHP_URL_PATH)))
+@elseif($__bolumYok)
+  @section('robots_meta', 'noindex,follow')
 @endif
 @section('content')
 @php

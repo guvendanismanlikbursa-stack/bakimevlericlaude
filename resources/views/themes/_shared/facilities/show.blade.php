@@ -48,6 +48,9 @@
     .' '.($facility->phone ? 'Telefon, adres, ' : 'Adres, ').'fotoğraflar ve yorumlar; ücretsiz fiyat teklifi alın.';
 @endphp
 @section('title', $seoBaslik)
+{{-- 8 Aralık 2026 (SEO fırsatları, kullanıcı onayı): " · bakimevleri.com" eki başlığı 65 karaktere taşıyıp Google'da sondaki
+     "Telefon"/"Fiyat" kısmını kesiyordu; Google site adını zaten başlığın üstünde ayrıca gösteriyor. --}}
+@section('title_site_adi_yok', '1')
 @if(($serviceSection['slug'] ?? null) !== (current_brand()['default_section'] ?? null))
   {{-- bkz. layouts/brand.blade.php - envanter 3 markada da paylasildigi
        icin bu kurum kendi bolumune ait OLMAYAN markada da erisilebiliyor;
