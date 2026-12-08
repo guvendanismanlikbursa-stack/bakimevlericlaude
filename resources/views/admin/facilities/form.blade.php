@@ -534,7 +534,7 @@
            (Ctrl/Shift ile coklu secim gerektigini bilmiyordu). Hem acik bir
            talimat hem de sectikten hemen sonra "X gorsel secildi" geri
            bildirimi eklendi ki coklu secimin gercekten calistigini gorsun. --}}
-      <input type="file" name="images[]" id="facility-images-input" multiple accept="image/*" class="border rounded-lg px-3 py-2 w-full mt-1 bg-white">
+      <input type="file" name="images[]" id="facility-images-input" multiple accept="image/*" data-gorsel-kucult class="border rounded-lg px-3 py-2 w-full mt-1 bg-white">
       <p id="facility-images-selected-count" class="text-xs font-semibold text-blue-600 mt-1"></p>
       @if($isUnlimitedGallery)
         <p class="text-xs text-gray-500 mt-1">Abone kurum - sınırsız görsel yükleyebilirsiniz. <strong>Birden fazla görsel seçmek için</strong>, açılan pencerede görsellere <strong>Ctrl tuşunu basılı tutarak</strong> tek tek tıklayın (veya ilk görsele tıklayıp <strong>Shift ile son görsele</strong> tıklayın), sonra "Aç"a basın — hepsi tek seferde yüklenir.</p>
@@ -553,6 +553,7 @@
         @endif
       });
       </script>
+      @include('partials.gorsel-kucult')
     @else
       <div class="rounded-lg bg-white border border-gray-100 p-3 text-sm text-gray-500">10 görsel limiti doldu. Yeni görsel eklemek için önce mevcut görsellerden birini silin.</div>
     @endif

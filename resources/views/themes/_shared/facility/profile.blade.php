@@ -228,9 +228,10 @@
     @if($isUnlimitedGallery || $remainingImages > 0)
       <form method="POST" action="{{ brand_route('facility.profile.image.store') }}" enctype="multipart/form-data" class="flex flex-col gap-2 sm:flex-row">
         @csrf
-        <input type="file" name="images[]" multiple accept="image/*" required class="border rounded-lg px-3 py-2 text-sm flex-1">
+        <input type="file" name="images[]" multiple accept="image/*" required data-gorsel-kucult class="border rounded-lg px-3 py-2 text-sm flex-1">
         <button class="bg-gray-900 text-white px-4 py-2 rounded-lg text-sm font-semibold">Görsel Ekle</button>
       </form>
+      @include('partials.gorsel-kucult')
       <p class="text-xs text-gray-400 mt-2">Tek seferde kalan hak kadar JPG, PNG veya WEBP görsel yükleyebilirsiniz.</p>
     @else
       <div class="rounded-lg bg-gray-50 border border-gray-100 p-3 text-sm text-gray-500">10 görsel limiti doldu. Yeni görsel eklemek için önce mevcut görsellerden birini silin.</div>
