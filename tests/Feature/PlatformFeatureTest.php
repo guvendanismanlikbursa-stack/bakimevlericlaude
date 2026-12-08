@@ -10210,4 +10210,15 @@ Metin {standart_fiyat}"])->assertRedirect();
         $this->get('/site/bakimevleri/sss')->assertOk()->assertSee('en çok sorulan soruların kısa ve net cevapları', false);
         $this->get('/site/bakimevleri/yeni-eklenen-kurumlar')->assertOk()->assertSee('fotoğraf, fiyat ve yorumlarıyla inceleyin', false);
     }
+
+    public function test_pusula_ayni_anket_tekrar_gonderilince_tek_bildirim(): void
+    {
+        // 8 Aralık 2026: "Sonuçları Gör"e art arda basılınca 7 aynı bildirim düşmüştü.
+        $url = '/site/bakimevleri/bakim-danismani/sonuclar?bolum=cocuk&progress_token=tek-bildirim-test&city=bursa&phone=05464523333';
+        for ($i = 0; $i < 3; $i++) {
+            $this->get($url)->assertOk();
+        }
+        $this->assertSame(1, \App\Models\CareAdvisorLead::where('progress_token', 'tek-bildirim-test')->count());
+        $this->assertSame(1, \App\Models\PlatformNotification::where('notifiable_type', Admin::class)->where('notifiable_id', $this->admin->id)->where('type', 'care_advisor_lead')->count());
+    }
 }

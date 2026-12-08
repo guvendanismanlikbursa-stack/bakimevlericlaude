@@ -217,7 +217,12 @@ class CareAdvisorController extends Controller
      */
     private function notifyAboutCareAdvisorLead(CareAdvisorLead $lead): void
     {
-        if (! $lead->notified_admin_at) {
+        // 8 Aralık 2026 (gerçek olay - Ardahan/Posof, 7 aynı bildirim): ziyaretçi "Sonuçları Gör"e
+        // 3 saniyede 7 kez bastı; eşzamanlı istekler aynı anda "bildirilmedi" görüp 7 kez bildirdi.
+        // Damga artık tek bir UPDATE ile atomik alınır - yalnız damgayı ilk alan istek bildirim gönderir.
+        $damgaAl = fn (string $alan) => CareAdvisorLead::whereKey($lead->id)->whereNull($alan)->update([$alan => now()]) === 1;
+
+        if (! $lead->notified_admin_at && $damgaAl('notified_admin_at')) {
             \App\Models\Admin::all()->each(fn ($admin) => notify_user(
                 $admin, 'care_advisor_lead', 'Yeni Pusula talebi',
                 trim(($lead->city->name ?? 'Belirtilmemiş il').($lead->district ? ' / '.$lead->district : '').' bölgesinden yeni bir Pusula anketi dolduruldu.'),
@@ -226,7 +231,7 @@ class CareAdvisorController extends Controller
             $lead->notified_admin_at = now();
         }
 
-        if (! $lead->notified_facility_at && ! empty($lead->phone) && $lead->city_id) {
+        if (! $lead->notified_facility_at && ! empty($lead->phone) && $lead->city_id && $damgaAl('notified_facility_at')) {
             \App\Models\Facility::where('city_id', $lead->city_id)
                 ->when($lead->facility_category_id, fn ($q) => $q->where('facility_category_id', $lead->facility_category_id))
                 ->get()
