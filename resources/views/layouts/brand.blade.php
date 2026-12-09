@@ -717,8 +717,19 @@ if (new URLSearchParams(window.location.search).has('page')) {
     var kok = function (h) { return (h || '').replace(/^www\./, ''); };
     if (ref && kok(ref) === kok(location.hostname)) return;   // site içi geçiş: giriş değil
     var u = @json(brand_route('giris-sayaci'));
-    var f = new FormData(); f.append('r', ref);
-    if (navigator.sendBeacon) navigator.sendBeacon(u, f); else fetch(u, { method: 'POST', body: f, keepalive: true });
+    // 9 Aralık 2026 (kullanıcının bildirimi - bakimeviara'da 885 girişin 791'i "doğrudan"): ev internet adreslerinden gerçek
+    // Chrome taklidiyle gelen veri toplama botları tek bir doktor sayfasını açıp hiçbir hareket yapmadan sayacı tetikliyordu.
+    // Artık giriş, ziyaretçinin sayfadaki ilk gerçek hareketinde (kaydırma, dokunma, tıklama, fare, tuş) sayılır;
+    // otomasyon işaretli (navigator.webdriver) tarayıcılar hiç sayılmaz.
+    if (navigator.webdriver) return;
+    var gitti = false, olaylar = ['scroll', 'pointerdown', 'touchstart', 'mousemove', 'keydown', 'wheel'];
+    var gonder = function () {
+      if (gitti) return; gitti = true;
+      olaylar.forEach(function (o) { window.removeEventListener(o, gonder, true); });
+      var f = new FormData(); f.append('r', ref);
+      if (navigator.sendBeacon) navigator.sendBeacon(u, f); else fetch(u, { method: 'POST', body: f, keepalive: true });
+    };
+    olaylar.forEach(function (o) { window.addEventListener(o, gonder, { capture: true, passive: true }); });
   } catch (e) {}
 })();
 </script>
