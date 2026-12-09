@@ -1400,23 +1400,16 @@ class PlatformFeatureTest extends TestCase
 
         $this->assertNotNull($user->fresh()->email_verified_at);
 
+        // 9 Aralık 2026 (kullanıcı kararı): bakiye yükleme kaldırıldı - eski adrese doğrudan gönderim de Paketler'e yönlenir,
+        // bakiye talebi oluşmaz.
         $this->withSession(['facility_user_id' => $user->id])
             ->post('/site/bakimevleri/kurum-panel/bakiyem', [
                 'amount' => 500,
                 'receipt' => $this->fakePngUpload('dekont.png'),
             ])
             ->assertRedirect();
-
-        $topup = WalletTopup::firstOrFail();
-        Storage::disk('local')->assertExists($topup->receipt_path);
-
-        $this->withSession(['admin_id' => $this->admin->id])
-            ->post('/admin/bakiye-yuklemeleri/'.$topup->id.'/onayla')
-            ->assertRedirect();
-
-        $this->assertSame('approved', $topup->fresh()->status);
-        $this->assertSame(500.0, (float) $this->rehabFacility->fresh()->balance);
-        $this->assertGreaterThan(0, BalanceLog::where('facility_id', $this->rehabFacility->id)->count());
+        $this->assertSame(0, WalletTopup::count());
+        $this->assertSame(0.0, (float) $this->rehabFacility->fresh()->balance);
     }
 
     public function test_facility_claim_approval_requires_email_verification_before_panel_access(): void

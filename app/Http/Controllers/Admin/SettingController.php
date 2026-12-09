@@ -15,7 +15,6 @@ class SettingController extends Controller
         $brands = config('brands.brands');
 
         $settings = [
-            'quote_price' => Setting::get('quote_price', config('platform.default_quote_price')),
             'whatsapp_number' => Setting::get('whatsapp_number', $whatsappDefaults['number']),
             'whatsapp_message' => Setting::get('whatsapp_message', $whatsappDefaults['message']),
             'facility_invitation_message' => Setting::get('facility_invitation_message', facility_invitation_message_default()),

@@ -23,9 +23,8 @@ class SubscriptionController extends Controller
         // var; bu liste yalnızca bakiye paketleri. Üyelik paketleri program
         // yayındaysa (membership_live()) ayrı bölümde, önbelleksiz gösterilir
         // (admin fiyat değiştirince 3 sitede de anında güncel olsun diye).
-        $packages = Cache::remember('subscription_packages:active', 3600, function () {
-            return SubscriptionPackage::active()->credit()->orderBy('sort_order')->orderBy('price')->get();
-        });
+        // 9 Aralık 2026: bakiye (kredi) paketleri kaldırıldı - artık okunmuyor; görünüm uyumu için boş liste.
+        $packages = collect();
 
         $membershipPackages = membership_live()
             ? SubscriptionPackage::active()->membership()->orderBy('sort_order')->orderBy('price')->get()

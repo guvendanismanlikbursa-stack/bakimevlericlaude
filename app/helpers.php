@@ -765,7 +765,7 @@ if (! function_exists('notification_action_url')) {
                 'new_message' => isset($data['offer_request_id'])
                     ? brand_route($isFamilyUser ? 'family.thread' : 'facility.thread', $data['offer_request_id']) : null,
                 'claim_approved', 'registration_approved' => brand_route('facility.login'),
-                'topup_approved', 'topup_rejected' => brand_route('facility.wallet.index'),
+                'topup_approved', 'topup_rejected' => brand_route('facility.packages.index'), // 9 Aralık 2026: Bakiyem kaldırıldı
                 'claim_submitted' => route('admin.claims.index'),
                 'job_application_submitted' => route('admin.job-applications.index'),
                 'review_submitted' => route('admin.reviews.index', ['status' => 'pending']),

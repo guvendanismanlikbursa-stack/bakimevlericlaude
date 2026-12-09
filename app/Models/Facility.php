@@ -751,14 +751,6 @@ class Facility extends Model
         return in_array($scope, $categoryScope, true);
     }
 
-    /**
-     * Bu kurum icin gecerli teklif ucreti: admin bu kurum icin ozel bir ucret
-     * tanimladiysa (quote_price_override) o kullanilir, yoksa genel ayar.
-     */
-    public function effectiveQuotePrice(): float
-    {
-        return (float) ($this->quote_price_override ?? Setting::get('quote_price', config('platform.default_quote_price')));
-    }
 
     /**
      * Kurum yeni bir teklif (quote) gonderebilir mi? Once ucretsiz hak,
