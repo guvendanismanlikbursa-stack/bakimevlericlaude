@@ -996,11 +996,13 @@ if (! function_exists('facility_featured_campaign_active')) {
 if (! function_exists('facility_invitation_message_default')) {
     function facility_invitation_message_default(): string
     {
-        $deadline = facility_featured_campaign_deadline()->subDay()->translatedFormat('d F Y');
+        // 9 Aralık 2026: süresi dolmuş "... tarihine kadar sahiplenirseniz Öne Çıkan" kampanya cümlesi kaldırıldı; tek akış Sahiplen / Üye Ol.
 
         return "Merhaba, {kurum_adi} için bakimevibul.com / bakimeviara.com / bakimevleri.com üzerinde ücretsiz kurum profiliniz oluşturuldu.\n\n"
             .'Kurumunuz şu ana kadar {goruntulenme} kez görüntülendi, ama profilinizi henüz siz yönetmediğiniz için ailelerden gelen fiyat/ziyaret taleplerini göremiyorsunuz.'
-            ."\n\n{$deadline} tarihine kadar sahiplenirseniz, kurumunuz yıl başına kadar ÜCRETSİZ olarak \"Öne Çıkan\" kurumlar arasında listelenir ve tamamen ücretsiz kullanabilirsiniz. Bilgilerinizi kontrol etmek, fotoğraf eklemek ve kurumunuzu sahiplenmek için bakimevleri.com sitesini açarak kolayca sahiplenme başvurusu yapabilirsiniz."
+            ."
+
+Bilgilerinizi kontrol etmek, fotoğraf eklemek, kurumunuzu sahiplenmek ya da üye olmak için bakimevleri.com'da kurum sayfanızdaki \"Sahiplen / Üye Ol\" düğmesine basmanız yeterli. Sahiplendiğinizde 7 gün ücretsiz deneme başlar."
             ."\n\nBu mesajı almak istemiyorsanız lütfen \"istemiyorum\" yazmanız yeterlidir.";
     }
 }
