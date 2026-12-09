@@ -30,6 +30,7 @@
   <h3 style="margin-top:20px;">{{ $section ? '6' : '5' }}. Bildirimlerinizi Takip Edin</h3>
   <p style="color:#374151;">Panelinizdeki "Bildirimler" sayfasından yeni talep, mesaj ve onay güncellemelerini anlık takip edebilirsiniz; önemli bildirimler ayrıca e-posta ile de size ulaşır.</p>
 
+  @include('emails._secilen-paket')
   <p style="margin-top:28px;"><a href="{{ $loginUrl }}" style="background:#1e6f5c;color:#fff;padding:10px 18px;border-radius:8px;text-decoration:none;">Panelime Giriş Yap</a></p>
 
   <p style="color:#6b7280;font-size:12px;margin-top:28px;">Herhangi bir sorunuz olursa bize ulaşmaktan çekinmeyin. Başarılar dileriz.</p>

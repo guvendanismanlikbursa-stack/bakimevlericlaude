@@ -176,10 +176,10 @@
 <div class="mb-8">
   <div class="flex items-center justify-between gap-3 mb-3 flex-wrap">
     <div>
-      <h2 class="text-lg font-black">Bakiye Paketleri</h2>
-      <p class="text-sm text-gray-500">Üye olmayan sahipli kurumlar için: ödenen tutar kurumun bakiyesine eklenir, teklif başına bakiyeden düşer.</p>
+      <h2 class="text-lg font-black">Eski Bakiye Paketleri</h2>
+      {{-- 9 Aralık 2026 (kullanıcı kararı): talep başına bakiye sistemi kaldırıldı - yeni bakiye paketi oluşturulmaz. --}}
+      <p class="text-sm text-gray-500">Bakiye sistemi 9 Aralık 2026'da kaldırıldı; bu paketler kurum panelinde gösterilmez. İsterseniz silebilirsiniz.</p>
     </div>
-    <a href="{{ route('admin.packages.index', ['yeni' => 'credit']) }}" class="text-sm font-bold underline text-gray-700">+ Yeni bakiye paketi</a>
   </div>
   <div class="bg-white rounded-xl shadow-sm divide-y divide-gray-100">
     @forelse($creditPackages as $package)

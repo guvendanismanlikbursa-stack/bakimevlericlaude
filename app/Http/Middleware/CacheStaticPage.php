@@ -87,6 +87,45 @@ class CacheStaticPage
         }
     }
 
+    /**
+     * 9 Aralık 2026 (kullanıcının talebi - "eksikleri tamamla"): kurum bilgisi / görseli / boş yer durumu değişince kurumun
+     * kartının göründüğü önbellekli sayfalar hemen yenilenir: ana sayfalar + kurumun il/ilçe/tür rehber sayfaları +
+     * "son güncellenen / doğrulanmış / yeni eklenen kurumlar" listeleri (3 sitenin alan adlarında). Kurum detay sayfası
+     * zaten önbelleksizdir.
+     */
+    public static function kurumKartlariniYenile(?\App\Models\Facility $f): void
+    {
+        self::anaSayfalariYenile();
+        if (! $f) {
+            return;
+        }
+        try {
+            $f->loadMissing('city', 'category');
+            $bolum = $f->category ? (service_section_for_scope($f->category->brand_scope)['slug'] ?? null) : null;
+            $yollar = ['/son-guncellenen-kurumlar', '/dogrulanmis-kurumlar', '/yeni-eklenen-kurumlar'];
+            if ($bolum && $f->city) {
+                $il = $f->city->slug;
+                $ilce = $f->district ? \Illuminate\Support\Str::slug($f->district) : null;
+                $tur = $f->category->slug;
+                $yollar[] = "/rehber/{$bolum}/{$il}";
+                $yollar[] = "/rehber/{$bolum}/{$il}/kategori/{$tur}";
+                if ($ilce) {
+                    $yollar[] = "/rehber/{$bolum}/{$il}/{$ilce}";
+                    $yollar[] = "/rehber/{$bolum}/{$il}/kategori/{$tur}/{$ilce}";
+                }
+            }
+            foreach ((array) config('brands.brands', []) as $marka) {
+                foreach (array_slice((array) ($marka['domains'] ?? []), 0, 2) as $host) {
+                    foreach ($yollar as $yol) {
+                        Cache::forget(self::anahtar($host, $yol));
+                    }
+                }
+            }
+        } catch (\Throwable $e) {
+            report($e);
+        }
+    }
+
     private function hasPersonalState(Request $request): bool
     {
         if ($request->query('debug') !== null || ! $request->hasSession()) {

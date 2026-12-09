@@ -433,6 +433,8 @@ class FacilityController extends Controller
         // "2 defa geri tusu" sikayeti de boylece cozulmus olur (tarayici
         // geri tusuna hic gerek kalmiyor).
         $returnTo = $this->safeReturnTo($request->input('return_to'));
+        // 9 Aralık 2026: kurumun kartının göründüğü önbellekli sayfalar (ana sayfa, rehber, listeler) hemen yenilenir.
+        \App\Http\Middleware\CacheStaticPage::kurumKartlariniYenile($facility->fresh());
 
         return redirect(route('admin.facilities.edit', $facility).($returnTo ? '?return_to='.urlencode($returnTo) : ''))
             ->with('success', 'Kurum güncellendi.');
@@ -1080,7 +1082,7 @@ class FacilityController extends Controller
     {
         FacilityImage::where('facility_id', $image->facility_id)->update(['is_primary' => false]);
         $image->update(['is_primary' => true]);
-        \App\Http\Middleware\CacheStaticPage::anaSayfalariYenile();
+        \App\Http\Middleware\CacheStaticPage::kurumKartlariniYenile($image->facility);
 
         return back()->with('success', 'Ana görsel güncellendi.');
     }
@@ -1090,6 +1092,7 @@ class FacilityController extends Controller
         Storage::disk('public')->delete($image->path);
         $imageSync->syncDelete($image->path);
         $image->delete();
+        \App\Http\Middleware\CacheStaticPage::kurumKartlariniYenile(\App\Models\Facility::find($image->facility_id));
 
         return back()->with('success', 'Görsel silindi.');
     }

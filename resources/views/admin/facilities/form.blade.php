@@ -693,30 +693,15 @@
     </div>
 
     <div class="bg-white rounded-xl shadow-sm p-6">
-      <h2 class="font-bold mb-3">Bakiye / Hak (Manuel Düzenleme)</h2>
-      <p class="text-sm text-gray-600 mb-3">Ücretsiz Hak: <strong>{{ $facility->free_quote_credits }}</strong> &middot; Bakiye: <strong>{{ number_format($facility->balance,2,',','.') }} TL</strong></p>
+      {{-- 9 Aralık 2026 (kullanıcı kararı): talep başına bakiye kaldırıldı - kartta yalnız hediye ücretsiz teklif hakkı düzenlenir. --}}
+      <h2 class="font-bold mb-3">Ücretsiz Teklif Hakkı (Manuel Düzenleme)</h2>
+      <p class="text-sm text-gray-600 mb-3">Ücretsiz Hak: <strong>{{ $facility->free_quote_credits }}</strong>@if((float) $facility->balance > 0) &middot; Eski bakiye: <strong>{{ number_format($facility->balance,2,',','.') }} TL</strong>@endif</p>
       <form method="POST" action="{{ route('admin.facilities.balance.adjust', $facility) }}" class="flex flex-wrap gap-2 items-end">
         @csrf
-        <div><label class="text-xs text-gray-500 block">Bakiye Değişimi (TL, +/-)</label><input type="number" step="0.01" name="balance_delta" placeholder="örn: 100 veya -50" class="border rounded-lg px-3 py-1.5 text-sm w-40"></div>
         <div><label class="text-xs text-gray-500 block">Hak Değişimi (+/-)</label><input type="number" name="credits_delta" placeholder="örn: 5 veya -2" class="border rounded-lg px-3 py-1.5 text-sm w-32"></div>
         <div class="flex-1 min-w-[160px]"><label class="text-xs text-gray-500 block">Not</label><input type="text" name="note" placeholder="Sebep" class="border rounded-lg px-3 py-1.5 text-sm w-full"></div>
         <button type="submit" class="bg-gray-900 text-white px-4 py-1.5 rounded-lg text-sm font-semibold">Uygula</button>
       </form>
-
-      <div class="border-t border-gray-100 mt-4 pt-4">
-        <p class="text-sm text-gray-600 mb-2">Bu kurum için özel teklif ücreti:
-          <strong>{{ $facility->quote_price_override !== null ? number_format($facility->quote_price_override,2,',','.').' TL' : 'Yok (genel ücret geçerli)' }}</strong>
-        </p>
-        <form method="POST" action="{{ route('admin.facilities.balance.adjust', $facility) }}" class="flex flex-wrap gap-2 items-end">
-          @csrf
-          <div><label class="text-xs text-gray-500 block">Özel Teklif Ücreti (TL)</label><input type="number" step="0.01" min="0" name="quote_price_override" placeholder="örn: 150" class="border rounded-lg px-3 py-1.5 text-sm w-40"></div>
-          <button type="submit" class="bg-gray-900 text-white px-4 py-1.5 rounded-lg text-sm font-semibold">Kaydet</button>
-          @if($facility->quote_price_override !== null)
-            <button type="submit" name="clear_quote_price_override" value="1" class="bg-white border border-gray-300 text-gray-600 px-4 py-1.5 rounded-lg text-sm font-semibold">Genel ücrete dön</button>
-          @endif
-        </form>
-      </div>
-
       @php
         $balanceLogTypeLabels = [
             'topup_approved' => 'Bakiye yükleme onaylandı',
@@ -731,7 +716,7 @@
       @endphp
 
       <div class="border-t border-gray-100 mt-4 pt-4">
-        <h3 class="font-semibold text-sm mb-2">Bakiye / Hak Geçmişi</h3>
+        <h3 class="font-semibold text-sm mb-2">Hak Geçmişi</h3>
         @if($facility->balanceLogs->isEmpty())
           <p class="text-sm text-gray-500">Henüz bir hareket kaydı yok.</p>
         @else

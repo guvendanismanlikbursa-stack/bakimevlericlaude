@@ -101,6 +101,7 @@ class ProfileController extends Controller
         $data['vacancy_updated_at'] = now();
 
         $facility->update($data);
+        \App\Http\Middleware\CacheStaticPage::kurumKartlariniYenile($facility);
 
         return back()->with('success', 'Boş yer bilgisi güncellendi.');
     }
@@ -193,6 +194,8 @@ class ProfileController extends Controller
                 ['details' => $details]
             );
         }
+
+        \App\Http\Middleware\CacheStaticPage::kurumKartlariniYenile($facility);
 
         return back()->with('success', 'Kurum bilgileriniz güncellendi.');
     }
@@ -289,6 +292,8 @@ class ProfileController extends Controller
             $imageSync->syncStore($path);
         }
 
+        \App\Http\Middleware\CacheStaticPage::kurumKartlariniYenile($user->facility ?? null);
+
         return back()->with('success', 'Görseller eklendi.');
     }
 
@@ -309,7 +314,7 @@ class ProfileController extends Controller
 
         FacilityImage::where('facility_id', $user->facility_id)->update(['is_primary' => false]);
         $image->update(['is_primary' => true]);
-        \App\Http\Middleware\CacheStaticPage::anaSayfalariYenile();
+        \App\Http\Middleware\CacheStaticPage::kurumKartlariniYenile($image->facility);
 
         return back()->with('success', 'Ana görsel güncellendi.');
     }
@@ -327,6 +332,7 @@ class ProfileController extends Controller
         Storage::disk('public')->delete($image->path);
         $imageSync->syncDelete($image->path);
         $image->delete();
+        \App\Http\Middleware\CacheStaticPage::kurumKartlariniYenile(\App\Models\Facility::find($image->facility_id));
 
         return back()->with('success', 'Görsel silindi.');
     }

@@ -10297,4 +10297,24 @@ Metin {standart_fiyat}"])->assertRedirect();
         // Ücretli paket seçilmediyse mailde ödeme kutusu yok.
         $this->assertNull(\App\Models\SubscriptionPackage::sahiplenmeSecimindenBul('[Seçim: 7 gün ücretsiz deneme, sonra karar vereceğim]'));
     }
+
+    public function test_kurum_degisince_kartinin_gorundugu_onbellekli_sayfalar_yenilenir(): void
+    {
+        // 9 Aralık 2026: kurum bilgisi/görseli değişince ana sayfa + il/ilçe/tür rehberi + listeler hemen yenilenir.
+        $f = $this->childFacility->fresh(['city', 'category']);
+        $bolum = service_section_for_scope($f->category->brand_scope)['slug'];
+        $yol = '/rehber/'.$bolum.'/'.$f->city->slug;
+        $host = config('brands.brands.bakimevleri.domains.0');
+        $anahtar = \App\Http\Middleware\CacheStaticPage::anahtar($host, $yol);
+        \Illuminate\Support\Facades\Cache::put($anahtar, 'eski', 3600);
+        \Illuminate\Support\Facades\Cache::put(\App\Http\Middleware\CacheStaticPage::anahtar($host, '/son-guncellenen-kurumlar'), 'eski', 3600);
+        \App\Http\Middleware\CacheStaticPage::kurumKartlariniYenile($f);
+        $this->assertNull(\Illuminate\Support\Facades\Cache::get($anahtar));
+        $this->assertNull(\Illuminate\Support\Facades\Cache::get(\App\Http\Middleware\CacheStaticPage::anahtar($host, '/son-guncellenen-kurumlar')));
+
+        // Admin kurum düzenleme ekranında bakiye ve özel teklif ücreti alanları yok, ücretsiz hak düzenlemesi var.
+        $this->withSession(['admin_id' => $this->admin->id])->get('/admin/kurumlar/'.$f->id.'/edit')->assertOk()
+            ->assertSee('Ücretsiz Teklif Hakkı (Manuel Düzenleme)')->assertDontSee('name="balance_delta"', false)->assertDontSee('Özel Teklif Ücreti');
+        $this->withSession(['admin_id' => $this->admin->id])->get('/admin/paketler')->assertOk()->assertDontSee('+ Yeni bakiye paketi');
+    }
 }

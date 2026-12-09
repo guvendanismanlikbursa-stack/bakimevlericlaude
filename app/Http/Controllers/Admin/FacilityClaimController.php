@@ -207,7 +207,8 @@ class FacilityClaimController extends Controller
 
         try {
             Mail::to($mailPayload['email'])->sendNow(
-                new \App\Mail\FacilityWelcomeMail($mailPayload['facility'], $mailPayload['email'], config("brands.brands.{$claim->brand}.name", $claim->brand), $mailPayload['login_url'])
+                new \App\Mail\FacilityWelcomeMail($mailPayload['facility'], $mailPayload['email'], config("brands.brands.{$claim->brand}.name", $claim->brand), $mailPayload['login_url'],
+                    $mailPayload['mevcut_hesap'] ? \App\Models\SubscriptionPackage::sahiplenmeSecimindenBul($claim->fresh()->note) : null, platform_banka_bilgisi($claim->brand))
             );
         } catch (\Throwable $e) {
             Log::warning('Kurum hos geldin maili gonderilemedi: ' . $e->getMessage(), ['facility_id' => $mailPayload['facility']->id]);

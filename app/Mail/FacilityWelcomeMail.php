@@ -17,6 +17,9 @@ class FacilityWelcomeMail extends Mailable implements ShouldQueue
         public string $email,
         public string $brandName,
         public string $loginUrl,
+        // 9 Aralık 2026: deneme hesabı olan kurum sahiplenince onay maili gitmez; seçtiği ücretli paket bu mailde yazar.
+        public ?\App\Models\SubscriptionPackage $secilenPaket = null,
+        public array $banka = [],
     ) {}
 
     public function build()
