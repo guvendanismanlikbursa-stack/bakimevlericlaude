@@ -3,14 +3,14 @@
 
 @section('content')
 <h1 class="text-2xl font-bold mb-6">Platform Ayarları</h1>
-<p class="text-sm text-gray-500 mb-4">Bu ayarlar 3 sitenin de ortak kullandığı teklif ücreti ve fiyat segmentleridir; banka hesapları site bazında ayrı ayrı tanımlanır.</p>
+<p class="text-sm text-gray-500 mb-4">Bu ayarları 3 site ortak kullanır; banka hesapları site bazında ayrı ayrı tanımlanır.</p>
 
 <form method="POST" action="{{ route('admin.settings.update') }}" class="bg-white rounded-xl shadow-sm p-6 grid md:grid-cols-2 gap-4 max-w-2xl">
   @csrf @method('PUT')
 
   <div class="md:col-span-2">
     <h2 class="text-lg font-bold mb-1">Banka Hesap Bilgileri (site bazında)</h2>
-    <p class="text-sm text-gray-500 mb-4">Kurum panelindeki "Bakiyem" sayfasında, kurum sahibi hangi siteden erişiyorsa o sitenin banka hesabı gösterilir.</p>
+    <p class="text-sm text-gray-500 mb-4">Kurum panelindeki "Paketler" sayfasında (üyelik dekontu yüklenen yer), kurum sahibi hangi siteden erişiyorsa o sitenin banka hesabı gösterilir.</p>
   </div>
   @foreach($bankAccounts as $slug => $account)
     <div class="md:col-span-2 grid md:grid-cols-2 gap-4 border border-gray-100 rounded-lg p-4">
@@ -30,10 +30,11 @@
     </div>
   @endforeach
 
-  <div class="md:col-span-2 border-t border-gray-100 pt-4 mt-2">
-    <label class="text-sm font-medium">Ücretsiz Hak Bitince Teklif Başına Ücret (₺)</label>
-    <input type="number" step="0.01" name="quote_price" value="{{ old('quote_price', $settings['quote_price']) }}" required class="border rounded-lg px-3 py-2 w-full mt-1">
-    <p class="text-xs text-gray-400 mt-1">Bu, genel/varsayılan ücrettir. Belirli bir kurum için farklı bir teklif ücreti tanımlamak isterseniz Kurumlar &gt; ilgili kurumun düzenleme sayfasındaki "Bakiye / Hak" kartından yapabilirsiniz.</p>
+  {{-- 9 Aralık 2026 (kullanıcı kararı): talep başına bakiye ile ödeme kaldırıldı - "teklif başına ücret" alanı da kaldırıldı.
+       Teklif artık üyeye, 7 günlük denemedeki kuruma ve eski hediye hakkı olan kuruma açık (bkz. Facility::canSendQuote). --}}
+  <div class="md:col-span-2 border-t border-gray-100 pt-4 mt-2 text-sm text-gray-600">
+    <h2 class="text-lg font-bold mb-1 text-gray-900">Kurumların talep alma kuralı</h2>
+    Aile talepleri ve teklif verme yalnız <strong>üye</strong> kurumlara ve <strong>7 günlük ücretsiz denemedeki</strong> kurumlara açıktır. Sahiplenme, yerinde sahiplendirme ve yeni kurum kaydı onayında deneme kendiliğinden başlar. Talep başına bakiye ile ödeme yoktur. Üyelik paketleri ve fiyatları <a href="{{ route('admin.packages.index') }}" class="text-primary font-semibold underline">Paketler</a> sayfasından yönetilir.
   </div>
 
   <div class="md:col-span-2 border-t border-gray-100 pt-4 mt-2">

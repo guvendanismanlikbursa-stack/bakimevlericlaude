@@ -74,7 +74,6 @@ class SettingController extends Controller
         $brandSlugs = array_keys(config('brands.brands'));
 
         $rules = [
-            'quote_price' => 'required|numeric|min:0',
             'whatsapp_number' => 'required|string|max:20|regex:/^[0-9]+$/',
             'whatsapp_message' => 'required|string|max:300',
             'facility_invitation_message' => 'required|string|max:600',
