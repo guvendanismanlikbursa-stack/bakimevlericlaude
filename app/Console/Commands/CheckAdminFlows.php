@@ -333,7 +333,8 @@ class CheckAdminFlows extends Command
         $facility->refresh();
 
         $facilityUser = FacilityUser::where('email', $email)->first();
-        $expectedCredits = (int) config('platform.free_claim_credits', 5);
+        // 9 Aralık 2026 (kullanıcı kararı): sahiplendirmede hediye hak yok, yerine 7 günlük ücretsiz deneme başlar.
+        $expectedCredits = 0;
         $flow = 'Yerinde Sahiplendirme (normal senaryo)';
 
         if (! $facility->is_claimed) {
@@ -346,6 +347,9 @@ class CheckAdminFlows extends Command
         }
         if ((int) $facility->free_quote_credits !== $expectedCredits) {
             $this->recordFailure($flow, "Beklenen ücretsiz hak {$expectedCredits}, gerçek {$facility->free_quote_credits}.");
+        }
+        if (! $facility->isTrialActive()) {
+            $this->recordFailure($flow, '7 günlük ücretsiz deneme başlamadı.');
         }
 
         $credentials = session('instant_claim_credentials');
@@ -435,6 +439,9 @@ class CheckAdminFlows extends Command
 
         $controller = app(FacilityController::class);
         $controller->instantClaim($this->instantClaimRequest($email), $facility);
+        // 9 Aralık 2026: sahiplendirme artık hak vermiyor; geri almanın hakkı sıfırladığını sınamak için
+        // eski hediye hakkı olan bir kurum gibi hak elle verilir.
+        $facility->forceFill(['free_quote_credits' => 5])->save();
         $facility->refresh();
 
         $controller->revertToPreRegistered($facility);
@@ -459,7 +466,7 @@ class CheckAdminFlows extends Command
         $flow = 'Sahiplenme döngüsü (bonus birikmemeli)';
         $facility = $this->freshUnclaimedFacility('cycle-not-cumulative');
         $email = 'qatest.admin.check.cycle-not-cumulative@example.com';
-        $expectedCredits = (int) config('platform.free_claim_credits', 5);
+        $expectedCredits = 0; // 9 Aralık 2026: sahiplendirmede hediye hak yok.
         $controller = app(FacilityController::class);
 
         for ($i = 1; $i <= 3; $i++) {
@@ -715,7 +722,7 @@ class CheckAdminFlows extends Command
         $facility = $this->freshUnclaimedFacility('claim-approve');
         $email = 'qatest.admin.check.claim-approve@example.com';
         FacilityUser::where('email', $email)->delete();
-        $expectedCredits = (int) config('platform.free_claim_credits', 5);
+        $expectedCredits = 0; // 9 Aralık 2026 (kullanıcı kararı): hediye hak yok, yerine 7 günlük deneme.
 
         $claim = FacilityClaim::create([
             'facility_id' => $facility->id, 'brand' => 'bakimevleri', 'applicant_name' => 'QATEST',
@@ -735,6 +742,9 @@ class CheckAdminFlows extends Command
         }
         if ((int) $facility->free_quote_credits !== $expectedCredits) {
             $this->recordFailure($flow, "Onay sonrası hak {$facility->free_quote_credits}, beklenen {$expectedCredits}.");
+        }
+        if (! $facility->isTrialActive()) {
+            $this->recordFailure($flow, 'Onay sonrası 7 günlük ücretsiz deneme başlamadı.');
         }
         if (! FacilityUser::where('email', $email)->exists()) {
             $this->recordFailure($flow, 'Kurum yetkilisi hesabı oluşturulmadı.');

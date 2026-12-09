@@ -174,10 +174,13 @@
   @endif
 
   <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3 mb-8">
+    {{-- 9 Aralık 2026: hediye hak artık verilmiyor - kutu yalnız eski hakkı kalan kurumda görünür. --}}
+    @if($facility->free_quote_credits > 0)
     <div class="bg-white rounded-lg shadow-sm p-4 border border-gray-100">
       <div class="text-xs text-gray-500">Ücretsiz Hak</div>
       <div class="text-2xl font-bold mt-1">{{ number_format($facility->free_quote_credits, 0, ',', '.') }}</div>
     </div>
+    @endif
     <div class="bg-white rounded-lg shadow-sm p-4 border border-gray-100">
       <div class="text-xs text-gray-500">Doğrudan Talep</div>
       <div class="text-2xl font-bold mt-1">{{ number_format($stats['direct_requests'], 0, ',', '.') }}</div>

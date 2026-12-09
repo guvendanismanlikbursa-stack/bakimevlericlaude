@@ -55,7 +55,8 @@ class FacilityRegistrationController extends Controller
         // 25 Agustos 2026: bkz. Facility\TeamController::invite() ayni
         // tarihli yorum - sembolsuz sifre, mailde tam secilebilir/kopyalanabilir.
         $temporaryPassword = Str::password(14, symbols: false);
-        $freeCredits = (int) config('platform.free_claim_credits', 5);
+        // 9 Aralık 2026 (kullanıcı kararı): kurum kaydı onayında hediye teklif hakkı yok, 7 günlük deneme başlar.
+        $freeCredits = 0;
 
         $mailPayload = DB::transaction(function () use ($registration, $temporaryPassword, $freeCredits, $geocodingService, $importImageService) {
             $registration = FacilityRegistration::whereKey($registration->id)->lockForUpdate()->firstOrFail();
@@ -101,6 +102,8 @@ class FacilityRegistrationController extends Controller
                 'claimed_at' => now(),
                 'balance' => 0,
                 'free_quote_credits' => $freeCredits,
+                'trial_started_at' => now(),
+                'trial_ends_at' => now()->addDays(\App\Support\KurumTalepBildirimi::DENEME_GUN),
                 'invitation_status' => 'approved',
                 'invitation_status_at' => now(),
                 'source' => 'self_registered',
@@ -125,7 +128,7 @@ class FacilityRegistrationController extends Controller
                 'signup_ip' => $registration->applicant_ip,
             ]);
 
-            BalanceLog::create([
+            if ($freeCredits > 0) BalanceLog::create([
                 'facility_id' => $facility->id,
                 'type' => 'registration_bonus_credits',
                 'amount' => 0,
