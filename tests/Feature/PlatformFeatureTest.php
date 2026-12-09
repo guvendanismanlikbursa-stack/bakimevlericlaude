@@ -10349,4 +10349,28 @@ Metin {standart_fiyat}"])->assertRedirect();
         \Illuminate\Support\Facades\Mail::assertSent(\App\Mail\KurumAylikIlgiMail::class, 2);
         \Illuminate\Support\Facades\Mail::assertNotSent(\App\Mail\KurumAylikIlgiMail::class, fn ($m) => $m->hasTo('talepsiz@test.local') || $m->hasTo('sahipli@test.local'));
     }
+
+    public function test_aylik_ziyaret_maili_talepsiz_kuruma_esik_ustunde_gercek_rakamla_gider(): void
+    {
+        // 9 Aralık 2026 (kullanıcı seçimi): talep almamış ön kayıtlı kuruma, en az 5 gerçek ziyaret ya da 1 Ara/WhatsApp tıklaması varsa.
+        \Illuminate\Support\Facades\Mail::fake();
+        $this->travelTo(\Illuminate\Support\Carbon::parse('2027-01-01 10:00'));
+        $olay = function ($f, string $tur, int $adet) {
+            for ($i = 0; $i < $adet; $i++) {
+                \Illuminate\Support\Facades\DB::table('facility_engagement_events')->insert(['facility_id' => $f->id, 'type' => $tur, 'created_at' => '2026-12-10 10:00:00']);
+            }
+        };
+        $cok = $this->facility('Cok Ziyaretli', $this->childCategory, false);  $cok->forceFill(['email' => 'cok@test.local'])->save();
+        $az = $this->facility('Az Ziyaretli', $this->childCategory, false);    $az->forceFill(['email' => 'az@test.local'])->save();
+        $tik = $this->facility('Tiklamali', $this->childCategory, false);      $tik->forceFill(['email' => 'tik@test.local'])->save();
+        $olay($cok, 'js_view', 6); $olay($az, 'js_view', 2); $olay($tik, 'js_view', 2); $olay($tik, 'phone_intent', 1);
+
+        $this->artisan('kurum:aylik-ilgi-maili')->assertSuccessful();
+        \Illuminate\Support\Facades\Mail::assertSent(\App\Mail\KurumAylikZiyaretMail::class, fn ($m) => $m->hasTo('cok@test.local') && $m->ziyaret === 6 && $m->tiklama === 0
+            && str_contains($m->render(), '6 kez') && ! str_contains($m->render(), 'düğmesine bastı') && str_contains($m->render(), 'güncel fotoğraflarınızı'));
+        \Illuminate\Support\Facades\Mail::assertSent(\App\Mail\KurumAylikZiyaretMail::class, fn ($m) => $m->hasTo('tik@test.local') && str_contains($m->render(), '1 ziyaretçi'));
+        \Illuminate\Support\Facades\Mail::assertNotSent(\App\Mail\KurumAylikZiyaretMail::class, fn ($m) => $m->hasTo('az@test.local'));
+        $this->artisan('kurum:aylik-ilgi-maili')->assertSuccessful();
+        \Illuminate\Support\Facades\Mail::assertSent(\App\Mail\KurumAylikZiyaretMail::class, 2);
+    }
 }
