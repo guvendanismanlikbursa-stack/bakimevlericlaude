@@ -17,6 +17,9 @@ class FacilityClaimApprovedMail extends Mailable implements ShouldQueue
         public string $email,
         public string $temporaryPassword,
         public string $loginUrl,
+        // 9 Aralık 2026: kurum formda ücretli paket seçtiyse mailde paket, ücret, IBAN ve Paketler bağlantısı yazar.
+        public ?\App\Models\SubscriptionPackage $secilenPaket = null,
+        public array $banka = [],
     ) {}
 
     public function build()

@@ -197,7 +197,8 @@ class FacilityClaimController extends Controller
         // Mevcut (deneme) hesapta şifre değişmediği için geçici şifreli onay maili gönderilmez; hoş geldin maili gider.
         if (! $mailPayload['mevcut_hesap']) try {
             Mail::to($mailPayload['email'])->sendNow(
-                new FacilityClaimApprovedMail($mailPayload['facility'], $mailPayload['email'], $mailPayload['password'], $mailPayload['login_url'])
+                new FacilityClaimApprovedMail($mailPayload['facility'], $mailPayload['email'], $mailPayload['password'], $mailPayload['login_url'],
+                    \App\Models\SubscriptionPackage::sahiplenmeSecimindenBul($claim->fresh()->note), platform_banka_bilgisi($claim->brand))
             );
         } catch (\Throwable $e) {
             Log::warning('Sahiplenme onay maili gonderilemedi: ' . $e->getMessage(), ['facility_id' => $mailPayload['facility']->id]);

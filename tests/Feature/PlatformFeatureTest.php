@@ -10264,4 +10264,37 @@ Metin {standart_fiyat}"])->assertRedirect();
         $f->forceFill(['subscription_paid_until' => now()->addYear()->toDateString(), 'subscription_started_at' => now()])->save();
         $this->assertNull($f->fresh()->talepKilidi());
     }
+
+    public function test_sahiplenmede_secilen_ucretli_paket_onay_mailinde_ve_paneldedir(): void
+    {
+        // 9 Aralık 2026 (kullanıcı kararı): seç → onay maili (paket, ücret, IBAN, dekont bağlantısı) → dekont → üye.
+        \Illuminate\Support\Facades\Mail::fake();
+        \App\Models\Setting::set('membership_live', '1');
+        foreach (array_keys(config('brands.brands')) as $__marka) {
+            \App\Models\Setting::set('bank_iban_'.$__marka, 'TR00 1111 2222 3333 4444 5555 66');
+        }
+        $paket = \App\Models\SubscriptionPackage::create([
+            'kind' => 'membership', 'name' => 'Deneme Premium', 'price' => 49000, 'months' => 12, 'is_active' => true,
+            'badge_label' => 'Test Kalpli Kurum', 'badge_emoji' => '🧡',
+        ]);
+        $f = $this->facility('Secimli Kurum', $this->childCategory, false);
+        $claim = FacilityClaim::create(['facility_id' => $f->id, 'brand' => 'bakimevleri', 'applicant_name' => 'Y', 'applicant_email' => 'secimli@test.local',
+            'applicant_phone' => '05321112299', 'document_path' => 'belgeler/s.jpg', 'status' => 'pending',
+            'note' => '[Seçim: '.$paket->sahiplenmeSecimMetni().'] ilk yıl']);
+        $this->withSession(['admin_id' => $this->admin->id])->post('/admin/sahiplenme-basvurulari/'.$claim->id.'/onayla')->assertSessionHasNoErrors();
+
+        \Illuminate\Support\Facades\Mail::assertSent(FacilityClaimApprovedMail::class, function ($m) use ($paket) {
+            $html = $m->render();
+            return $m->secilenPaket?->id === $paket->id && str_contains($html, 'Seçtiğiniz paket') && str_contains($html, '49.000 ₺')
+                && str_contains($html, 'TR00 1111 2222 3333 4444 5555 66') && str_contains($html, '/paketler');
+        });
+
+        $hesap = FacilityUser::where('email', 'secimli@test.local')->firstOrFail();
+        $hesap->forceFill(['must_change_password' => false, 'email_verified_at' => now()])->save();
+        $this->withSession(['facility_user_id' => $hesap->id])->get('/site/bakimevleri/kurum-panel/paketler')
+            ->assertOk()->assertSee('TR00 1111 2222 3333 4444 5555 66')->assertSee('Deneme Premium')->assertSee('Başvuruda seçtiğiniz paket');
+
+        // Ücretli paket seçilmediyse mailde ödeme kutusu yok.
+        $this->assertNull(\App\Models\SubscriptionPackage::sahiplenmeSecimindenBul('[Seçim: 7 gün ücretsiz deneme, sonra karar vereceğim]'));
+    }
 }

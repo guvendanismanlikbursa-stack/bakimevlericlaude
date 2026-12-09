@@ -39,14 +39,17 @@ class SubscriptionController extends Controller
             ->limit(10)
             ->get();
 
-        $slug = app('currentBrand')['slug'];
-        $bankInfo = [
-            'bank_name' => \App\Models\Setting::get("bank_name_{$slug}", config("platform.default_bank_info.{$slug}.bank_name")),
-            'account_holder' => \App\Models\Setting::get("bank_account_holder_{$slug}", config("platform.default_bank_info.{$slug}.account_holder")),
-            'iban' => \App\Models\Setting::get("bank_iban_{$slug}", config("platform.default_bank_info.{$slug}.iban")),
-        ];
+        $bankInfo = platform_banka_bilgisi(app('currentBrand')['slug']);
 
-        return view('themes._shared.facility.packages', compact('user', 'packages', 'myTopups', 'membershipPackages', 'currentMembership', 'bankInfo'));
+        // 9 Aralık 2026: sahiplenme formunda ücretli paket seçildiyse o paket en başta ve "Seçtiğiniz paket" diye görünür.
+        $secilenPaketId = \App\Models\SubscriptionPackage::sahiplenmeSecimindenBul(
+            \App\Models\FacilityClaim::where('facility_id', $user->facility_id)->where('status', 'approved')->latest('id')->value('note')
+        )?->id;
+        if ($secilenPaketId) {
+            $membershipPackages = $membershipPackages->sortByDesc(fn ($p) => $p->id === $secilenPaketId)->values();
+        }
+
+        return view('themes._shared.facility.packages', compact('user', 'packages', 'myTopups', 'membershipPackages', 'currentMembership', 'bankInfo', 'secilenPaketId'));
     }
 
     public function store(Request $request)

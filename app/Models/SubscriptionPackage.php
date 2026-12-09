@@ -142,4 +142,21 @@ class SubscriptionPackage extends Model
     {
         return $this->hasMany(WalletTopup::class);
     }
+
+    /** 9 Aralık 2026: sahiplenme formundaki "Ne yapmak istiyorsunuz?" seçeneğinin metni (başvuru notuna bu metin yazılır). */
+    public function sahiplenmeSecimMetni(): string
+    {
+        return trim($this->badge_label.' ('.$this->name.') üyeliği başlatmak istiyorum');
+    }
+
+    /** Başvuru notundaki "[Seçim: …]" ifadesinden kurumun seçtiği üyelik paketini bulur; ücretli paket seçilmediyse null. */
+    public static function sahiplenmeSecimindenBul(?string $not): ?self
+    {
+        if (! filled($not) || ! str_contains($not, '[Seçim: ')) {
+            return null;
+        }
+
+        return static::active()->membership()->get()
+            ->first(fn (self $p) => str_contains($not, '[Seçim: '.$p->sahiplenmeSecimMetni().']'));
+    }
 }

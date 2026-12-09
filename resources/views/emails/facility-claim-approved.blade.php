@@ -13,6 +13,20 @@
   <p style="margin:6px 0 16px;"><code style="display:inline-block;background:#f3f4f6;border:1px solid #d1d5db;border-radius:8px;padding:10px 16px;font-size:18px;letter-spacing:2px;font-weight:bold;">{{ $temporaryPassword }}</code></p>
   <p>Bu geçici şifre tek seferliktir; ilk girişte sizden yeni bir şifre belirlemeniz istenecektir.</p>
   <p><a href="{{ $loginUrl }}" style="background:#1e6f5c;color:#fff;padding:10px 18px;border-radius:8px;text-decoration:none;">Kurum Paneline Git</a></p>
+  {{-- 9 Aralık 2026 (kullanıcı kararı): formda ücretli paket seçildiyse ödeme adımı burada - seç → onay maili → dekont → üye. --}}
+  @if($secilenPaket)
+    <div style="margin:20px 0;padding:16px;border:2px solid #1e6f5c;border-radius:10px;background:#f0fdf4;">
+      <p style="margin:0 0 6px;font-size:16px;"><strong>Seçtiğiniz paket: {{ $secilenPaket->badge_emoji }} {{ $secilenPaket->badge_label }} ({{ $secilenPaket->name }})</strong></p>
+      <p style="margin:0 0 10px;">Ücret: <strong>{{ number_format($secilenPaket->price, 0, ',', '.') }} ₺</strong> / {{ (int) $secilenPaket->months === 12 ? 'yıl' : $secilenPaket->months.' ay' }}</p>
+      @if(filled($banka['iban'] ?? null))
+        <p style="margin:0 0 4px;">Ödeme (havale/EFT):</p>
+        <p style="margin:0 0 4px;">{{ $banka['bank_name'] ?? '' }} — {{ $banka['account_holder'] ?? '' }}</p>
+        <p style="margin:0 0 10px;font-family:monospace;font-size:15px;"><strong>{{ $banka['iban'] }}</strong></p>
+      @endif
+      <p style="margin:0 0 12px;">Ödemeyi yaptıktan sonra panelinize giriş yapıp <strong>Paketler</strong> sayfasında seçtiğiniz paketin altındaki alana dekontu yükleyin; onaylanınca üyeliğiniz başlar.</p>
+      <a href="{{ preg_replace('#/giris$#', '/paketler', $loginUrl) }}" style="background:#1e6f5c;color:#fff;padding:10px 18px;border-radius:8px;text-decoration:none;font-weight:bold;">Dekont Yükle</a>
+    </div>
+  @endif
   {{-- 9 Aralık 2026 (kullanıcı kararı): hediye teklif hakkı yerine 7 günlük ücretsiz deneme. --}}
   @if($facility->isTrialActive())
     <p><strong>7 günlük ücretsiz denemeniz başladı</strong> ({{ $facility->trial_ends_at->locale('tr')->translatedFormat('j F Y') }} tarihine kadar). Bu sürede gelen aile taleplerini ailenin adı ve telefonuyla görür, aileye doğrudan ulaşırsınız. Devam etmek için panelinizdeki <strong>Paketler</strong> sayfasından yıllık üyeliğinizi başlatabilirsiniz.</p>

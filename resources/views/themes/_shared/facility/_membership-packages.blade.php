@@ -18,7 +18,9 @@
        kartın büyük başlığı rozet adı, altında paket adı. --}}
   <div class="grid md:grid-cols-3 gap-4">
     @foreach($membershipPackages as $package)
-      <div class="bg-white rounded-xl shadow-sm p-5 flex flex-col border-2 {{ $package->is_premium ? 'border-amber-300' : '' }}" style="{{ $package->is_premium ? '' : 'border-color:transparent;' }}">
+      @php $__secilen = ($secilenPaketId ?? null) === $package->id; @endphp
+      <div class="bg-white rounded-xl shadow-sm p-5 flex flex-col border-2 {{ $package->is_premium ? 'border-amber-300' : '' }}" style="{{ $__secilen ? 'border-color:#16a34a;' : ($package->is_premium ? '' : 'border-color:transparent;') }}">
+        @if($__secilen)<div class="text-xs font-black text-white rounded-full px-3 py-1 mb-2 self-start" style="background:#16a34a;">✓ Başvuruda seçtiğiniz paket</div>@endif
         <div style="font-size:30px;line-height:1;">{{ $package->badge_emoji }}</div>
         <div class="font-black text-lg mt-3">{{ $package->badge_label }}</div>
         <div class="text-xs font-black uppercase" style="letter-spacing:.06em;color:{{ $package->is_premium ? '#b45309' : '#a21caf' }};">{{ $package->name }} · {{ $package->months == 12 ? 'Yıllık' : $package->months.' aylık' }}</div>

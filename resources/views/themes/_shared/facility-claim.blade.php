@@ -309,7 +309,7 @@
         {{-- 9 Aralık 2026: başvuranın tercihi - yöneticiye nota yazılır, ödeme bu formda alınmaz. --}}
         <fieldset class="rounded-lg border border-gray-200 p-3">
           <legend class="text-sm font-semibold px-1">Ne yapmak istiyorsunuz?</legend>
-          @php $__istekler = array_merge(['7 gün ücretsiz deneme, sonra karar vereceğim', 'Yalnız sahiplenmek istiyorum (ücretsiz)'], $uyelikPaketleri->map(fn ($p) => trim($p->badge_label.' ('.$p->name.') üyeliği başlatmak istiyorum'))->all()); @endphp
+          @php $__istekler = array_merge(['7 gün ücretsiz deneme, sonra karar vereceğim', 'Yalnız sahiplenmek istiyorum (ücretsiz)'], $uyelikPaketleri->map(fn ($p) => $p->sahiplenmeSecimMetni())->all()); @endphp
           @foreach($__istekler as $__i => $__secenek)
             <label class="flex items-start gap-2 text-sm text-gray-700 mt-1.5 cursor-pointer">
               <input type="radio" name="istek" value="{{ $__secenek }}" @checked(old('istek', $__istekler[0]) === $__secenek) class="mt-1">

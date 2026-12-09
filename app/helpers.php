@@ -1701,3 +1701,14 @@ if (! function_exists('hidden_category_ids')) {
     }
 }
 
+if (! function_exists('platform_banka_bilgisi')) {
+    /** 9 Aralık 2026: sitenin (marka) üyelik ödemesi banka hesabı - Paketler sayfası ve onay maili ortak kullanır. */
+    function platform_banka_bilgisi(string $slug): array
+    {
+        return [
+            'bank_name' => \App\Models\Setting::get("bank_name_{$slug}", config("platform.default_bank_info.{$slug}.bank_name")),
+            'account_holder' => \App\Models\Setting::get("bank_account_holder_{$slug}", config("platform.default_bank_info.{$slug}.account_holder")),
+            'iban' => \App\Models\Setting::get("bank_iban_{$slug}", config("platform.default_bank_info.{$slug}.iban")),
+        ];
+    }
+}
