@@ -4,7 +4,8 @@
   {{-- 9 Aralık 2026 (kullanıcı kararı): talep almamış ön kayıtlı kuruma aylık ziyaret maili - yalnız gerçek ziyaret / tıklama verisi. --}}
   <h2 style="margin-bottom:6px;">{{ $ayAdi }} ayında kurum sayfanız {{ $ziyaret }} kez ziyaret edildi</h2>
   @php $yer = trim(($facility->district ? $facility->district.', ' : '').($facility->city->name ?? ''), ', '); @endphp
-  <p>Merhaba, <strong>{{ $facility->name }}</strong>@if($yer) ({{ $yer }})@endif yetkilisine yazıyoruz. {{ $siteAdi }}'daki kurum sayfanız {{ $ayAdi }} ayında <strong>{{ $ziyaret }} kez</strong> ziyaret edildi.</p>
+  {{-- 9 Aralık 2026: kurum adı ve ziyaret sayısı da takipli bağlantı - tıklanan her bağlantı kesin "açtı / tıkladı" kaydı bırakır. --}}
+  <p>Merhaba, <a href="{{ $sahiplenBaglantisi }}" style="color:#1e6f5c;text-decoration:underline;"><strong>{{ $facility->name }}</strong></a>@if($yer) ({{ $yer }})@endif yetkilisine yazıyoruz. {{ $siteAdi }}'daki kurum sayfanız {{ $ayAdi }} ayında <a href="{{ $sahiplenBaglantisi }}" style="color:#1e6f5c;text-decoration:underline;"><strong>{{ $ziyaret }} kez</strong></a> ziyaret edildi.</p>
   @if($tiklama > 0)
     <p>Bu ay {{ $tiklama }} ziyaretçi sizi aramak ya da size yazmak için sayfanızdaki "Ara / WhatsApp" düğmesine bastı. Kurumunuz sahiplenilmediği için telefon numaranız ziyaretçilere gösterilmiyor; bu kişiler size doğrudan ulaşamadı.</p>
   @endif

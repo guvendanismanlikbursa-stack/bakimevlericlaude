@@ -10389,7 +10389,7 @@ Metin {standart_fiyat}"])->assertRedirect();
         $this->assertSame('aylik_ilgi', $k->tur);
         $this->assertSame('2026-12', $k->ay);
         $this->assertNotNull($k->gonderildi_at);
-        \Illuminate\Support\Facades\Mail::assertSent(\App\Mail\KurumAylikIlgiMail::class, fn ($m) => str_contains($m->render(), '/kurum-mail/a/'.$k->token) && str_contains($m->render(), '/kurum-mail/t/'.$k->token));
+        \Illuminate\Support\Facades\Mail::assertSent(\App\Mail\KurumAylikIlgiMail::class, fn ($m) => str_contains($m->render(), '/kurum-mail/a/'.$k->token) && substr_count($m->render(), '/kurum-mail/t/'.$k->token) >= 3);
 
         $this->withSession(['admin_id' => $this->admin->id])->get('/admin')->assertOk()->assertSee('Aylık Kurum Mailleri')->assertSee('Raporlu Onkayit')->assertSee('Açmadı');
         $this->get('/site/bakimevleri/kurum-mail/a/'.$k->token)->assertOk()->assertHeader('Content-Type', 'image/gif');

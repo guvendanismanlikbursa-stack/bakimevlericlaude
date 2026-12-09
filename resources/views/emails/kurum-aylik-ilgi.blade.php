@@ -3,11 +3,12 @@
 <body style="font-family: Arial, sans-serif; color:#1f2937; line-height:1.5;">
   {{-- 9 Aralık 2026 (kullanıcı kararı - talep kancası): ön kayıtlı kuruma aylık ilgi maili. Ailenin adı ve telefonu yazılmaz. --}}
   <h2 style="margin-bottom:6px;">{{ $ayAdi }} ayında {{ $talepler->count() }} aile kurumunuzu sordu</h2>
-  <p>Merhaba, <strong>{{ $facility->name }}</strong> yetkilisine yazıyoruz. {{ $siteAdi }} üzerinde {{ $ayAdi }} ayında kurumunuz için şu bilgi ve fiyat talepleri geldi:</p>
+  {{-- 9 Aralık 2026: kurum adı ve her talep satırı da takipli bağlantı - tıklanan her bağlantı kesin "açtı / tıkladı" kaydı bırakır. --}}
+  <p>Merhaba, <a href="{{ $sahiplenBaglantisi }}" style="color:#1e6f5c;text-decoration:underline;"><strong>{{ $facility->name }}</strong></a> yetkilisine yazıyoruz. {{ $siteAdi }} üzerinde {{ $ayAdi }} ayında kurumunuz için şu bilgi ve fiyat talepleri geldi:</p>
   <ul style="padding-left:18px;">
     @foreach($talepler->take(5) as $t)
       @php $konu = \App\Support\KurumTalepBildirimi::talepMetni($t); @endphp
-      <li style="margin-bottom:6px;">{{ $t->created_at->locale('tr')->translatedFormat('j F') }} – {{ $konu ? '"'.$konu.'"' : 'bilgi ve fiyat talebi' }}</li>
+      <li style="margin-bottom:6px;"><a href="{{ $sahiplenBaglantisi }}" style="color:#1f2937;text-decoration:none;">{{ $t->created_at->locale('tr')->translatedFormat('j F') }} – {{ $konu ? '"'.$konu.'"' : 'bilgi ve fiyat talebi' }} <span style="color:#1e6f5c;text-decoration:underline;font-weight:bold;white-space:nowrap;">Talebi gör →</span></a></li>
     @endforeach
   </ul>
   @if($talepler->count() > 5)<p>…ve {{ $talepler->count() - 5 }} talep daha.</p>@endif
