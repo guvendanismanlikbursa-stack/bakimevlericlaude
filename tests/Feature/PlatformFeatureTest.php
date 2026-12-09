@@ -10317,4 +10317,36 @@ Metin {standart_fiyat}"])->assertRedirect();
             ->assertSee('Ücretsiz Teklif Hakkı (Manuel Düzenleme)')->assertDontSee('name="balance_delta"', false)->assertDontSee('Özel Teklif Ücreti');
         $this->withSession(['admin_id' => $this->admin->id])->get('/admin/paketler')->assertOk()->assertDontSee('+ Yeni bakiye paketi');
     }
+
+    public function test_aylik_ilgi_maili_yalniz_daha_once_ulasilmis_on_kayitli_kuruma_gider(): void
+    {
+        // 9 Aralık 2026 (talep kancası): e-postası olan her ön kayıtlı kuruma, o ay en az 1 gerçek talep geldiyse ayda bir mail.
+        // Talebi olmayan, sahiplenilmiş ve maili olmayan kuruma gitmez.
+        \Illuminate\Support\Facades\Mail::fake();
+        $this->travelTo(\Illuminate\Support\Carbon::parse('2027-01-01 10:00'));
+        $temasli = $this->facility('Temasli Onkayit', $this->childCategory, false);
+        $temasli->forceFill(['email' => 'temasli@test.local'])->save();
+        $temassiz = $this->facility('Temassiz Onkayit', $this->childCategory, false);
+        $temassiz->forceFill(['email' => 'temassiz@test.local'])->save();
+        $l = \App\Models\FacilityInterestLead::create(['facility_id' => $temasli->id, 'brand' => 'bakimevleri', 'full_name' => 'Gizli Aile', 'phone' => '05001112233', 'source' => 'form', 'message' => 'Ocak için yer var mı? 0532 111 22 33']);
+        $l->forceFill(['created_at' => '2026-12-15 12:00', 'admin_whatsapp_at' => '2026-12-15 13:00'])->save();
+        $l2 = \App\Models\FacilityInterestLead::create(['facility_id' => $temassiz->id, 'brand' => 'bakimevleri', 'full_name' => 'X', 'phone' => '05001112244', 'source' => 'form']);
+        $l2->forceFill(['created_at' => '2026-12-16 12:00'])->save();
+
+        $this->artisan('kurum:aylik-ilgi-maili')->assertSuccessful();
+        \Illuminate\Support\Facades\Mail::assertSent(\App\Mail\KurumAylikIlgiMail::class, function ($m) {
+            $html = $m->render();
+            return $m->hasTo('temasli@test.local') && $m->ayAdi === 'Aralık' && str_contains($html, 'Ocak için yer var mı?')
+                && str_contains($html, '[telefon gizlendi]') && ! str_contains($html, 'Gizli Aile') && str_contains($html, '/sahiplen');
+        });
+        \Illuminate\Support\Facades\Mail::assertSent(\App\Mail\KurumAylikIlgiMail::class, fn ($m) => $m->hasTo('temassiz@test.local'));
+        $talepsiz = $this->facility('Talepsiz Onkayit', $this->childCategory, false);
+        $talepsiz->forceFill(['email' => 'talepsiz@test.local'])->save();
+        $sahipli = $this->facility('Sahipli Kurum Mailli', $this->childCategory, true);
+        $sahipli->forceFill(['email' => 'sahipli@test.local'])->save();
+        \App\Models\FacilityInterestLead::create(['facility_id' => $sahipli->id, 'brand' => 'bakimevleri', 'full_name' => 'Y', 'phone' => '05001112255', 'source' => 'form'])->forceFill(['created_at' => '2026-12-17 12:00'])->save();
+        $this->artisan('kurum:aylik-ilgi-maili')->assertSuccessful();
+        \Illuminate\Support\Facades\Mail::assertSent(\App\Mail\KurumAylikIlgiMail::class, 2);
+        \Illuminate\Support\Facades\Mail::assertNotSent(\App\Mail\KurumAylikIlgiMail::class, fn ($m) => $m->hasTo('talepsiz@test.local') || $m->hasTo('sahipli@test.local'));
+    }
 }

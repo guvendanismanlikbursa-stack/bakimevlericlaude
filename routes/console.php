@@ -347,6 +347,12 @@ foreach ([7 => '06:20', 30 => '06:25', 90 => '06:30', 365 => '06:35'] as $gun =>
 
 // 6 Aralık 2026 (ücretsiz deneme planı 5. adım): deneme "2 gün kaldı" / "bitti" mailleri ve günlük 5 mail
 // sınırına takılan taleplerin ertesi sabah özeti (bkz. KurumDenemeGorevleri).
+// 9 Aralık 2026 (talep kancası): her ayın 1'i 10:00 - ön kayıtlı kurumlara geçen ayın aile talebi özeti (bkz. KurumAylikIlgiMaili).
+ScheduledJobMonitor::attach(
+    Schedule::command('kurum:aylik-ilgi-maili')->monthlyOn(1, '10:00'),
+    'kurum:aylik-ilgi-maili',
+    60 * 24 * 32
+);
 ScheduledJobMonitor::attach(
     Schedule::command('kurum:deneme-gorevleri')->dailyAt('09:20'),
     'kurum:deneme-gorevleri',
