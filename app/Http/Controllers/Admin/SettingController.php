@@ -76,7 +76,7 @@ class SettingController extends Controller
         $rules = [
             'whatsapp_number' => 'required|string|max:20|regex:/^[0-9]+$/',
             'whatsapp_message' => 'required|string|max:300',
-            'facility_invitation_message' => 'required|string|max:600',
+            'facility_invitation_message' => 'required|string|max:800', // 9 Aralık 2026: 600 → 800 (Sahiplen / Üye Ol cümlesiyle metin uzadı)
         ];
 
         foreach ($brandSlugs as $slug) {

@@ -135,7 +135,7 @@ class WalletTopupController extends Controller
         // 21 Temmuz 2026: admin gerekce yazmadan reddederse kurum bos govdeli
         // bir bildirim aliyordu - "neden reddedildi" hicbir zaman anlasilmiyordu.
         $facilityUser = $topup->facility_user_id ? \App\Models\FacilityUser::find($topup->facility_user_id) : null;
-        notify_user($facilityUser, 'topup_rejected', 'Bakiye yükleme talebiniz reddedildi', $data['admin_note'] ?? 'Detay belirtilmedi, sorularınız için bize ulaşabilirsiniz.');
+        notify_user($facilityUser, 'topup_rejected', 'Ödeme dekontunuz reddedildi', $data['admin_note'] ?? 'Detay belirtilmedi, sorularınız için bize ulaşabilirsiniz.');
 
         return back()->with('success', 'Bakiye yukleme talebi reddedildi.');
     }

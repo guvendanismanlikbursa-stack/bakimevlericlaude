@@ -1,9 +1,10 @@
 @extends('admin.layout')
-@section('title', 'Bakiye Yüklemeleri')
+@section('title', 'Üyelik Ödemeleri')
 
 @section('content')
 @php $topupStatusLabels = ['pending' => 'Bekliyor', 'approved' => 'Onaylandı', 'rejected' => 'Reddedildi']; @endphp
-<h1 class="text-2xl font-bold mb-6">Bakiye Yükleme Talepleri</h1>
+{{-- 9 Aralık 2026 (kullanıcı kararı): bakiye sistemi kaldırıldı, bu ekran artık üyelik dekontlarını gösterir. --}}
+<h1 class="text-2xl font-bold mb-6">Üyelik Ödemeleri</h1>
 
 <form method="GET" class="mb-4">
   <select name="status" onchange="this.form.submit()" class="border rounded-lg px-3 py-2 text-sm">

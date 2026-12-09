@@ -29,7 +29,7 @@
   @endif
   @if($pendingTopups > 0)
     <a href="{{ route('admin.topups.index') }}" class="block bg-blue-50 border border-blue-200 text-blue-800 px-5 py-4 rounded-xl">
-      <strong>{{ $pendingTopups }}</strong> bakiye yükleme talebi onay bekliyor
+      <strong>{{ $pendingTopups }}</strong> üyelik ödemesi (dekont) onay bekliyor
       <div class="mt-1 text-xs font-normal text-blue-700">Toplam {{ number_format($pendingTopupsAmount, 0, ',', '.') }} ₺ →</div>
     </a>
   @endif
