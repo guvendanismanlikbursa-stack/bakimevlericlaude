@@ -10402,4 +10402,22 @@ Metin {standart_fiyat}"])->assertRedirect();
         $this->assertSame(100, (int) $f->views_count_at_month_start);
         $this->assertSame(0, (int) $f->boosted_views_count);
     }
+
+    public function test_aylik_kurum_mailleri_gunluk_sinira_uyar_kalanlar_ertesi_gun_gider(): void
+    {
+        // 9 Aralık 2026 (kullanıcı kararı): Gmail sınırı yüzünden günde en fazla N aylık mail; kalanlar ertesi gün.
+        \Illuminate\Support\Facades\Mail::fake();
+        config(['platform.aylik_mail_gunluk_sinir' => 3]);
+        foreach (range(1, 5) as $i) {
+            $this->aylikMailKurumu('Sinir Kurum '.$i, "sinir{$i}@test.local");
+        }
+        $this->travelTo(\Illuminate\Support\Carbon::parse('2027-01-10 17:59'));
+        $this->artisan('kurum:aylik-ilgi-maili')->assertSuccessful();
+        $this->artisan('kurum:aylik-ilgi-maili')->assertSuccessful();
+        $this->assertSame(3, \App\Models\KurumMailKaydi::count(), 'İlk gün sınır kadar');
+        $this->travelTo(\Illuminate\Support\Carbon::parse('2027-01-11 17:59'));
+        $this->artisan('kurum:aylik-ilgi-maili')->assertSuccessful();
+        $this->assertGreaterThan(3, \App\Models\KurumMailKaydi::count(), 'Ertesi gün kalanlar devam eder');
+        $this->assertSame(\App\Models\KurumMailKaydi::count(), \App\Models\KurumMailKaydi::distinct('facility_id')->count('facility_id'), 'Aynı kuruma ikinci mail yok');
+    }
 }

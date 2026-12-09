@@ -26,6 +26,8 @@ use Illuminate\Support\Str;
  * Gönderim gün içine yayılır: zamanlayıcı 10:00-18:00 arası 5 dakikada bir çalıştırır, her çalışmada kalan maillerin
  * 18:00'e kadar bitecek payı gönderilir. Her mail kurum_mail_kayitlari'na yazılır (açılma / tıklama takibi);
  * aynı kuruma aynı ay ikinci kez gitmez. --dene: göndermeden sayar. --hepsi: yaymadan kalanların hepsini gönderir.
+ * 9 Aralık 2026 (kullanıcı kararı): Gmail günlük gönderim sınırı (~500) yüzünden günde en fazla GUNLUK_SINIR mail;
+ * kalanlar ertesi gün aynı saatlerde devam eder (zamanlayıcı ayın 10'undan ay sonuna kadar her gün çalışır).
  */
 class KurumAylikIlgiMaili extends Command
 {
@@ -36,6 +38,9 @@ class KurumAylikIlgiMaili extends Command
     public const BITIS_SAATI = '18:00';
 
     public const ARALIK_DAKIKA = 5;
+
+    /** Günde en fazla gönderilecek aylık mail (Gmail sınırına pay bırakır: sitenin normal mailleri için ~100). */
+    public const GUNLUK_SINIR = 400;
 
     public function handle(): int
     {
@@ -53,13 +58,15 @@ class KurumAylikIlgiMaili extends Command
         }
 
         $kalanTur = max(1, (int) floor(now()->diffInMinutes(now()->copy()->setTimeFromTimeString(self::BITIS_SAATI), false) / self::ARALIK_DAKIKA) + 1);
-        $parti = $this->option('hepsi') ? $adaylar->count() : (int) ceil($adaylar->count() / $kalanTur);
+        $sinir = (int) config('platform.aylik_mail_gunluk_sinir', self::GUNLUK_SINIR);
+        $bugunKalan = max(0, $sinir - KurumMailKaydi::where('created_at', '>=', now()->startOfDay())->count());
+        $parti = $this->option('hepsi') ? $adaylar->count() : (int) ceil(min($adaylar->count(), $bugunKalan) / $kalanTur);
         $istatistik = $this->istatistikler($bas, $son);
         $gonderilen = 0;
         foreach ($adaylar->take($parti) as $a) {
             $gonderilen += $this->gonder($a, $ay, $ayAdi, $istatistik) ? 1 : 0;
         }
-        $this->info("{$ayAdi}: kalan {$adaylar->count()}, bu partide gönderilen {$gonderilen}");
+        $this->info("{$ayAdi}: kalan {$adaylar->count()}, bugün kalan hak {$bugunKalan}, bu partide gönderilen {$gonderilen}");
 
         return self::SUCCESS;
     }
