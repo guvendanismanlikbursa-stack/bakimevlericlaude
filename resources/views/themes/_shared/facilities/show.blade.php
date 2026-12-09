@@ -1352,7 +1352,7 @@
                karismamasi icin amber tonu secildi - dikkat cekmeli ama
                abartili olmamali diye duz beyaz-yazili degil, yumusak
                amber zeminli/koyu amber yazili bir stil kullanildi. --}}
-          <a href="{{ brand_route('facility-claim.create', ['slug' => $facility->slug]) }}" class="block text-center bg-amber-50 border-2 border-amber-400 text-amber-800 font-black py-2 rounded-lg hover:bg-amber-100 transition">Kurum Size mi Ait?</a>
+          <a href="{{ brand_route('facility-claim.create', ['slug' => $facility->slug]) }}" class="block text-center bg-amber-50 border-2 border-amber-400 text-amber-800 font-black py-2 rounded-lg hover:bg-amber-100 transition">Sahiplen / Üye Ol</a>
         </div>
       @endif
 

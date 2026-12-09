@@ -30,6 +30,14 @@
 
 <div class="max-w-6xl mx-auto px-4 py-10">
 
+  {{-- 9 Aralık 2026 (kullanıcı kararı - kilitli talep sayacı): üyeliği / denemesi biten kurum kaçırdığı aileleri görür. --}}
+  @if(($__kilit = $facility->talepKilidi()) && ($__kilitliSayi = $facility->kilitliTalepler()->count()) > 0)
+    <a href="{{ brand_route('facility.talepler.index') }}" class="block mb-6 rounded-xl border-2 p-5 transition" style="border-color: {{ $primary }}55; background: {{ $primary }}0d;">
+      <div class="font-black text-gray-950">🔒 {{ $__kilit['sebep'] === 'uyelik' ? 'Üyeliğiniz' : 'Ücretsiz denemeniz' }} {{ $__kilit['tarih']->locale('tr')->translatedFormat('j F Y') }} tarihinde bitti. O günden beri <span style="color: {{ $primary }};">{{ $__kilitliSayi }} aile</span> size ulaşmak istedi.</div>
+      <div class="text-sm text-gray-600 mt-1">Talepleri görmek için tıklayın; ailelerin adı ve telefonu üyelikte açılır.</div>
+    </a>
+  @endif
+
   @if(isset($facilityInBrandScope) && ! $facilityInBrandScope)
     <div class="mb-6 rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800">
       Bu kurum hesabı bu sitede açılabilir, ancak kurum kategorisi aktif sitenin hizmet kapsamına girmediği için bu siteden yeni talep alamaz veya teklif veremez.
@@ -104,7 +112,6 @@
         <div class="rounded-lg bg-primary/10 p-4">
           <div class="text-xs text-gray-500">Bu ay kabul edilen tekliflerin toplam değeri</div>
           <div class="text-xl font-black text-gray-950 mt-1">{{ number_format($trend['lead_value_this_month'], 0, ',', '.') }} ₺</div>
-          <div class="text-xs text-gray-500 mt-1">Ödediğiniz bakiyenin karşılığı</div>
         </div>
       </div>
 
@@ -172,10 +179,6 @@
       <div class="text-2xl font-bold mt-1">{{ number_format($facility->free_quote_credits, 0, ',', '.') }}</div>
     </div>
     <div class="bg-white rounded-lg shadow-sm p-4 border border-gray-100">
-      <div class="text-xs text-gray-500">Bakiye</div>
-      <div class="text-2xl font-bold mt-1">{{ number_format($facility->balance,2,',','.') }}₺</div>
-    </div>
-    <div class="bg-white rounded-lg shadow-sm p-4 border border-gray-100">
       <div class="text-xs text-gray-500">Doğrudan Talep</div>
       <div class="text-2xl font-bold mt-1">{{ number_format($stats['direct_requests'], 0, ',', '.') }}</div>
     </div>
@@ -187,7 +190,8 @@
       <div class="text-xs text-gray-500">Tekliflerim</div>
       <div class="text-2xl font-bold mt-1">{{ number_format($stats['sent_quotes'], 0, ',', '.') }}</div>
     </div>
-    <a href="{{ brand_route('facility.wallet.index') }}" class="bg-primary text-white rounded-lg shadow-sm p-4 flex items-center justify-center font-semibold text-center">Bakiye Yükle →</a>
+    {{-- 9 Aralık 2026 (kullanıcı kararı): bakiye yükleme kaldırıldı, yerine üyelik. --}}
+    <a href="{{ brand_route('facility.packages.index') }}" class="bg-primary text-white rounded-lg shadow-sm p-4 flex items-center justify-center font-semibold text-center">{{ $facility->isActiveSubscriber() ? 'Üyeliğim →' : 'Üye Ol →' }}</a>
     <a href="{{ brand_route('facility.packages.index') }}" class="border border-primary text-primary rounded-lg shadow-sm p-4 flex items-center justify-center font-semibold text-center">Paketler →</a>
     {{-- 23 Ekim 2026: kullanıcının talebi - kurum sitesi (önizleme / düzenleme). --}}
     <a href="{{ brand_route('facility.website.index') }}" class="border border-primary text-primary rounded-lg shadow-sm p-4 flex items-center justify-center font-semibold text-center">🌐 Web Sitem →</a>

@@ -88,7 +88,9 @@ class FacilityClaimController extends Controller
         // 25 Agustos 2026: bkz. Facility\TeamController::invite() ayni
         // tarihli yorum - sembolsuz sifre, mailde tam secilebilir/kopyalanabilir.
         $temporaryPassword = Str::password(14, symbols: false);
-        $freeCredits = (int) config('platform.free_claim_credits', 5);
+        // 9 Aralık 2026 (kullanıcı kararı): sahiplenmede hediye teklif hakkı verilmez (talepler yalnız üyelere);
+        // yerine 7 günlük ücretsiz deneme başlar (aşağıda, kurum daha önce deneme kullanmadıysa).
+        $freeCredits = 0;
 
         $mailPayload = DB::transaction(function () use ($claim, $temporaryPassword, $freeCredits) {
             $claim = FacilityClaim::whereKey($claim->id)->lockForUpdate()->firstOrFail();
@@ -142,7 +144,11 @@ class FacilityClaimController extends Controller
             if (facility_featured_campaign_active()) {
                 $update['is_featured'] = true;
             }
-            $facility->update($update);
+            if (! $facility->trial_started_at && ! $facility->isActiveSubscriber() && ! $facility->is_broker_managed) {
+                $update['trial_started_at'] = now();
+                $update['trial_ends_at'] = now()->addDays(\App\Support\KurumTalepBildirimi::DENEME_GUN);
+            }
+            $facility->forceFill($update)->save();
 
             // 10 Agustos 2026: kurum sahiplenildiginde artik gercek bir
             // sahibi var - veri cekiciden/on-kayittan kalma 'facilities/
@@ -155,7 +161,7 @@ class FacilityClaimController extends Controller
                 ->where('path', 'like', 'facilities/demo/%')
                 ->delete();
 
-            BalanceLog::create([
+            if ($freeCredits > 0) BalanceLog::create([
                 'facility_id' => $facility->id,
                 'type' => 'claim_bonus_credits',
                 'amount' => 0,

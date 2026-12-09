@@ -12,6 +12,9 @@ class WalletController extends Controller
 {
     public function index()
     {
+        // 9 Aralık 2026 (kullanıcı kararı): talep başına bakiye sistemi kaldırıldı - eski "Bakiyem" adresi Paketler'e gider.
+        return redirect(brand_route('facility.packages.index'));
+
         $brand = app('currentBrand');
         $user = FacilityUser::with('facility')->findOrFail(session('facility_user_id'));
         $facility = $user->facility;

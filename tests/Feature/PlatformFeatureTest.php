@@ -4015,7 +4015,7 @@ class PlatformFeatureTest extends TestCase
         $this->assertFalse((bool) $this->rehabFacility->is_broker_managed);
         $this->get('/site/bakimevleri/kurumlar/'.$this->rehabFacility->slug)
             ->assertOk()
-            ->assertSee('Kurum Size mi Ait?')
+            ->assertSee('Sahiplen / Üye Ol')
             ->assertDontSee('Bu kurumu seçerseniz');
 
         // Ayni kurum anlasmali (ama hala sahiplenilmemis) yapilinca claim
@@ -4026,7 +4026,7 @@ class PlatformFeatureTest extends TestCase
         $this->rehabFacility->update(['is_broker_managed' => true]);
         $this->get('/site/bakimevleri/kurumlar/'.$this->rehabFacility->slug)
             ->assertOk()
-            ->assertDontSee('Kurum Size mi Ait?')
+            ->assertDontSee('Sahiplen / Üye Ol')
             ->assertDontSee('Bu kurumu seçerseniz');
 
         // Yasli bakim kategorisindeki anlasmali bir kurumda ise kart
@@ -7178,7 +7178,7 @@ class PlatformFeatureTest extends TestCase
 
         \App\Models\Setting::set('membership_live', '1');
         $this->flushSession();
-        $this->get('/site/bakimevleri/kurum-teklifi/'.$token)->assertOk()->assertSee('Kurumumu Sahiplen', false);
+        $this->get('/site/bakimevleri/kurum-teklifi/'.$token)->assertOk()->assertSee('Sahiplen / Üye Ol', false);
         $this->assertSame(1, (int) $facility->fresh()->offer_link_open_count);
         $this->assertNotNull($facility->fresh()->offer_link_opened_at);
 
@@ -10139,10 +10139,9 @@ Metin {standart_fiyat}"])->assertRedirect();
         $this->withSession(['admin_id' => $this->admin->id])->post('/admin/sahiplenme-basvurulari/'.$claim2->id.'/onayla')->assertSessionHasErrors('email');
         $this->assertFalse($baska->fresh()->is_claimed);
 
-        // Sahiplenilmiş kurum talepler sayfasını açınca deneme başlamaz.
-        \App\Models\FacilityInterestLead::create(['facility_id' => $f->id, 'brand' => 'bakimevleri', 'full_name' => 'Eski Veli', 'phone' => '05001231231', 'source' => 'form']);
-        $this->withSession(['facility_user_id' => $hesap->id])->get('/site/bakimevleri/kurum-panel/talepler')->assertOk();
-        $this->assertNull($f->fresh()->trial_started_at);
+        // 9 Aralık 2026 (kullanıcı kararı): sahiplenme onayında hediye teklif hakkı yerine 7 günlük deneme başlar.
+        $this->assertTrue($f->fresh()->isTrialActive());
+        $this->assertSame(0, (int) $f->fresh()->free_quote_credits);
     }
 
     // 7 Aralık 2026: telefon alanına numara yerine yazı (ör. soyad) yazılırsa talep oluşmaz ve uyarı formun üstünde görünür.
@@ -10220,5 +10219,49 @@ Metin {standart_fiyat}"])->assertRedirect();
         }
         $this->assertSame(1, \App\Models\CareAdvisorLead::where('progress_token', 'tek-bildirim-test')->count());
         $this->assertSame(1, \App\Models\PlatformNotification::where('notifiable_type', Admin::class)->where('notifiable_id', $this->admin->id)->where('type', 'care_advisor_lead')->count());
+    }
+
+    public function test_kilitli_talep_sayaci_haftalik_mail_ve_whatsapp_talep_metni(): void
+    {
+        // 9 Aralık 2026 (kullanıcı kararı): üyeliği biten kurum kaçırdığı aileleri sayıyla ve konusuyla görür;
+        // ailenin adı/telefonu gizli. WhatsApp mesajı gerçek talep metnini taşır.
+        \Illuminate\Support\Facades\Mail::fake();
+        $this->travelTo(\Illuminate\Support\Carbon::parse('next monday 09:20'));
+        $f = $this->facilityUser->facility;
+        $f->forceFill(['is_broker_managed' => false, 'is_subscribed' => true, 'subscription_started_at' => now()->subMonths(13),
+            'subscription_paid_until' => now()->subDays(10)->toDateString(), 'trial_started_at' => null, 'trial_ends_at' => null])->save();
+        $lead = \App\Models\FacilityInterestLead::create([
+            'facility_id' => $f->id, 'brand' => 'bakimevleri', 'full_name' => 'Gizli Veli', 'phone' => '05001112233', 'source' => 'form',
+            'message' => '3 yaş için servis var mı? Numaram 0532 111 22 33',
+        ]);
+
+        $this->withSession(['facility_user_id' => $this->facilityUser->id])->get('/site/bakimevleri/kurum-panel/talepler')
+            ->assertOk()->assertSee('1 aile')->assertSee('Üyeliği Yenile')->assertSee('3 yaş için servis var mı?')->assertSee('[telefon gizlendi]')
+            ->assertDontSee('Gizli Veli')->assertDontSee('0532 111 22 33')->assertDontSee('05001112233');
+        $this->withSession(['facility_user_id' => $this->facilityUser->id])->get('/site/bakimevleri/kurum-panel/panel')
+            ->assertOk()->assertSee('size ulaşmak istedi');
+
+        $this->artisan('kurum:deneme-gorevleri')->assertSuccessful();
+        \Illuminate\Support\Facades\Mail::assertSent(\App\Mail\KurumKilitliTalepMail::class, fn ($m) => $m->hasTo($this->facilityUser->email) && $m->talepler->count() === 1);
+        $this->artisan('kurum:deneme-gorevleri')->assertSuccessful();
+        \Illuminate\Support\Facades\Mail::assertSent(\App\Mail\KurumKilitliTalepMail::class, 1);
+
+        $metin = \App\Support\KurumTalepBildirimi::whatsappMetni($lead, 'https://ornek.test/baglanti');
+        $this->assertStringContainsString('"3 yaş için servis var mı? Numaram [telefon gizlendi]"', $metin);
+        $this->assertStringNotContainsString('Gizli Veli', $metin);
+        $this->assertStringNotContainsString('0532', $metin);
+
+        // Panel hesabı olmayan, sahiplenilmemiş kuruma "Sahiplen / Üye Ol" bağlantısı eklenir.
+        $diger = \App\Models\FacilityInterestLead::create([
+            'facility_id' => $this->rehabFacility->id, 'brand' => 'bakimevleri', 'full_name' => 'X', 'phone' => '05001112244', 'source' => 'form', 'message' => '',
+        ]);
+        $metin2 = \App\Support\KurumTalepBildirimi::whatsappMetni($diger, 'https://ornek.test/b');
+        $this->assertStringContainsString('bilgi ve fiyat talebinde bulundu', $metin2);
+        $this->assertStringContainsString('Sahiplen / Üye Ol', $metin2);
+        $this->assertStringContainsString('/kurumlar/'.$this->rehabFacility->slug.'/sahiplen', $metin2);
+
+        // Üyelik yenilenince kilit kalkar.
+        $f->forceFill(['subscription_paid_until' => now()->addYear()->toDateString(), 'subscription_started_at' => now()])->save();
+        $this->assertNull($f->fresh()->talepKilidi());
     }
 }

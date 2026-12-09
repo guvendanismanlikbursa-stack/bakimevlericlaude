@@ -192,6 +192,41 @@ class Facility extends Model
         return $this->talepAcikMi($lead);
     }
 
+    /**
+     * 9 Aralık 2026 (kullanıcı kararı - kilitli talep sayacı): talepler kilitliyse kilidin başladığı an ve sebebi
+     * ('uyelik' = üyelik süresi doldu, 'deneme' = ücretsiz deneme bitti); talepler açıksa ya da kurum hiç deneme/üyelik
+     * yaşamadıysa null.
+     */
+    public function talepKilidi(): ?array
+    {
+        if ($this->is_broker_managed || $this->isActiveSubscriber() || $this->isTrialActive()) {
+            return null;
+        }
+        $uyelikBitti = $this->subscription_paid_until ? $this->subscription_paid_until->copy()->endOfDay() : null;
+        $denemeBitti = $this->trial_ends_at;
+        if (! $uyelikBitti && ! $denemeBitti) {
+            return null;
+        }
+        if ($uyelikBitti && (! $denemeBitti || $uyelikBitti->gte($denemeBitti))) {
+            return ['sebep' => 'uyelik', 'tarih' => $uyelikBitti];
+        }
+
+        return ['sebep' => 'deneme', 'tarih' => $denemeBitti];
+    }
+
+    /** Kilit başladıktan sonra gelen (kurumun ulaşamadığı) aile talepleri; en yeni önce. */
+    public function kilitliTalepler(?\Carbon\CarbonInterface $sonra = null): \Illuminate\Support\Collection
+    {
+        $kilit = $this->talepKilidi();
+        if (! $kilit) {
+            return collect();
+        }
+        $bas = $sonra && $sonra->gt($kilit['tarih']) ? $sonra : $kilit['tarih'];
+
+        return FacilityInterestLead::where('facility_id', $this->id)->where('created_at', '>', $bas)->latest()->limit(100)->get()
+            ->reject(fn ($l) => $this->talepAcikMi($l))->values();
+    }
+
     public function isActiveSubscriber(): bool
     {
         return $this->is_subscribed
@@ -732,15 +767,13 @@ class Facility extends Model
     public function canSendQuote(): bool
     {
         // 18 Ekim 2026: üyelik süresince teklif ücretsiz ve sınırsız.
-        if ($this->isMember()) {
+        // 9 Aralık 2026 (kullanıcı kararı): talep başına bakiye ile ödeme kaldırıldı - teklif yalnız üyeye,
+        // ücretsiz deneme süresindeki kuruma ve daha önce hediye edilmiş ücretsiz hakkı olan kuruma açık.
+        if ($this->isMember() || $this->isTrialActive()) {
             return true;
         }
 
-        if ($this->free_quote_credits > 0) {
-            return true;
-        }
-
-        return $this->balance >= $this->effectiveQuotePrice();
+        return $this->free_quote_credits > 0;
     }
 
     /**
@@ -748,7 +781,7 @@ class Facility extends Model
      */
     public function chargeForQuote(): void
     {
-        if ($this->isMember()) {
+        if ($this->isMember() || $this->isTrialActive()) {
             BalanceLog::create([
                 'facility_id' => $this->id,
                 'type' => 'quote_charge_membership',
@@ -756,7 +789,7 @@ class Facility extends Model
                 'credits_amount' => 0,
                 'balance_after' => $this->balance,
                 'credits_after' => $this->free_quote_credits,
-                'note' => 'Üyelik kapsamında ücretsiz teklif gönderimi.',
+                'note' => $this->isMember() ? 'Üyelik kapsamında ücretsiz teklif gönderimi.' : 'Ücretsiz deneme kapsamında teklif gönderimi.',
             ]);
 
             return;
@@ -777,19 +810,6 @@ class Facility extends Model
 
             return;
         }
-
-        $price = $this->effectiveQuotePrice();
-        $this->decrement('balance', $price);
-
-        BalanceLog::create([
-            'facility_id' => $this->id,
-            'type' => 'quote_charge_balance',
-            'amount' => -$price,
-            'credits_amount' => 0,
-            'balance_after' => $this->fresh()->balance,
-            'credits_after' => $this->free_quote_credits,
-            'note' => 'Bakiyeden teklif ücreti düşüldü.',
-        ]);
     }
 
 

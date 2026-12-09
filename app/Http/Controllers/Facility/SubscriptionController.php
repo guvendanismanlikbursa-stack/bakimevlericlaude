@@ -39,7 +39,14 @@ class SubscriptionController extends Controller
             ->limit(10)
             ->get();
 
-        return view('themes._shared.facility.packages', compact('user', 'packages', 'myTopups', 'membershipPackages', 'currentMembership'));
+        $slug = app('currentBrand')['slug'];
+        $bankInfo = [
+            'bank_name' => \App\Models\Setting::get("bank_name_{$slug}", config("platform.default_bank_info.{$slug}.bank_name")),
+            'account_holder' => \App\Models\Setting::get("bank_account_holder_{$slug}", config("platform.default_bank_info.{$slug}.account_holder")),
+            'iban' => \App\Models\Setting::get("bank_iban_{$slug}", config("platform.default_bank_info.{$slug}.iban")),
+        ];
+
+        return view('themes._shared.facility.packages', compact('user', 'packages', 'myTopups', 'membershipPackages', 'currentMembership', 'bankInfo'));
     }
 
     public function store(Request $request)

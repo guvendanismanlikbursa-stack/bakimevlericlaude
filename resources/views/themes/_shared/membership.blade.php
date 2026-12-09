@@ -238,7 +238,7 @@
       <a href="{{ brand_route('facility-registration.create') }}" class="ih-btn" style="border:1px solid rgba(255,255,255,.4);">Kurumumu Kaydet</a>
       <a href="{{ brand_route('contact.create') }}" class="ih-btn" style="border:1px solid rgba(255,255,255,.4);">Bize Ulaşın</a>
     </div>
-    <p style="font-size:12px;color:rgba(255,255,255,.7);margin-top:16px;">Kurumunuz sitemizde listeleniyorsa, kurum sayfanızdaki "Kurum Size mi Ait?" bağlantısıyla sahiplenip üye olabilirsiniz.</p>
+    <p style="font-size:12px;color:rgba(255,255,255,.7);margin-top:16px;">Kurumunuz sitemizde listeleniyorsa, kurum sayfanızdaki "Sahiplen / Üye Ol" düğmesiyle sahiplenip üye olabilirsiniz.</p>
   </div>
 </section>
 @endsection

@@ -47,7 +47,13 @@ class FacilityClaimController extends Controller
             ->where('id', '!=', $facility->id)
             ->count();
 
-        return view("themes.{$brand['theme']}.facility-claim", compact('facility', 'nearbyClaimedCount', 'categoryClaimedCount'));
+        // 9 Aralık 2026 (kullanıcı kararı): sahiplenme ve üyelik tek sayfa ("Sahiplen / Üye Ol") - paketler burada da anlatılır.
+        $uyelikPaketleri = membership_live()
+            ? \App\Models\SubscriptionPackage::active()->membership()->orderBy('sort_order')->orderBy('price')->get()
+                ->filter(fn ($p) => $p->isAvailableForFacility($facility))->values()
+            : collect();
+
+        return view("themes.{$brand['theme']}.facility-claim", compact('facility', 'nearbyClaimedCount', 'categoryClaimedCount', 'uyelikPaketleri'));
     }
 
     public function store(Request $request, GeoLookupService $geo)
@@ -70,6 +76,7 @@ class FacilityClaimController extends Controller
             // olduklarini ACIKCA kabul etmeli, bu kutu ZORUNLU.
             'marketing_consent' => 'required|accepted',
             'note' => 'nullable|string|max:1000',
+            'istek' => 'nullable|string|max:60',
             // 2 Eylul 2026: kullanicinin bildirdigi gercek sorun - 13 Agustos
             // 2026'da surtunmeyi azaltmak icin belge ZORUNLU OLMAKTAN
             // CIKARILMISTI, ama bunun sonucunda kurumla hicbir ilgisi
@@ -145,7 +152,8 @@ class FacilityClaimController extends Controller
             'applicant_email' => $data['applicant_email'],
             'applicant_phone' => $data['applicant_phone'],
             'document_path' => $path,
-            'note' => $data['note'] ?? null,
+            // 9 Aralık 2026: başvuranın seçtiği yol (yalnız sahiplen / deneme / paket) yöneticinin göreceği nota yazılır.
+            'note' => trim((filled($data['istek'] ?? null) ? '[Seçim: '.$data['istek'].'] ' : '').($data['note'] ?? '')) ?: null,
             'status' => 'pending',
             'applicant_lat' => $applicantLat,
             'applicant_lng' => $applicantLng,

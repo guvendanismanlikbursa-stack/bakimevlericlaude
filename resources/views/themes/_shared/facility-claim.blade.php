@@ -1,5 +1,5 @@
 @extends('layouts.brand')
-@section('title', '"'.$facility->name.'" Kurumunu Sahiplen')
+@section('title', '"'.$facility->name.'" Sahiplen / Üye Ol')
 {{--
   24 Agustos 2026: kullanicinin "sahiplenme basvurusu gelmiyor" sikayeti
   uzerine erisim loglari incelendi - son ~10 gunde bu formu 992 FARKLI
@@ -29,11 +29,12 @@
   // silindi.
   $benefits = [
     ['title' => 'Profilinizi siz yönetin', 'text' => 'Görsel, açıklama, hizmet ve fiyat bilgilerini istediğiniz zaman güncelleyin — yanlış bilgi varsa da düzeltme yetkisi sadece sahiplenince size geçer.'],
-    ['title' => 'Ailelerden doğrudan talep alın, aramanıza gerek kalmaz', 'text' => 'Google\'da sadece görünürsünüz; burada aileler fiyat/ziyaret talebini doğrudan panelinize bırakır, siz de doğrudan panelden yanıtlarsınız.'],
+    ['title' => 'Ailelerden doğrudan talep alın, aramanıza gerek kalmaz', 'text' => 'Google\'da sadece görünürsünüz; burada aileler fiyat/ziyaret talebini doğrudan panelinize bırakır, siz de doğrudan panelden yanıtlarsınız. Aile talepleri üye kurumlara iletilir; onaydan sonra 7 gün ücretsiz deneyebilirsiniz.'],
     ['title' => 'Doğrulanmış rozeti kazanın', 'text' => 'Sahiplenilen kurumlar ziyaretçilere "Onaylı" rozetiyle gösterilir, güven artar.'],
   ];
 
-  $benefits[] = ['title' => 'Tamamen ücretsiz', 'text' => 'Onay sonrası hesabınıza ücretsiz teklif hakkı tanımlanır. Sizinle önceden konuşulmadan hiçbir ücret kesilmez, sürpriz fatura çıkmaz.'];
+  // 9 Aralık 2026 (kullanıcı kararı): hediye teklif hakkı yerine 7 günlük ücretsiz deneme; talepler yalnız üyelere.
+  $benefits[] = ['title' => 'Sahiplenmek ücretsiz, 7 gün ücretsiz deneme', 'text' => 'Sahiplenince profilinizi ücretsiz yönetirsiniz. Onaydan sonra 7 gün boyunca gelen aile taleplerini ücretsiz görürsünüz; devam etmek isterseniz panelinizden yıllık üyeliğinizi başlatırsınız.'];
   $benefits[] = ['title' => 'Telefonunuzdan da rahatça yönetin', 'text' => 'Panelinizi bilgisayardan olduğu kadar telefonunuzdan da kullanabilirsiniz — sahada olsanız bile talepleri kaçırmazsınız.'];
   $benefits[] = ['title' => 'Hiçbir taahhüt yok', 'text' => 'Sözleşme veya kilitlenme söz konusu değil, istediğiniz zaman kullanmayı bırakabilirsiniz.'];
   // 15 Ekim 2026: kullanicinin talebi - "sinirsiz gorsel/sinirsiz yanit/
@@ -159,8 +160,8 @@
       </div>
 
       <div class="flex flex-wrap items-center gap-2 mb-3">
-        <div class="inline-flex items-center gap-2 rounded-full px-3 py-1 text-xs font-black" style="background: {{ $colors['soft'] }}; color: {{ $colors['primary'] }};">Kurumunuzu Sahiplenin</div>
-        <div class="inline-flex items-center gap-1 rounded-full bg-green-100 text-green-800 px-3 py-1 text-xs font-black">🎉 Tamamen ücretsiz</div>
+        <div class="inline-flex items-center gap-2 rounded-full px-3 py-1 text-xs font-black" style="background: {{ $colors['soft'] }}; color: {{ $colors['primary'] }};">Sahiplen / Üye Ol</div>
+        <div class="inline-flex items-center gap-1 rounded-full bg-green-100 text-green-800 px-3 py-1 text-xs font-black">🎉 Sahiplenmek ücretsiz · 7 gün deneme</div>
       </div>
       <h1 class="text-2xl md:text-3xl font-black text-gray-950 mb-2">"{{ $facility->name }}" kurumunu sahiplenerek profilin kontrolünü alın</h1>
       <p class="text-base font-bold leading-snug mb-4" style="color: {{ $colors['primary'] }};">{{ $categoryPitch['hook'] }}</p>
@@ -215,8 +216,8 @@
               <div class="text-[10px] text-gray-400 font-semibold">Teklif Talebi</div>
             </div>
             <div class="bg-white rounded-lg p-2.5 text-center border border-gray-100">
-              <div class="text-lg font-black" style="color: {{ $colors['primary'] }};">5</div>
-              <div class="text-[10px] text-gray-400 font-semibold">Ücretsiz Hak</div>
+              <div class="text-lg font-black" style="color: {{ $colors['primary'] }};">7 gün</div>
+              <div class="text-[10px] text-gray-400 font-semibold">Ücretsiz Deneme</div>
             </div>
           </div>
           <div class="bg-white rounded-lg p-2.5 border border-gray-100 flex items-center justify-between">
@@ -250,10 +251,10 @@
       <div class="mt-6 rounded-2xl border-2 p-5" style="border-color: {{ $colors['primary'] }}33; background: {{ $colors['soft'] }};">
         <p class="text-xs font-black uppercase tracking-wide mb-2" style="color: {{ $colors['primary'] }};">{{ $categoryPitch['kicker'] }}: Kurumsal İş Ortaklığı</p>
         <p class="text-sm text-gray-700 leading-relaxed mb-3">
-          Platformumuzda kurumunuz adına oluşturulan profili sahiplenmek her zaman <strong>tamamen ücretsizdir</strong>. Ücretsiz üyeliğiniz sayesinde profil bilgilerinizi güncelleyebilir ve bölgenizden gelen temel teklif taleplerini panelinizden takip edebilirsiniz.
+          Platformumuzda kurumunuz adına oluşturulan profili sahiplenmek her zaman <strong>ücretsizdir</strong>: profil bilgilerinizi, görsellerinizi ve hizmetlerinizi siz güncellersiniz. Ailelerden gelen talepler ise <strong>üye kurumlara</strong> iletilir.
         </p>
         <p class="text-sm text-gray-700 leading-relaxed mb-3">
-          Bunun ötesinde, kontenjanlarınızı çok daha hızlı doldurmak ve bölgenizde arayan, bütçesi hazır ailelere öncelikli olarak ulaşmak isterseniz, 6 aylık veya yıllık <strong>üyelik</strong> avantajlarımızdan yararlanabilirsiniz:
+          Kontenjanlarınızı daha hızlı doldurmak ve bölgenizde arayan ailelere ulaşmak için yıllık <strong>üyelik</strong> avantajları:
         </p>
         <div class="grid grid-cols-2 gap-2 mb-3">
           @foreach($membershipPoints as $mp)
@@ -263,12 +264,12 @@
             </div>
           @endforeach
         </div>
-        <p class="text-sm text-gray-700 leading-relaxed">Rakipleriniz bölgedeki sınırlı talepleri karşılamadan önce üyelik avantajlarınızı başlatmak ve ilk aile yönlendirmelerinizi almak için sağ alttaki 💬 sohbet ikonundan bizimle hemen iletişime geçin.</p>
+        <p class="text-sm text-gray-700 leading-relaxed">Sorularınız için sağ alttaki 💬 sohbet ikonundan bize hemen yazabilirsiniz.</p>
       </div>
     </div>
 
     <div class="bg-white p-6 rounded-2xl shadow-sm border border-gray-100 lg:sticky lg:top-24">
-      <h2 class="font-black text-gray-950 text-lg mb-1">Başvuru Formu</h2>
+      <h2 class="font-black text-gray-950 text-lg mb-1">Sahiplen / Üye Ol</h2>
       {{-- 15 Ekim 2026: kullanicinin bildirdigi gercek hata - bu metin "evrak
            olmadan da baslatabilirsiniz" diyordu ama asagidaki form alani
            ZORUNLU (bkz. 2 Eylul 2026 yorumu - spam basvuru sorunu yuzunden
@@ -305,6 +306,17 @@
                goze alsak da spam basvuru daha buyuk sorundu. --}}
           <p class="text-xs text-gray-400 mt-1">Bu belge sadece kurum yetkilisi olduğunuzu doğrulamak için kullanılır, sitede yayınlanmaz, sadece yetkili adminler görebilir.</p>
         </div>
+        {{-- 9 Aralık 2026: başvuranın tercihi - yöneticiye nota yazılır, ödeme bu formda alınmaz. --}}
+        <fieldset class="rounded-lg border border-gray-200 p-3">
+          <legend class="text-sm font-semibold px-1">Ne yapmak istiyorsunuz?</legend>
+          @php $__istekler = array_merge(['7 gün ücretsiz deneme, sonra karar vereceğim', 'Yalnız sahiplenmek istiyorum (ücretsiz)'], $uyelikPaketleri->map(fn ($p) => trim($p->badge_label.' ('.$p->name.') üyeliği başlatmak istiyorum'))->all()); @endphp
+          @foreach($__istekler as $__i => $__secenek)
+            <label class="flex items-start gap-2 text-sm text-gray-700 mt-1.5 cursor-pointer">
+              <input type="radio" name="istek" value="{{ $__secenek }}" @checked(old('istek', $__istekler[0]) === $__secenek) class="mt-1">
+              <span>{{ $__secenek }}</span>
+            </label>
+          @endforeach
+        </fieldset>
         <label for="claim-note" class="sr-only">Not (opsiyonel)</label>
         <textarea id="claim-note" name="note" placeholder="Eklemek istediğiniz not (opsiyonel)" rows="3" class="border rounded-lg px-3 py-2.5 w-full">{{ old('note') }}</textarea>
 
@@ -337,7 +349,7 @@
              fayda listesinde vardi ama diger 6 maddenin arasinda kayboluyordu;
              asil tereddut anı (gonder butonuna basmadan hemen once) tam
              burada - somut ve gorunur bir guvence tam bu noktada olmali. --}}
-        <p class="text-xs text-center font-semibold" style="color: {{ $colors['primary'] }};">🔓 Sözleşme veya ücret zorunluluğu yok — istediğiniz an destek hattından profilin kaldırılmasını talep edebilirsiniz.</p>
+        <p class="text-xs text-center font-semibold" style="color: {{ $colors['primary'] }};">Onaydan sonra kurum paneli giriş bilgileriniz e-postanıza gelir; üyeliği panelinizdeki Paketler sayfasından başlatırsınız.</p>
         <p class="text-xs text-gray-400">Tarayıcınız konum izni isteyebilir; bu, başvurunuzun kurum adresine yakınlığını admin incelemesinde göstermek içindir. İzin vermezseniz başvurunuz yine de gönderilir.</p>
         {{-- 13 Agustos 2026: kullanicinin talebi - genel bir KVKK/veri
              guvenligi guvencesi hic yoktu (belgeye ozel guvence disinda). --}}
@@ -351,6 +363,16 @@
       <p class="text-xs text-gray-400 mt-4 text-center">Bir sorunuz mu var? Sağ alttaki 💬 sohbet ikonuna tıklayıp bize anında ulaşabilirsiniz.</p>
     </div>
   </div>
+    {{-- 9 Aralık 2026 (kullanıcı kararı): sahiplenme ve üyelik tek sayfada - paketler burada da anlatılır
+         (fiyatlar bilerek yalnız kuruma özel teklif sayfasında ve kurum panelinde). --}}
+    @if($uyelikPaketleri->isNotEmpty())
+      <div id="uyelik-paketleri" class="mt-12">
+        <h2 class="text-xl font-black text-gray-950 mb-1">Üyelik paketleri</h2>
+        <p class="text-sm text-gray-600 mb-4">Tüm paketlerde: 3 sitede yayın (bakimevleri.com, bakimevibul.com, bakimeviara.com), tek kurum paneli, doğrulanmış üye rozeti, aile taleplerinin size iletilmesi ve <strong>sınırsız ücretsiz teklif</strong>. Bütün üyelikler yıllıktır.</p>
+        @include('themes._shared.membership._tier-cards', ['packages' => $uyelikPaketleri, 'showPrice' => false, 'detailAnchor' => false])
+        <p class="text-xs text-gray-500 mt-3">Paket ücretleri başvurunuz onaylandığında kurum panelinizdeki <strong>Paketler</strong> sayfasında görünür; ödeme havale/EFT ile yapılır, dekontunuz onaylanınca üyeliğiniz başlar.</p>
+      </div>
+    @endif
 </div>
 
 @include('themes._shared.partials.konum-gonderirken', ['lat' => 'js-claim-lat', 'lng' => 'js-claim-lng', 'not' => 'Başvurunun gerçekten kurum yetkilisinden geldiğini doğrulamak için konumunuz soruluyor (isteğe bağlı)…'])

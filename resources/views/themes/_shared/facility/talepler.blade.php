@@ -14,10 +14,17 @@
       ({{ max(1, (int) ceil(now()->diffInHours($facility->trial_ends_at) / 24)) }} gün kaldı). Üye olursanız yeni aile talepleri açık gelmeye devam eder.
       <a href="{{ brand_route('facility.packages.index') }}" class="font-black underline">Üyelik paketleri</a>
     </div>
-  @elseif(!$uye && $facility->trial_started_at)
-    <div class="mb-5 rounded-xl border border-gray-200 bg-white p-4 text-sm text-gray-700">
-      Ücretsiz denemeniz bitti. Yeni gelen talepler üyelikte açılır; üye olduğunuzda son 7 günde gelenler de açılır.
-      <a href="{{ brand_route('facility.packages.index') }}" class="font-black underline" style="color: {{ $primary }};">Üyelik paketleri</a>
+  @elseif($kilit = $facility->talepKilidi())
+    {{-- 9 Aralık 2026 (kullanıcı kararı - kilitli talep sayacı): kurum kaçırdığı aileleri sayıyla görür. --}}
+    @php $kilitliSayi = $facility->kilitliTalepler()->count(); @endphp
+    <div class="mb-5 rounded-xl border-2 p-4 text-sm text-gray-800" style="border-color: {{ $primary }}55; background: {{ $primary }}0d;">
+      <div class="font-black text-base">🔒 {{ $kilit['sebep'] === 'uyelik' ? 'Üyeliğiniz' : 'Ücretsiz denemeniz' }} {{ $kilit['tarih']->locale('tr')->translatedFormat('j F Y') }} tarihinde bitti.</div>
+      @if($kilitliSayi > 0)
+        <p class="mt-1">O günden beri <strong>{{ $kilitliSayi }} aile</strong> size ulaşmak istedi. Ailelerin adını ve telefonunu görmek için üyeliğinizi {{ $kilit['sebep'] === 'uyelik' ? 'yenileyin' : 'başlatın' }}; üye olduğunuzda son 7 günde gelen talepler de açılır.</p>
+      @else
+        <p class="mt-1">Yeni gelen aile talepleri üyelikte açılır; üye olduğunuzda son 7 günde gelenler de açılır.</p>
+      @endif
+      <a href="{{ brand_route('facility.packages.index') }}" class="inline-block mt-3 rounded-lg px-4 py-2 text-xs font-black text-white" style="background: {{ $primary }};">{{ $kilit['sebep'] === 'uyelik' ? 'Üyeliği Yenile' : 'Üye Ol' }}</a>
     </div>
   @endif
 
@@ -42,7 +49,10 @@
               @if($t->email)<a href="mailto:{{ $t->email }}" class="rounded-lg px-4 py-2 text-xs font-black border border-gray-200 text-gray-700">✉ {{ $t->email }}</a>@endif
             </div>
         @else
-          <p class="text-sm text-gray-500 mt-1">🔒 Bir aile kurumunuz için talep gönderdi — ayrıntısı ve ailenin telefonu üyelikte açılır.</p>
+          {{-- 9 Aralık 2026: talebin konusu görünür (içindeki telefon gizli), ailenin adı ve telefonu üyelikte açılır. --}}
+          @php $konu = \App\Support\KurumTalepBildirimi::talepMetni($t); @endphp
+          @if($konu)<p class="text-sm text-gray-700 mt-1">"{{ $konu }}"</p>@endif
+          <p class="text-sm text-gray-500 mt-1">🔒 Ailenin adı ve telefonu üyelikte açılır.</p>
         @endif
       </div>
     @empty

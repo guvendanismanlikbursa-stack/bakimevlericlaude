@@ -56,8 +56,6 @@
       </div>
     @endforeach
   </div>
-  <p class="text-xs text-gray-500 mt-3">Ödeme bilgileri için <a href="{{ brand_route('facility.wallet.index') }}" class="underline">Bakiyem</a> sayfasındaki banka hesabını kullanabilirsiniz. Dekontunuz onaylandığında üyeliğiniz başlar ve size bildirim gelir.</p>
+  <p class="text-xs text-gray-500 mt-3">Ödeme için aşağıdaki banka hesabını kullanın. Dekontunuz onaylandığında üyeliğiniz başlar ve size bildirim gelir.</p>
 
-  <h2 class="font-bold mt-10 mb-3">Bakiye Paketleri</h2>
-  <p class="text-sm text-gray-500 mb-3">Üye olmadan teklif başına ödeme yapmak isteyen kurumlar için.</p>
 </div>

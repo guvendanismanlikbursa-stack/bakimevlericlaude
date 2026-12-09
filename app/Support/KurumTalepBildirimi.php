@@ -65,13 +65,48 @@ class KurumTalepBildirimi
         return static::panelHesabi($lead->facility) ? static::adres($lead, '/kurum-panel/talepler') : static::davetOlustur($lead, $kanal);
     }
 
+    /**
+     * 9 Aralık 2026 (kullanıcı kararı): mesaj boş bir "talep var" duyurusu değil, ailenin GERÇEK talep metnini taşır.
+     * Ailenin adı ve telefonu yazılmaz (talep metninin içindeki telefon numarası da gizlenir); uygunsuz metin konmaz.
+     * Panel hesabı olmayan kuruma sonda "Sahiplen / Üye Ol" bağlantısı eklenir.
+     */
     public static function whatsappMetni(FacilityInterestLead $lead, string $baglanti): string
     {
         $f = $lead->facility;
         $yer = trim(($f->district ? $f->district.', ' : '').($f->city->name ?? ''), ', ');
+        $site = $lead->brand.'.com';
+        $metin = static::talepMetni($lead);
 
-        return "Merhaba, {$f->name} yetkilisine yazıyoruz. Sitemizde ({$lead->brand}.com) {$yer} bölgesinden bir aile kurumunuzdan "
-            ."bilgi ve fiyat talebinde bulundu. Talebi görmek ve aileye cevap vermek için: {$baglanti}";
+        $giris = "Merhaba, {$f->name} yetkilisine yazıyoruz. Sitemizde ({$site}) {$yer} bölgesinden bir aile kurumunuz için ";
+        $govde = $metin !== null
+            ? $giris."şu talebi bıraktı:
+
+\"{$metin}\"
+
+Talebi görmek ve aileye cevap vermek için: {$baglanti}"
+            : $giris."bilgi ve fiyat talebinde bulundu. Talebi görmek ve aileye cevap vermek için: {$baglanti}";
+
+        if (! static::panelHesabi($f) && ! $f->is_claimed) {
+            $govde .= "
+
+Bu tür taleplerin size düzenli gelmesi için aşağıdaki bağlantıdan ya da {$site} sitesinden kurumunuzu bulup "
+                ."\"Sahiplen / Üye Ol\" diyebilirsiniz: ".static::adres($lead, '/kurumlar/'.$f->slug.'/sahiplen');
+        }
+
+        return $govde;
+    }
+
+    /** WhatsApp'a konacak talep metni: boşsa / uygunsuzsa null; içindeki telefon numaraları gizlenir, çok uzunsa kısaltılır. */
+    public static function talepMetni(FacilityInterestLead $lead): ?string
+    {
+        $m = trim(preg_replace('/\s+/u', ' ', (string) $lead->message));
+        if ($m === '' || static::uygunsuzMesajMi($m)) {
+            return null;
+        }
+        $m = preg_replace('/(?:\+?\d[\s().-]*){10,}/u', '[telefon gizlendi] ', $m);
+        $m = trim(str_replace('"', "'", $m));
+
+        return mb_strlen($m) > 400 ? rtrim(mb_substr($m, 0, 400)).'…' : $m;
     }
 
     public static function whatsappAdresi(Facility $f, string $metin): ?string

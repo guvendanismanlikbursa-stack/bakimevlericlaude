@@ -3,6 +3,7 @@
 namespace App\Console\Commands;
 
 use App\Mail\KurumDenemeHatirlatmaMail;
+use App\Mail\KurumKilitliTalepMail;
 use App\Mail\KurumTalepOzetMail;
 use App\Models\Facility;
 use App\Models\FacilityInterestLead;
@@ -15,7 +16,8 @@ use Illuminate\Support\Facades\Mail;
  * 6 Aralık 2026 (ücretsiz deneme planı 5. adım, kullanıcı kararı) - her sabah:
  *  1) denemenin bitmesine 2 gün kalan kuruma bir kez "2 gün kaldı" maili,
  *  2) denemesi biten (üye olmayan) kuruma bir kez "denemeniz bitti" maili,
- *  3) dün günlük 5 mail sınırına takılan talepleri kuruma tek özet mailiyle gönderir.
+ *  3) dün günlük 5 mail sınırına takılan talepleri kuruma tek özet mailiyle gönderir,
+ *  4) 9 Aralık 2026: pazartesi sabahı, üyeliği / denemesi biten ve son 7 günde talep kaçıran kuruma "bu hafta X aile" maili.
  * Üye / anlaşmalı kuruma hatırlatma gitmez; "bildirim istemiyorum" diyen kuruma hiçbir mail gitmez.
  */
 class KurumDenemeGorevleri extends Command
@@ -70,7 +72,34 @@ class KurumDenemeGorevleri extends Command
                 }
             });
 
-        $this->info("2 gün kaldı: {$kaldi}, deneme bitti: {$bitti}, özet: {$ozet}");
+        // 4) Haftalık kilitli talep maili (yalnız pazartesi; aynı hafta ikinci kez gitmez)
+        $kilitli = 0;
+        if (now()->isMonday()) {
+            FacilityInterestLead::where('created_at', '>=', now()->subDays(7))->distinct()->pluck('facility_id')
+                ->each(function ($id) use (&$kilitli) {
+                    $f = Facility::find($id);
+                    $hesap = $f ? KurumTalepBildirimi::panelHesabi($f) : null;
+                    $kilit = $f?->talepKilidi();
+                    if (! $f || ! $hesap || ! $kilit || $f->talep_bildirim_iptal_at) {
+                        return;
+                    }
+                    $talepler = $f->kilitliTalepler(now()->subDays(7));
+                    if ($talepler->isEmpty() || ! \Illuminate\Support\Facades\Cache::add('kilitli-talep-maili:'.$f->id.':'.now()->format('o-W'), 1, now()->addDays(8))) {
+                        return;
+                    }
+                    $ilk = $talepler->first();
+                    try {
+                        Mail::to($hesap->email)->sendNow(new KurumKilitliTalepMail($f, $talepler, $kilit['sebep'],
+                            KurumTalepBildirimi::adres($ilk, '/kurum-panel/talepler'), KurumTalepBildirimi::adres($ilk, '/kurum-panel/paketler'),
+                            KurumTalepBildirimi::adres($ilk, '/kurum-bildirim-iptal/'.$f->id.'/'.KurumTalepBildirimi::iptalImzasi($f->id))));
+                        $kilitli++;
+                    } catch (\Throwable $e) {
+                        Log::warning('Kurum kilitli talep maili gönderilemedi', ['facility' => $f->id, 'hata' => $e->getMessage()]);
+                    }
+                });
+        }
+
+        $this->info("2 gün kaldı: {$kaldi}, deneme bitti: {$bitti}, özet: {$ozet}, kilitli talep: {$kilitli}");
 
         return self::SUCCESS;
     }

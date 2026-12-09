@@ -75,7 +75,7 @@ class QuoteController extends Controller
                 }
 
                 if (! $facility->canSendQuote()) {
-                    throw new \InvalidArgumentException('Ucretsiz teklif hakkiniz bitti ve bakiyeniz yetersiz. Lutfen bakiye yukleyin.');
+                    throw new \InvalidArgumentException('Teklif göndermek için üyeliğinizi başlatın (Paketler sayfası). Üyelikte teklifler ücretsiz ve sınırsızdır.');
                 }
 
                 Quote::create([
