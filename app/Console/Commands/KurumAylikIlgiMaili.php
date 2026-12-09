@@ -31,14 +31,6 @@ class KurumAylikIlgiMaili extends Command
 
     public function handle(): int
     {
-        // 9 Aralık 2026: gönderim günü 10'a alınınca ilk çalışma 10 Aralık'a (Kasım verisi) düştü; kullanıcının beklentisi ilk
-        // gönderimin Ocak'ta olmasıydı - 2027'den önce gerçek gönderim yapılmaz (--dene ile sayım yapılabilir).
-        if (! $this->option('dene') && now()->lt('2027-01-01')) {
-            $this->info('İlk gönderim 10 Ocak 2027; şimdilik gönderilmedi.');
-
-            return self::SUCCESS;
-        }
-
         $bas = now()->subMonthNoOverflow()->startOfMonth();
         $son = $bas->copy()->endOfMonth();
         $ayAdi = $bas->locale('tr')->translatedFormat('F');
