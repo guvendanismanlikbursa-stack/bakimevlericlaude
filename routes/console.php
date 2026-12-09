@@ -349,7 +349,8 @@ foreach ([7 => '06:20', 30 => '06:25', 90 => '06:30', 365 => '06:35'] as $gun =>
 // sınırına takılan taleplerin ertesi sabah özeti (bkz. KurumDenemeGorevleri).
 // 9 Aralık 2026 (talep kancası): her ayın 10'u 10:00 - ön kayıtlı kurumlara geçen ayın aile talebi özeti (bkz. KurumAylikIlgiMaili).
 ScheduledJobMonitor::attach(
-    Schedule::command('kurum:aylik-ilgi-maili')->monthlyOn(10, '10:00'), // 9 Aralık 2026 kullanıcı kararı: ayın 1'i yerine 10'u (1 Ocak gibi tatillerden kaçınır)
+    // 9 Aralık 2026 kullanıcı kararı: ayın 10'u, 10:00-18:00 arası 5 dakikada bir parti (mesai içine yayılır, 18:00'de hepsi gitmiş olur).
+    Schedule::command('kurum:aylik-ilgi-maili')->everyFiveMinutes()->between('10:00', '17:59')->when(fn () => now()->day === 10)->withoutOverlapping(30),
     'kurum:aylik-ilgi-maili',
     60 * 24 * 32
 );

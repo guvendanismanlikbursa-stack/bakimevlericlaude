@@ -18,6 +18,7 @@ class KurumAylikIlgiMail extends Mailable
         public string $sahiplenBaglantisi,
         public string $iptalBaglantisi,
         public ?string $takipPikseli = null, // 9 Aralık 2026: açılma takibi için görünmez görsel adresi
+        public array $rakamlar = [],          // 9 Aralık 2026: görüntülenme / arama rakamları (bkz. emails/_aylik-rakamlar)
     ) {}
 
     public function build()

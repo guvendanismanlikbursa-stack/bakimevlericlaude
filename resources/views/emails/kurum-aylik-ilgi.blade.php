@@ -12,6 +12,10 @@
     @endforeach
   </ul>
   @if($talepler->count() > 5)<p>…ve {{ $talepler->count() - 5 }} talep daha.</p>@endif
+  @if(! empty($rakamlar))
+    <p style="margin-bottom:0;">Kurum sayfanızla ilgili diğer rakamlar:</p>
+    @include('emails._aylik-rakamlar')
+  @endif
   <p>Bu tür talepleri ailenin adı ve telefonuyla doğrudan panelinizde görmek ve ailelere hemen dönmek için kurumunuzu sahiplenip üyeliğinizi başlatabilirsiniz. Sahiplendiğinizde 7 gün ücretsiz deneme başlar.</p>
   <p style="margin:22px 0;">
     <a href="{{ $sahiplenBaglantisi }}" style="background:#1e6f5c;color:#fff;padding:12px 20px;border-radius:8px;text-decoration:none;font-weight:bold;">Sahiplen / Üye Ol</a>

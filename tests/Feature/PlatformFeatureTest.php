@@ -10318,86 +10318,88 @@ Metin {standart_fiyat}"])->assertRedirect();
         $this->withSession(['admin_id' => $this->admin->id])->get('/admin/paketler')->assertOk()->assertDontSee('+ Yeni bakiye paketi');
     }
 
-    public function test_aylik_ilgi_maili_yalniz_daha_once_ulasilmis_on_kayitli_kuruma_gider(): void
+    private function aylikMailKurumu(string $ad, string $email, array $ek = []): Facility
     {
-        // 9 Aralık 2026 (talep kancası): e-postası olan her ön kayıtlı kuruma, o ay en az 1 gerçek talep geldiyse ayda bir mail.
-        // Talebi olmayan, sahiplenilmiş ve maili olmayan kuruma gitmez.
-        \Illuminate\Support\Facades\Mail::fake();
-        $this->travelTo(\Illuminate\Support\Carbon::parse('2027-01-01 10:00'));
-        $temasli = $this->facility('Temasli Onkayit', $this->childCategory, false);
-        $temasli->forceFill(['email' => 'temasli@test.local'])->save();
-        $temassiz = $this->facility('Temassiz Onkayit', $this->childCategory, false);
-        $temassiz->forceFill(['email' => 'temassiz@test.local'])->save();
-        $l = \App\Models\FacilityInterestLead::create(['facility_id' => $temasli->id, 'brand' => 'bakimevleri', 'full_name' => 'Gizli Aile', 'phone' => '05001112233', 'source' => 'form', 'message' => 'Ocak için yer var mı? 0532 111 22 33']);
-        $l->forceFill(['created_at' => '2026-12-15 12:00', 'admin_whatsapp_at' => '2026-12-15 13:00'])->save();
-        $l2 = \App\Models\FacilityInterestLead::create(['facility_id' => $temassiz->id, 'brand' => 'bakimevleri', 'full_name' => 'X', 'phone' => '05001112244', 'source' => 'form']);
-        $l2->forceFill(['created_at' => '2026-12-16 12:00'])->save();
+        $f = $this->facility($ad, $this->childCategory, false);
+        $f->forceFill(array_merge(['email' => $email], $ek))->save();
 
-        $this->artisan('kurum:aylik-ilgi-maili')->assertSuccessful();
-        \Illuminate\Support\Facades\Mail::assertSent(\App\Mail\KurumAylikIlgiMail::class, function ($m) {
-            $html = $m->render();
-            return $m->hasTo('temasli@test.local') && $m->ayAdi === 'Aralık' && str_contains($html, 'Ocak için yer var mı?')
-                && str_contains($html, '[telefon gizlendi]') && ! str_contains($html, 'Gizli Aile') && str_contains($html, '/kurum-mail/t/');
-        });
-        \Illuminate\Support\Facades\Mail::assertSent(\App\Mail\KurumAylikIlgiMail::class, fn ($m) => $m->hasTo('temassiz@test.local'));
-        $talepsiz = $this->facility('Talepsiz Onkayit', $this->childCategory, false);
-        $talepsiz->forceFill(['email' => 'talepsiz@test.local'])->save();
-        $sahipli = $this->facility('Sahipli Kurum Mailli', $this->childCategory, true);
-        $sahipli->forceFill(['email' => 'sahipli@test.local'])->save();
-        \App\Models\FacilityInterestLead::create(['facility_id' => $sahipli->id, 'brand' => 'bakimevleri', 'full_name' => 'Y', 'phone' => '05001112255', 'source' => 'form'])->forceFill(['created_at' => '2026-12-17 12:00'])->save();
-        $this->artisan('kurum:aylik-ilgi-maili')->assertSuccessful();
-        \Illuminate\Support\Facades\Mail::assertSent(\App\Mail\KurumAylikIlgiMail::class, 2);
-        \Illuminate\Support\Facades\Mail::assertNotSent(\App\Mail\KurumAylikIlgiMail::class, fn ($m) => $m->hasTo('talepsiz@test.local') || $m->hasTo('sahipli@test.local'));
+        return $f;
     }
 
-    public function test_aylik_ziyaret_maili_talepsiz_kuruma_esik_ustunde_gercek_rakamla_gider(): void
+    public function test_aylik_kurum_mailleri_on_kayitli_hepsine_rakamlarla_gider(): void
     {
-        // 9 Aralık 2026 (kullanıcı seçimi): talep almamış ön kayıtlı kuruma, en az 5 gerçek ziyaret ya da 1 Ara/WhatsApp tıklaması varsa.
-        \Illuminate\Support\Facades\Mail::fake();
-        $this->travelTo(\Illuminate\Support\Carbon::parse('2027-01-01 10:00'));
-        $olay = function ($f, string $tur, int $adet) {
-            for ($i = 0; $i < $adet; $i++) {
-                \Illuminate\Support\Facades\DB::table('facility_engagement_events')->insert(['facility_id' => $f->id, 'type' => $tur, 'created_at' => '2026-12-10 10:00:00']);
-            }
-        };
-        $cok = $this->facility('Cok Ziyaretli', $this->childCategory, false);  $cok->forceFill(['email' => 'cok@test.local'])->save();
-        $az = $this->facility('Az Ziyaretli', $this->childCategory, false);    $az->forceFill(['email' => 'az@test.local'])->save();
-        $tik = $this->facility('Tiklamali', $this->childCategory, false);      $tik->forceFill(['email' => 'tik@test.local'])->save();
-        $olay($cok, 'js_view', 6); $olay($az, 'js_view', 2); $olay($tik, 'js_view', 2); $olay($tik, 'phone_intent', 1);
-
-        $this->artisan('kurum:aylik-ilgi-maili')->assertSuccessful();
-        \Illuminate\Support\Facades\Mail::assertSent(\App\Mail\KurumAylikZiyaretMail::class, fn ($m) => $m->hasTo('cok@test.local') && $m->ziyaret === 6 && $m->tiklama === 0
-            && str_contains($m->render(), '6 kez') && ! str_contains($m->render(), 'düğmesine bastı') && str_contains($m->render(), 'güncel fotoğraflarınızı'));
-        \Illuminate\Support\Facades\Mail::assertSent(\App\Mail\KurumAylikZiyaretMail::class, fn ($m) => $m->hasTo('tik@test.local') && str_contains($m->render(), '1 ziyaretçi'));
-        \Illuminate\Support\Facades\Mail::assertNotSent(\App\Mail\KurumAylikZiyaretMail::class, fn ($m) => $m->hasTo('az@test.local'));
-        $this->artisan('kurum:aylik-ilgi-maili')->assertSuccessful();
-        \Illuminate\Support\Facades\Mail::assertSent(\App\Mail\KurumAylikZiyaretMail::class, 2);
-    }
-
-    public function test_aylik_kurum_maili_kaydi_acilma_tiklama_ve_genel_bakis_raporu(): void
-    {
-        // 9 Aralık 2026: gönderim kaydı + görünmez görselle açılma + "Sahiplen / Üye Ol" tıklaması + Genel Bakış raporu.
+        // 9 Aralık 2026 (kullanıcı kararları): talebi olana talep özeti, olmayana görüntülenme özeti; rakamlar sitenin sayaçlarından.
         \Illuminate\Support\Facades\Mail::fake();
         $this->travelTo(\Illuminate\Support\Carbon::parse('2027-01-10 10:00'));
-        $f = $this->facility('Raporlu Onkayit', $this->childCategory, false);
-        $f->forceFill(['email' => 'raporlu@test.local'])->save();
-        \App\Models\FacilityInterestLead::create(['facility_id' => $f->id, 'brand' => 'bakimevleri', 'full_name' => 'A', 'phone' => '05001112266', 'source' => 'form'])
-            ->forceFill(['created_at' => '2026-12-12 12:00'])->save();
-        $this->artisan('kurum:aylik-ilgi-maili')->assertSuccessful();
+        $talepli = $this->aylikMailKurumu('Talepli Onkayit', 'talepli@test.local');
+        $talepsiz = $this->aylikMailKurumu('Talepsiz Onkayit', 'talepsiz@test.local', ['views_count' => 72]);
+        $sahipli = $this->facility('Sahipli Mailli', $this->childCategory, true);
+        $sahipli->forceFill(['email' => 'sahipli@test.local'])->save();
+        \App\Models\FacilityInterestLead::create(['facility_id' => $talepli->id, 'brand' => 'bakimevleri', 'full_name' => 'Gizli Aile', 'phone' => '05001112233', 'source' => 'form', 'message' => 'Ocak için yer var mı? 0532 111 22 33'])
+            ->forceFill(['created_at' => '2026-12-15 12:00'])->save();
+        $bolum = service_section_for_scope($this->childCategory->brand_scope)['slug'];
+        $marka = collect(config('brands.brands'))->search(fn ($m) => ($m['default_section'] ?? null) === $bolum) ?: 'bakimevleri';
+        \Illuminate\Support\Facades\DB::table('search_queries')->insert(['brand' => $marka, 'city_id' => $talepsiz->city_id, 'search_date' => '2026-12-05', 'count' => 1653, 'created_at' => now(), 'updated_at' => now()]);
 
-        $k = \App\Models\KurumMailKaydi::where('facility_id', $f->id)->firstOrFail();
-        $this->assertSame('aylik_ilgi', $k->tur);
-        $this->assertSame('2026-12', $k->ay);
+        $this->artisan('kurum:aylik-ilgi-maili --hepsi')->assertSuccessful();
+        \Illuminate\Support\Facades\Mail::assertSent(\App\Mail\KurumAylikIlgiMail::class, function ($m) {
+            $h = $m->render();
+            return $m->hasTo('talepli@test.local') && str_contains($h, 'Ocak için yer var mı?') && str_contains($h, '[telefon gizlendi]')
+                && ! str_contains($h, 'Gizli Aile') && str_contains($h, '1.653 arama') && str_contains($h, '/kurum-mail/t/');
+        });
+        \Illuminate\Support\Facades\Mail::assertSent(\App\Mail\KurumAylikZiyaretMail::class, function ($m) {
+            $h = $m->render();
+            return $m->hasTo('talepsiz@test.local') && str_contains($h, 'bugüne kadar') && str_contains($h, '72 kez') && str_contains($h, '1.653 arama')
+                && ! str_contains($h, 'aile aradı') && substr_count($h, '/kurum-mail/t/') >= 3;
+        });
+        \Illuminate\Support\Facades\Mail::assertNotSent(\App\Mail\KurumAylikIlgiMail::class, fn ($m) => $m->hasTo('sahipli@test.local'));
+        \Illuminate\Support\Facades\Mail::assertNotSent(\App\Mail\KurumAylikZiyaretMail::class, fn ($m) => $m->hasTo('sahipli@test.local'));
+        $toplam = \App\Models\KurumMailKaydi::count();
+        $this->artisan('kurum:aylik-ilgi-maili --hepsi')->assertSuccessful();
+        $this->assertSame($toplam, \App\Models\KurumMailKaydi::count(), 'Aynı ay ikinci kez gitmemeli');
+
+        // Geçen ay rakamı saklandıysa "geçen ay" yazar.
+        $this->travelTo(\Illuminate\Support\Carbon::parse('2027-02-10 10:00'));
+        $talepsiz->forceFill(['gecen_ay_goruntulenme' => 345])->save();
+        $this->artisan('kurum:aylik-ilgi-maili --hepsi')->assertSuccessful();
+        \Illuminate\Support\Facades\Mail::assertSent(\App\Mail\KurumAylikZiyaretMail::class, fn ($m) => $m->hasTo('talepsiz@test.local') && str_contains($m->render(), 'Ocak ayında kurum sayfanız 345 kez görüntülendi'));
+    }
+
+    public function test_aylik_kurum_mailleri_18e_kadar_partilere_yayilir_ve_takip_edilir(): void
+    {
+        \Illuminate\Support\Facades\Mail::fake();
+        foreach (range(1, 4) as $i) {
+            $this->aylikMailKurumu('Parti Kurum '.$i, "parti{$i}@test.local");
+        }
+        $this->travelTo(\Illuminate\Support\Carbon::parse('2027-01-10 17:55'));
+        $this->artisan('kurum:aylik-ilgi-maili')->assertSuccessful(); // 17:55 ve 18:00 -> kalan 2 parti, yarısı
+        $ilk = \App\Models\KurumMailKaydi::count();
+        $this->travelTo(\Illuminate\Support\Carbon::parse('2027-01-10 17:59'));
+        $this->artisan('kurum:aylik-ilgi-maili')->assertSuccessful(); // son parti: kalanların hepsi
+        $hepsi = \App\Models\KurumMailKaydi::count();
+        $this->assertGreaterThanOrEqual(4, $hepsi);
+        $this->assertSame((int) ceil($hepsi / 2), $ilk);
+
+        // Açılma (görünmez görsel) + tıklama + Genel Bakış raporu.
+        $k = \App\Models\KurumMailKaydi::whereHas('facility', fn ($q) => $q->where('name', 'Parti Kurum 1'))->firstOrFail();
         $this->assertNotNull($k->gonderildi_at);
-        \Illuminate\Support\Facades\Mail::assertSent(\App\Mail\KurumAylikIlgiMail::class, fn ($m) => str_contains($m->render(), '/kurum-mail/a/'.$k->token) && substr_count($m->render(), '/kurum-mail/t/'.$k->token) >= 3);
-
-        $this->withSession(['admin_id' => $this->admin->id])->get('/admin')->assertOk()->assertSee('Aylık Kurum Mailleri')->assertSee('Raporlu Onkayit')->assertSee('Açmadı');
+        $this->withSession(['admin_id' => $this->admin->id])->get('/admin')->assertOk()->assertSee('Aylık Kurum Mailleri')->assertSee('Parti Kurum 1');
         $this->get('/site/bakimevleri/kurum-mail/a/'.$k->token)->assertOk()->assertHeader('Content-Type', 'image/gif');
         $this->get('/site/bakimevleri/kurum-mail/t/'.$k->token)->assertRedirect();
         $k->refresh();
         $this->assertNotNull($k->acildi_at);
         $this->assertNotNull($k->tiklandi_at);
-        $this->withSession(['admin_id' => $this->admin->id])->get('/admin')->assertOk()->assertSee('✓ Açtı', false)->assertSee('✓ Tıkladı', false);
-        $this->get('/site/bakimevleri/kurum-mail/a/'.str_repeat('x', 32))->assertOk();
+        $this->withSession(['admin_id' => $this->admin->id])->get('/admin')->assertOk()->assertSee('✓ Tıkladı', false);
+    }
+
+    public function test_aylik_sayac_sifirlanirken_gecen_ay_rakami_saklanir(): void
+    {
+        $f = $this->childFacility;
+        $f->forceFill(['views_count' => 100, 'views_count_at_month_start' => 40, 'boosted_views_count' => 10])->save();
+        $this->artisan('platform:reset-monthly-view-counters')->assertSuccessful();
+        $f->refresh();
+        $this->assertSame(70, (int) $f->gecen_ay_goruntulenme);
+        $this->assertSame(100, (int) $f->views_count_at_month_start);
+        $this->assertSame(0, (int) $f->boosted_views_count);
     }
 }

@@ -6,130 +6,141 @@ use App\Mail\KurumAylikIlgiMail;
 use App\Mail\KurumAylikZiyaretMail;
 use App\Models\Facility;
 use App\Models\FacilityInterestLead;
+use App\Models\KurumMailKaydi;
 use App\Support\KurumTalepBildirimi;
 use Illuminate\Console\Command;
-use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Carbon;
+use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Str;
 
 /**
- * 9 Aralık 2026 (kullanıcı kararı - üyelik satış planı B "talep kancası"): her ayın 1'inde, geçen ay aile talebi gelen
- * ön kayıtlı kuruma (sahiplenilmemiş, anlaşmasız, panel hesabı yok) "geçen ay X aile kurumunuzu sordu" maili.
- * Yalnız: e-postası geçerli ve "bildirim istemiyorum" demeyen kurum. Tek şart o ay en az 1 GERÇEK talep gelmiş olması
- * (kullanıcı kararı 9 Aralık 2026: "önceden temas" şartı kaldırıldı). Talebi olmayan kuruma mail gitmez; talep
- * uydurulmaz. Aynı ay ikinci kez gitmez.
- * 2. mail (9 Aralık 2026, kullanıcı seçimi): o ay HİÇ talep almamış ön kayıtlı kuruma, sayfası en az 5 kez gerçekten ziyaret
- * edildiyse ya da en az 1 "Ara / WhatsApp" tıklaması aldıysa, yalnız bu gerçek rakamlarla "sayfanız X kez ziyaret edildi" maili. --dene: göndermeden kime gideceğini listeler.
+ * 9 Aralık 2026 (kullanıcı kararları) - her ayın 10'unda, geçen ayın verisiyle ön kayıtlı kurumlara (sahiplenilmemiş,
+ * anlaşmasız, üye olmayan, panel hesabı yok, e-postası geçerli, "bildirim istemiyorum" demeyen) aylık mail:
+ *  - o ay talep geldiyse: "geçen ay X aile kurumunuzu sordu" (talep özeti),
+ *  - talep gelmediyse: "kurumunuz sitemizde X kez görüntülendi" (ziyaret özeti) - eşik yok, hepsine.
+ * İkisinde de rakamlar sitenin sayaçlarından: kurum sayfası görüntülenmesi (geçen ay - yoksa bugüne kadar), kurumun ilinde
+ * ve bölümünde yapılan arama, sitedeki toplam arama. İfade "arama yapıldı / görüntülendi" - "aile aradı" denmez.
+ * Gönderim gün içine yayılır: zamanlayıcı 10:00-18:00 arası 5 dakikada bir çalıştırır, her çalışmada kalan maillerin
+ * 18:00'e kadar bitecek payı gönderilir. Her mail kurum_mail_kayitlari'na yazılır (açılma / tıklama takibi);
+ * aynı kuruma aynı ay ikinci kez gitmez. --dene: göndermeden sayar. --hepsi: yaymadan kalanların hepsini gönderir.
  */
 class KurumAylikIlgiMaili extends Command
 {
-    protected $signature = 'kurum:aylik-ilgi-maili {--dene : Göndermeden listeler}';
+    protected $signature = 'kurum:aylik-ilgi-maili {--dene : Göndermeden sayar} {--hepsi : Yaymadan kalanların hepsini gönderir}';
 
-    protected $description = 'Ön kayıtlı kurumlara geçen ayın aile talebi özeti ve (talepsiz olanlara) gerçek ziyaret özeti';
+    protected $description = 'Ön kayıtlı kurumlara aylık talep / görüntülenme özeti (10:00-18:00 arasına yayılarak)';
 
-    public const ZIYARET_ESIGI = 5;
+    public const BITIS_SAATI = '18:00';
+
+    public const ARALIK_DAKIKA = 5;
 
     public function handle(): int
     {
         $bas = now()->subMonthNoOverflow()->startOfMonth();
         $son = $bas->copy()->endOfMonth();
+        $ay = $bas->format('Y-m');
         $ayAdi = $bas->locale('tr')->translatedFormat('F');
-        $gonderilen = $uygun = 0;
 
-        FacilityInterestLead::whereBetween('created_at', [$bas, $son])->get()->groupBy('facility_id')
-            ->each(function ($talepler, $id) use ($ayAdi, $bas, &$gonderilen, &$uygun) {
-                $f = Facility::find($id);
-                if (! $f || $f->is_claimed || $f->is_broker_managed || $f->isActiveSubscriber() || $f->talep_bildirim_iptal_at
-                    || ! filled($f->email) || ! filter_var($f->email, FILTER_VALIDATE_EMAIL) || KurumTalepBildirimi::panelHesabi($f)) {
-                    return;
-                }
-                $uygun++;
-                $talepler = $talepler->sortByDesc('created_at')->values();
-                if ($this->option('dene')) {
-                    $this->line("{$f->id} {$f->name} <{$f->email}> - {$talepler->count()} talep");
+        $adaylar = $this->adaylar($bas, $son, $ay);
+        $ilgi = $adaylar->where('tur', 'aylik_ilgi')->count();
+        if ($this->option('dene')) {
+            $this->info("{$ayAdi}: gönderilecek {$adaylar->count()} mail (talep özeti {$ilgi}, görüntülenme özeti ".($adaylar->count() - $ilgi).') (deneme, gönderilmedi)');
 
-                    return;
-                }
-                if (! Cache::add('aylik-ilgi-maili:'.$f->id.':'.$bas->format('Y-m'), 1, now()->addDays(40))) {
-                    return;
-                }
-                $ilk = $talepler->first();
-                // 9 Aralık 2026: gönderim kaydı + açılma / tıklama takibi (Genel Bakış raporu).
-                $kayit = \App\Models\KurumMailKaydi::create(['facility_id' => $f->id, 'tur' => 'aylik_ilgi', 'ay' => $bas->format('Y-m'),
-                    'email' => $f->email, 'token' => \Illuminate\Support\Str::random(32), 'talep_sayisi' => $talepler->count()]);
-                try {
-                    Mail::to($f->email)->sendNow(new KurumAylikIlgiMail($f, $talepler, $ayAdi, $ilk->brand.'.com',
-                        KurumTalepBildirimi::adres($ilk, '/kurum-mail/t/'.$kayit->token),
-                        KurumTalepBildirimi::adres($ilk, '/kurum-bildirim-iptal/'.$f->id.'/'.KurumTalepBildirimi::iptalImzasi($f->id)),
-                        KurumTalepBildirimi::adres($ilk, '/kurum-mail/a/'.$kayit->token)));
-                    $kayit->update(['gonderildi_at' => now()]);
-                    $gonderilen++;
-                } catch (\Throwable $e) {
-                    Cache::forget('aylik-ilgi-maili:'.$f->id.':'.$bas->format('Y-m'));
-                    $kayit->update(['hata' => mb_substr($e->getMessage(), 0, 250)]);
-                    Log::warning('Kurum aylık ilgi maili gönderilemedi', ['facility' => $f->id, 'hata' => $e->getMessage()]);
-                }
-            });
+            return self::SUCCESS;
+        }
 
-        $this->info("{$ayAdi}: uygun kurum {$uygun}, gönderilen {$gonderilen}".($this->option('dene') ? ' (deneme, gönderilmedi)' : ''));
-
-        $this->ziyaretMailleri($bas, $son, $ayAdi);
+        $kalanTur = max(1, (int) floor(now()->diffInMinutes(now()->copy()->setTimeFromTimeString(self::BITIS_SAATI), false) / self::ARALIK_DAKIKA) + 1);
+        $parti = $this->option('hepsi') ? $adaylar->count() : (int) ceil($adaylar->count() / $kalanTur);
+        $istatistik = $this->istatistikler($bas, $son);
+        $gonderilen = 0;
+        foreach ($adaylar->take($parti) as $a) {
+            $gonderilen += $this->gonder($a, $ay, $ayAdi, $istatistik) ? 1 : 0;
+        }
+        $this->info("{$ayAdi}: kalan {$adaylar->count()}, bu partide gönderilen {$gonderilen}");
 
         return self::SUCCESS;
     }
 
-    /** Talep almamış ön kayıtlı kurumlara gerçek ziyaret / tıklama özeti (eşik: 5 ziyaret ya da 1 tıklama). */
-    private function ziyaretMailleri(\Illuminate\Support\Carbon $bas, \Illuminate\Support\Carbon $son, string $ayAdi): void
+    /** Bu ay henüz mail gitmemiş uygun kurumlar: ['tur' => aylik_ilgi|aylik_ziyaret, 'f' => Facility, 'talepler' => Collection]. */
+    private function adaylar(Carbon $bas, Carbon $son, string $ay): Collection
     {
-        $talepli = FacilityInterestLead::whereBetween('created_at', [$bas, $son])->distinct()->pluck('facility_id')->flip();
-        $olaylar = \Illuminate\Support\Facades\DB::table('facility_engagement_events')->whereBetween('created_at', [$bas, $son])
-            ->whereIn('type', ['js_view', 'phone_intent', 'whatsapp_intent'])
-            ->selectRaw("facility_id, sum(type = 'js_view') as ziyaret, sum(type <> 'js_view') as tiklama")->groupBy('facility_id')->get();
-        $uygun = $gonderilen = 0;
-        foreach ($olaylar as $o) {
-            $ziyaret = (int) $o->ziyaret;
-            $tiklama = (int) $o->tiklama;
-            if (isset($talepli[$o->facility_id]) || ($ziyaret < self::ZIYARET_ESIGI && $tiklama < 1) || $ziyaret < 1) {
-                continue;
-            }
-            $f = Facility::with('city', 'category')->find($o->facility_id);
-            if (! $f || ! $f->is_published || $f->is_claimed || $f->is_broker_managed || $f->isActiveSubscriber() || $f->talep_bildirim_iptal_at
-                || ! filled($f->email) || ! filter_var($f->email, FILTER_VALIDATE_EMAIL) || KurumTalepBildirimi::panelHesabi($f)) {
-                continue;
-            }
-            $uygun++;
-            if ($this->option('dene')) {
-                $this->line("ziyaret: {$f->id} {$f->name} <{$f->email}> - {$ziyaret} ziyaret, {$tiklama} tıklama");
-                continue;
-            }
-            $anahtar = 'aylik-ziyaret-maili:'.$f->id.':'.$bas->format('Y-m');
-            if (! Cache::add($anahtar, 1, now()->addDays(40))) {
-                continue;
-            }
-            $bolum = $f->category ? (service_section_for_scope($f->category->brand_scope)['slug'] ?? null) : null;
-            $host = null;
-            foreach ((array) config('brands.brands', []) as $marka) {
-                if ($bolum && ($marka['default_section'] ?? null) === $bolum && ! empty($marka['domains'][0])) {
-                    $host = $marka['domains'][0];
-                }
-            }
-            $host ??= config('brands.brands.bakimevleri.domains.0');
-            $adres = fn (string $yol) => app()->environment('local', 'testing') ? url($yol) : 'https://'.$host.$yol;
-            $kayit = \App\Models\KurumMailKaydi::create(['facility_id' => $f->id, 'tur' => 'aylik_ziyaret', 'ay' => $bas->format('Y-m'),
-                'email' => $f->email, 'token' => \Illuminate\Support\Str::random(32), 'ziyaret_sayisi' => $ziyaret]);
-            try {
-                Mail::to($f->email)->sendNow(new KurumAylikZiyaretMail($f, $ziyaret, $tiklama, $ayAdi, $host,
-                    $adres('/kurum-mail/t/'.$kayit->token),
-                    $adres('/kurum-bildirim-iptal/'.$f->id.'/'.KurumTalepBildirimi::iptalImzasi($f->id)),
-                    $adres('/kurum-mail/a/'.$kayit->token)));
-                $kayit->update(['gonderildi_at' => now()]);
-                $gonderilen++;
-            } catch (\Throwable $e) {
-                Cache::forget($anahtar);
-                $kayit->update(['hata' => mb_substr($e->getMessage(), 0, 250)]);
-                Log::warning('Kurum aylık ziyaret maili gönderilemedi', ['facility' => $f->id, 'hata' => $e->getMessage()]);
+        $talepler = FacilityInterestLead::whereBetween('created_at', [$bas, $son])->get()->groupBy('facility_id');
+        $gidenler = KurumMailKaydi::where('ay', $ay)->pluck('facility_id')->flip();
+        $hesapli = \App\Models\FacilityUser::where('status', 'active')->pluck('facility_id')->flip();
+
+        return Facility::published()->with('city', 'category')
+            ->where('is_claimed', false)->where('is_broker_managed', false)->whereNull('talep_bildirim_iptal_at')
+            ->whereNotNull('email')->where('email', 'like', '%@%')
+            ->orderBy('id')->get()
+            ->filter(fn (Facility $f) => ! isset($gidenler[$f->id]) && ! isset($hesapli[$f->id]) && ! $f->isActiveSubscriber()
+                && filter_var($f->email, FILTER_VALIDATE_EMAIL))
+            ->map(fn (Facility $f) => isset($talepler[$f->id])
+                ? ['tur' => 'aylik_ilgi', 'f' => $f, 'talepler' => $talepler[$f->id]->sortByDesc('created_at')->values()]
+                : ['tur' => 'aylik_ziyaret', 'f' => $f, 'talepler' => collect()])
+            ->sortBy(fn ($a) => $a['tur'] === 'aylik_ilgi' ? 0 : 1)->values();
+    }
+
+    /** Geçen ayın arama sayıları: [marka => toplam], [marka|il => toplam]. */
+    private function istatistikler(Carbon $bas, Carbon $son): array
+    {
+        $satirlar = DB::table('search_queries')->whereBetween('search_date', [$bas->toDateString(), $son->toDateString()])
+            ->selectRaw('brand, city_id, sum(count) as t')->groupBy('brand', 'city_id')->get();
+        $marka = $il = [];
+        foreach ($satirlar as $s) {
+            $marka[$s->brand] = ($marka[$s->brand] ?? 0) + (int) $s->t;
+            if ($s->city_id) {
+                $il[$s->brand.'|'.$s->city_id] = ($il[$s->brand.'|'.$s->city_id] ?? 0) + (int) $s->t;
             }
         }
-        $this->info("{$ayAdi} ziyaret maili: uygun kurum {$uygun}, gönderilen {$gonderilen}".($this->option('dene') ? ' (deneme, gönderilmedi)' : ''));
+
+        return ['marka' => $marka, 'il' => $il];
+    }
+
+    private function gonder(array $a, string $ay, string $ayAdi, array $istatistik): bool
+    {
+        /** @var Facility $f */
+        $f = $a['f'];
+        $bolum = $f->category ? service_section_for_scope($f->category->brand_scope) : null;
+        $markaSlug = 'bakimevleri';
+        foreach ((array) config('brands.brands', []) as $slug => $m) {
+            if ($bolum && ($m['default_section'] ?? null) === ($bolum['slug'] ?? null)) {
+                $markaSlug = $slug;
+            }
+        }
+        $host = config("brands.brands.{$markaSlug}.domains.0", 'bakimevleri.com');
+        $adres = fn (string $yol) => app()->environment('local', 'testing') ? url($yol) : 'https://'.$host.$yol;
+        $gecenAy = $f->gecen_ay_goruntulenme;
+        $rakamlar = [
+            'goruntulenme' => $gecenAy !== null ? (int) $gecenAy : (int) $f->views_count,
+            'goruntulenme_gecen_ay' => $gecenAy !== null,
+            'il_arama' => (int) ($istatistik['il'][$markaSlug.'|'.$f->city_id] ?? 0),
+            'site_arama' => (int) ($istatistik['marka'][$markaSlug] ?? 0),
+            'il_adi' => $f->city->name ?? null,
+            'bolum_adi' => $bolum['title'] ?? null,
+            'tiklama' => (int) DB::table('facility_engagement_events')->where('facility_id', $f->id)
+                ->whereIn('type', ['phone_intent', 'whatsapp_intent'])->whereBetween('created_at', [now()->subMonthNoOverflow()->startOfMonth(), now()->subMonthNoOverflow()->endOfMonth()])->count(),
+        ];
+        $kayit = KurumMailKaydi::create(['facility_id' => $f->id, 'tur' => $a['tur'], 'ay' => $ay, 'email' => $f->email,
+            'token' => Str::random(32), 'talep_sayisi' => $a['talepler']->count(), 'ziyaret_sayisi' => $rakamlar['goruntulenme']]);
+        $tikla = $adres('/kurum-mail/t/'.$kayit->token);
+        $iptal = $adres('/kurum-bildirim-iptal/'.$f->id.'/'.KurumTalepBildirimi::iptalImzasi($f->id));
+        $piksel = $adres('/kurum-mail/a/'.$kayit->token);
+        try {
+            $mail = $a['tur'] === 'aylik_ilgi'
+                ? new KurumAylikIlgiMail($f, $a['talepler'], $ayAdi, $host, $tikla, $iptal, $piksel, $rakamlar)
+                : new KurumAylikZiyaretMail($f, $rakamlar, $ayAdi, $host, $tikla, $iptal, $piksel);
+            Mail::to($f->email)->sendNow($mail);
+            $kayit->update(['gonderildi_at' => now()]);
+
+            return true;
+        } catch (\Throwable $e) {
+            $kayit->update(['hata' => mb_substr($e->getMessage(), 0, 250)]);
+            Log::warning('Kurum aylık maili gönderilemedi', ['facility' => $f->id, 'tur' => $a['tur'], 'hata' => $e->getMessage()]);
+
+            return false;
+        }
     }
 }

@@ -22,6 +22,9 @@ class ResetMonthlyViewCounters extends Command
         $n = DB::table('facilities')
             ->whereNull('deleted_at')
             ->update([
+                // 9 Aralık 2026: sıfırlamadan önce biten ayın gösterilen rakamı saklanır (aylık kurum maili için).
+                // Önce yazılır: MySQL UPDATE atamaları soldan sağa, güncellenmiş değerle işler.
+                'gecen_ay_goruntulenme' => DB::raw('(CASE WHEN views_count > views_count_at_month_start THEN views_count - views_count_at_month_start ELSE 0 END) + boosted_views_count'),
                 'views_count_at_month_start' => DB::raw('views_count'),
                 'boosted_views_count' => 0,
             ]);
