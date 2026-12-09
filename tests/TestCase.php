@@ -14,6 +14,14 @@ abstract class TestCase extends BaseTestCase
         $this->withoutMiddleware(\Illuminate\Foundation\Http\Middleware\ValidateCsrfToken::class);
     }
 
+    // 9 Aralık 2026: bazı kodlar (ör. admin istatistik sayfası) çalışırken set_time_limit(180) koyuyor; tam test paketi tek
+    // işlemde çalıştığı için sonraki testler 180 sn sonra "Maximum execution time" ile kesiliyordu. Her testten sonra sınır kaldırılır.
+    protected function tearDown(): void
+    {
+        @set_time_limit(0);
+        parent::tearDown();
+    }
+
     public function createApplication()
     {
         $app = require __DIR__.'/../bootstrap/app.php';
