@@ -54,13 +54,19 @@ class KurumAylikIlgiMaili extends Command
                     return;
                 }
                 $ilk = $talepler->first();
+                // 9 Aralık 2026: gönderim kaydı + açılma / tıklama takibi (Genel Bakış raporu).
+                $kayit = \App\Models\KurumMailKaydi::create(['facility_id' => $f->id, 'tur' => 'aylik_ilgi', 'ay' => $bas->format('Y-m'),
+                    'email' => $f->email, 'token' => \Illuminate\Support\Str::random(32), 'talep_sayisi' => $talepler->count()]);
                 try {
                     Mail::to($f->email)->sendNow(new KurumAylikIlgiMail($f, $talepler, $ayAdi, $ilk->brand.'.com',
-                        KurumTalepBildirimi::adres($ilk, '/kurumlar/'.$f->slug.'/sahiplen'),
-                        KurumTalepBildirimi::adres($ilk, '/kurum-bildirim-iptal/'.$f->id.'/'.KurumTalepBildirimi::iptalImzasi($f->id))));
+                        KurumTalepBildirimi::adres($ilk, '/kurum-mail/t/'.$kayit->token),
+                        KurumTalepBildirimi::adres($ilk, '/kurum-bildirim-iptal/'.$f->id.'/'.KurumTalepBildirimi::iptalImzasi($f->id)),
+                        KurumTalepBildirimi::adres($ilk, '/kurum-mail/a/'.$kayit->token)));
+                    $kayit->update(['gonderildi_at' => now()]);
                     $gonderilen++;
                 } catch (\Throwable $e) {
                     Cache::forget('aylik-ilgi-maili:'.$f->id.':'.$bas->format('Y-m'));
+                    $kayit->update(['hata' => mb_substr($e->getMessage(), 0, 250)]);
                     Log::warning('Kurum aylık ilgi maili gönderilemedi', ['facility' => $f->id, 'hata' => $e->getMessage()]);
                 }
             });
@@ -109,13 +115,18 @@ class KurumAylikIlgiMaili extends Command
             }
             $host ??= config('brands.brands.bakimevleri.domains.0');
             $adres = fn (string $yol) => app()->environment('local', 'testing') ? url($yol) : 'https://'.$host.$yol;
+            $kayit = \App\Models\KurumMailKaydi::create(['facility_id' => $f->id, 'tur' => 'aylik_ziyaret', 'ay' => $bas->format('Y-m'),
+                'email' => $f->email, 'token' => \Illuminate\Support\Str::random(32), 'ziyaret_sayisi' => $ziyaret]);
             try {
                 Mail::to($f->email)->sendNow(new KurumAylikZiyaretMail($f, $ziyaret, $tiklama, $ayAdi, $host,
-                    $adres('/kurumlar/'.$f->slug.'/sahiplen'),
-                    $adres('/kurum-bildirim-iptal/'.$f->id.'/'.KurumTalepBildirimi::iptalImzasi($f->id))));
+                    $adres('/kurum-mail/t/'.$kayit->token),
+                    $adres('/kurum-bildirim-iptal/'.$f->id.'/'.KurumTalepBildirimi::iptalImzasi($f->id)),
+                    $adres('/kurum-mail/a/'.$kayit->token)));
+                $kayit->update(['gonderildi_at' => now()]);
                 $gonderilen++;
             } catch (\Throwable $e) {
                 Cache::forget($anahtar);
+                $kayit->update(['hata' => mb_substr($e->getMessage(), 0, 250)]);
                 Log::warning('Kurum aylık ziyaret maili gönderilemedi', ['facility' => $f->id, 'hata' => $e->getMessage()]);
             }
         }

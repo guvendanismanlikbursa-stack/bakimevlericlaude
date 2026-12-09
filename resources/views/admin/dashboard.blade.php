@@ -70,6 +70,7 @@
 @endif
 
 {{-- 23 Ekim 2026: kullanıcının talebi - kurum siteleri özeti (standart/profesyonel, bitişler, son 30 gün). --}}
+@include('admin.kurum-mailleri._ozet')
 @include('admin.facility-websites._ozet')
 @include('admin.expert-websites._ozet')
 

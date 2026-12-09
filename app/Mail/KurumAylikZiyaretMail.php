@@ -18,6 +18,7 @@ class KurumAylikZiyaretMail extends Mailable
         public string $siteAdi,
         public string $sahiplenBaglantisi,
         public string $iptalBaglantisi,
+        public ?string $takipPikseli = null, // 9 Aralık 2026: açılma takibi için görünmez görsel adresi
     ) {}
 
     public function build()
