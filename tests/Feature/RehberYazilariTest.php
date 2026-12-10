@@ -81,7 +81,7 @@ class RehberYazilariTest extends TestCase
         $this->get('/site/bakimevibul')->assertOk()->assertSee('Tüm Makaleler →', false)->assertSee('Alzheimer hastasıyla iletişim');
     }
 
-    // 10 Aralık 2026: yanlış sitedeki kopyası kaldırılan yazı doğru siteye 301; kısa yönlendirme sayfası listede görünmez.
+    // 10 Aralık 2026: yanlış sitedeki kopyası / kısa özet sayfası kaldırılan yazı doğru siteye 301.
     public function test_tasinan_kopya_dogru_siteye_gider_ozet_sayfa_listede_yok(): void
     {
         // Aynı adlı yazı 2 sitede: genel kural ilk bulduğunu seçerdi, harita doğru siteyi (bakimevleri) seçer.
@@ -90,10 +90,11 @@ class RehberYazilariTest extends TestCase
         $this->get('/site/bakimevibul/sayfa/cocuk-doktoruna-ne-zaman-basvurulmali')
             ->assertStatus(301)->assertRedirect('https://bakimevleri.com/sayfa/cocuk-doktoruna-ne-zaman-basvurulmali');
 
-        $this->yazi('kres-secerken-sorulacak-sorular', ['category' => null, 'title' => 'Kısa Kreş Özeti']);
-        $this->yazi('yasli-bakim-normal', ['title' => 'Normal Yaşlı Yazısı']);
-        $this->get('/site/bakimevibul/bakim-rehberi')->assertOk()->assertSee('Normal Yaşlı Yazısı')->assertDontSee('Kısa Kreş Özeti');
-        $this->get('/site/bakimevibul/sayfa/kres-secerken-sorulacak-sorular')->assertOk()->assertSee('Kısa Kreş Özeti');
+        // Kısa özet sayfası kaldırıldı: asıl tam yazıya gider; hedefte yazı yoksa yönlenmez (404).
+        $this->get('/site/bakimeviara/sayfa/kres-secerken-sorulacak-sorular')->assertNotFound();
+        $this->yazi('kres-secerken-sorulacak-sorular', ['brand' => 'bakimevleri', 'category' => 'kres-ve-anaokulu-secimi']);
+        $this->get('/site/bakimeviara/sayfa/kres-secerken-sorulacak-sorular')
+            ->assertStatus(301)->assertRedirect('https://bakimevleri.com/sayfa/kres-secerken-sorulacak-sorular');
     }
 
     public function test_yazi_sayfasi_paylasim_gorseli_ve_yol_bilgisi(): void

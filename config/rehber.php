@@ -69,6 +69,13 @@ return [
             'rehabilitasyonda-beyin-sinir-cerrahisi-sonrasi-surec' => 'bakimeviara',
             'romatolojik-hastaliklarda-rehabilitasyon' => 'bakimeviara',
             'algoloji-kronik-agri-yonetimi' => 'bakimeviara',
+            // 10 Aralık 2026 ikinci tur (kullanıcı: "kusursuz olmalı" - her yazı yalnız kendi sitesinde):
+            'ameliyat-sonrasi-ortopedik-rehabilitasyon' => 'bakimeviara',
+            'inme-sonrasi-norolojik-rehabilitasyon' => 'bakimeviara',
+            'yaslida-rehabilitasyon-geriatri-perspektifi' => 'bakimeviara',
+            'yaslilarda-fizik-tedavi-rehabilitasyon' => 'bakimeviara',
+            'kres-secerken-sorulacak-sorular' => 'bakimevleri',
+            'rehabilitasyon-merkezi-nasil-secilir' => 'bakimeviara',
         ],
         'bakimevleri' => [
             'geriatri-nedir-ne-zaman-basvurulmali' => 'bakimevibul',
@@ -87,14 +94,39 @@ return [
             'yaslida-rehabilitasyon-geriatri-perspektifi' => 'bakimeviara',
             'romatolojik-hastaliklarda-rehabilitasyon' => 'bakimeviara',
             'algoloji-kronik-agri-yonetimi' => 'bakimeviara',
+            // 10 Aralık 2026 ikinci tur (kullanıcı: "kusursuz olmalı" - her yazı yalnız kendi sitesinde):
+            'ozel-egitimde-psikiyatrik-destek-sureci' => 'bakimeviara',
+            'cocuklarda-rehabilitasyon-serebral-palsi' => 'bakimeviara',
+            'rehabilitasyonda-genel-cocuk-sagligi-degerlendirmesi' => 'bakimeviara',
+            'huzurevi-secerken-dikkat-edilmesi-gereken-15-konu' => 'bakimevibul',
+            'rehabilitasyon-merkezi-nasil-secilir' => 'bakimeviara',
+        ],
+        'bakimeviara' => [
+            // 10 Aralık 2026 ikinci tur (kullanıcı: "kusursuz olmalı" - her yazı yalnız kendi sitesinde):
+            'cocuk-alerji-immunoloji-belirtileri' => 'bakimevleri',
+            'cocuk-doktoruna-ne-zaman-basvurulmali' => 'bakimevleri',
+            'cocuk-endokrinolojisi-buyume-gelisim' => 'bakimevleri',
+            'cocuk-enfeksiyon-hastaliklari-tekrarlayan-enfeksiyon' => 'bakimevleri',
+            'cocuk-gastroenterolojisi-beslenme-sorunlari' => 'bakimevleri',
+            'cocuk-gogus-hastaliklari-solunum-sorunlari' => 'bakimevleri',
+            'cocuk-kardiyolojisi-ne-zaman-basvurulmali' => 'bakimevleri',
+            'cocuk-norolojisi-belirtileri-nelerdir' => 'bakimevleri',
+            'cocuk-ortopedisi-duruş-bozuklugu' => 'bakimevleri',
+            'cocuk-psikiyatristine-ne-zaman-basvurulmali' => 'bakimevleri',
+            'geriatri-nedir-ne-zaman-basvurulmali' => 'bakimevibul',
+            'yaslilikta-beyin-sinir-cerrahisi-ne-zaman' => 'bakimevibul',
+            'yaslilikta-endokrinoloji-metabolizma-diyabet' => 'bakimevibul',
+            'yaslilikta-ic-hastaliklari-dahiliye-takibi' => 'bakimevibul',
+            'yaslilikta-kalp-sagligi-kardiyoloji' => 'bakimevibul',
+            'yaslilikta-norolojik-belirtiler-demans' => 'bakimevibul',
+            'yaslilikta-ortopedi-travmatoloji-kirik-riski' => 'bakimevibul',
+            'yaslilikta-ruh-sagligi-psikiyatri' => 'bakimevibul',
+            'huzurevi-secerken-dikkat-edilmesi-gereken-15-konu' => 'bakimevibul',
+            'kres-secerken-sorulacak-sorular' => 'bakimevleri',
         ],
     ],
 
-    // 10 Aralık 2026: başka sitedeki asıl yazıya yönlendiren birkaç cümlelik özet sayfalar makale listesinde gösterilmez
-    // (adresleri açık kalır).
-    'listede_gizli' => [
-        'bakimevleri' => ['huzurevi-secerken-dikkat-edilmesi-gereken-15-konu', 'rehabilitasyon-merkezi-nasil-secilir'],
-        'bakimevibul' => ['kres-secerken-sorulacak-sorular', 'rehabilitasyon-merkezi-nasil-secilir'],
-        'bakimeviara' => ['huzurevi-secerken-dikkat-edilmesi-gereken-15-konu', 'kres-secerken-sorulacak-sorular'],
-    ],
+    // 10 Aralık 2026: başka sitedeki asıl yazıya yönlendiren kısa özet sayfalar önce listede gizlendi, sonra kaldırılıp
+    // 'tasinan' ile asıl yazıya yönlendirildi; liste boş kaldı (yeni kısa özet sayfa açılırsa buraya eklenir).
+    'listede_gizli' => [],
 ];
