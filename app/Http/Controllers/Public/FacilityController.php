@@ -161,13 +161,28 @@ class FacilityController extends Controller
 
         $nearbyFacilities = [];
         if ($request->filled('lat') && $request->filled('lng') && is_numeric($request->lat) && is_numeric($request->lng)) {
+            // 10 Aralık 2026: canlı hata (bellek 128 MB aşıldı) - bölümdeki TÜM kurumlar fotoğraflarıyla yükleniyordu.
+            // Artık yalnız 100 km'lik kutudaki kurumların koordinatı çekilir; ilişkiler yalnız en yakın 6 kurum için yüklenir.
+            $lat = (float) $request->lat;
+            $lng = (float) $request->lng;
+            $dLat = 100 / 111;
+            $dLng = 100 / (111 * max(cos(deg2rad($lat)), 0.1));
             $candidates = Facility::discoverable()
                 ->forBrand($scope)
                 ->whereNotNull('lat')->whereNotNull('lng')
-                ->with(['city', 'category', 'images'])->withCount(['approvedReviews', 'googleReviews'])
-                ->get();
+                ->whereBetween('lat', [$lat - $dLat, $lat + $dLat])
+                ->whereBetween('lng', [$lng - $dLng, $lng + $dLng])
+                ->get(['facilities.id', 'facilities.lat', 'facilities.lng']);
 
-            $nearbyFacilities = $geo->nearestFacilities($candidates, (float) $request->lat, (float) $request->lng);
+            $yakinlar = $geo->nearestFacilities($candidates, $lat, $lng);
+            $tam = Facility::whereIn('id', array_map(fn ($r) => $r['facility']->id, $yakinlar))
+                ->with(['city', 'category', 'images'])->withCount(['approvedReviews', 'googleReviews'])
+                ->get()->keyBy('id');
+            foreach ($yakinlar as $r) {
+                if (isset($tam[$r['facility']->id])) {
+                    $nearbyFacilities[] = ['facility' => $tam[$r['facility']->id], 'distance_km' => $r['distance_km']];
+                }
+            }
         }
 
         return view("themes.{$brand['theme']}.facilities.index", compact(
