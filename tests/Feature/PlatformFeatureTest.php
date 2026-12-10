@@ -9992,6 +9992,37 @@ Metin {standart_fiyat}"])->assertRedirect();
 
     // 6 Aralık 2026 (deneme planı 4. adım): aile "benzer kurumlara da sor" derse talep en yakın 3 benzer kuruma kopyalanır
     // (toplam 4); önce aynı ilçe, sahipli/anlaşmalı/başka il/başka tür kurum seçilmez; kutu kaldırılırsa kopya yok.
+    // 10 Aralık 2026: Ücret ve Bilgi Talepleri filtreleri birlikte çalışır, eski kayıtlar da bulunur, işlem sonrası yer korunur.
+    public function test_ucret_bilgi_talepleri_filtreleri_birlikte_calisir(): void
+    {
+        $bursa = City::firstOrCreate(['slug' => 'bursa'], ['name' => 'Bursa']);
+        $bursaKurum = $this->facility('Filtre Bursa Kurum', $this->rehabCategory, false);
+        $bursaKurum->forceFill(['city_id' => $bursa->id, 'phone' => '05321112233'])->save();
+        $istKurum = $this->facility('Filtre Istanbul Kurum', $this->rehabCategory, false);
+
+        $yeni = fn (Facility $k, string $ad, array $ek = []) => tap(\App\Models\FacilityInterestLead::create($ek + ['facility_id' => $k->id, 'full_name' => $ad, 'phone' => '0555 111 22 33', 'source' => 'form', 'brand' => 'bakimevleri']));
+        $yeni($bursaKurum, 'Bursa Arayan Veli', ['source' => 'arama']);
+        $yeni($bursaKurum, 'Bursa Islenmis Veli', ['sent_to_facility_at' => now()]);
+        $eski = $yeni($istKurum, 'Cok Eski Veli', ['message' => 'eski kış talebi']);
+        $eski->forceFill(['created_at' => now()->subYear()])->save();
+        // Eski 500 kayıt sınırını aşacak kadar yeni kayıt.
+        foreach (range(1, 505) as $n) {
+            \App\Models\FacilityInterestLead::create(['facility_id' => $istKurum->id, 'full_name' => 'Dolgu '.$n, 'phone' => '05550000000', 'brand' => 'bakimevleri']);
+        }
+
+        $admin = $this->withSession(['admin_id' => $this->admin->id]);
+        $admin->get('/admin/ucret-bilgi-talepleri?il='.$bursa->id)->assertOk()
+            ->assertSee('Bursa Arayan Veli')->assertSee('Bursa Islenmis Veli')->assertDontSee('Dolgu 1')->assertSee('<strong>2</strong> talep bulundu', false);
+        $admin->get('/admin/ucret-bilgi-talepleri?il='.$bursa->id.'&islem=bekleyen&kaynak=arama')->assertOk()
+            ->assertSee('Bursa Arayan Veli')->assertDontSee('Bursa Islenmis Veli');
+        $admin->get('/admin/ucret-bilgi-talepleri?q=kış talebi')->assertOk()->assertSee('Cok Eski Veli')->assertSee('<strong>1</strong> talep bulundu', false);
+        $admin->get('/admin/ucret-bilgi-talepleri?q=Cok+Eski&tarih=30')->assertOk()->assertDontSee('Cok Eski Veli');
+        $admin->get('/admin/ucret-bilgi-talepleri?q=Filtre+Bursa&scope=islem_yapildi')->assertOk()->assertSee('Bursa Islenmis Veli')->assertDontSee('Bursa Arayan Veli');
+        $admin->get('/admin/ucret-bilgi-talepleri?durum=tel_yok&q=Veli')->assertOk()->assertSee('Cok Eski Veli')->assertDontSee('Bursa Arayan Veli');
+        $admin->get('/admin/ucret-bilgi-talepleri?talep=teklif&q=Veli')->assertOk()->assertSee('<strong>0</strong> talep bulundu', false);
+        $admin->get('/admin/ucret-bilgi-talepleri?page=17')->assertOk()->assertSee('Cok Eski Veli')->assertSee('data-yer-koru', false);
+    }
+
     public function test_benzer_kurumlara_da_sor_en_yakin_uc_kuruma_kopyalar(): void
     {
         $f = $this->rehabFacility;

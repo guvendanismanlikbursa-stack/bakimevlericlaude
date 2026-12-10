@@ -3,9 +3,12 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Models\City;
+use App\Models\Facility;
 use App\Models\FacilityInterestLead;
 use App\Models\OfferRequest;
 use Illuminate\Http\Request;
+use Illuminate\Support\Carbon;
 use Illuminate\Pagination\LengthAwarePaginator;
 
 // 30 Eylul 2026: kullanicinin talebi - "ilgi ve talep ayni sey, neden iki
@@ -21,63 +24,189 @@ class FeeInfoRequestController extends Controller
     /** @var \Illuminate\Support\Collection asıl talep id → benzer kurum kopyaları */
     private $kopyalar;
 
+    private ?array $cepsizKurumlar = null;
+
+    // 10 Aralık 2026 (kullanıcı isteği): filtreler birlikte çalışır ve veritabanında uygulanır (eski 500 kayıt sınırı
+    // kalktı); sekmeler kısayol olarak kalır, sekme sayıları diğer filtrelere göre hesaplanır.
+    private const SEKMELER = ['tumu', 'bekleyen', 'islem_yapildi', 'gercek', 'benzer', 'anlasmali', 'on_kayitli', 'sahipli'];
+
     public function index(Request $request)
     {
-        $scope = $request->query('scope', 'tumu');
+        $scope = in_array($request->query('scope'), self::SEKMELER, true) ? $request->query('scope') : 'tumu';
+        $f = $this->filtreler($request);
 
-        $offerRequests = OfferRequest::with('facility.city')->withCount('messages')->whereNotNull('facility_id')->latest()->limit(500)->get()
-            ->map(fn (OfferRequest $r) => $this->normalizeOffer($r));
-
-        $leadModelleri = FacilityInterestLead::with('facility.city', 'benzerKaynak.facility')->latest()->limit(500)->get();
-        // 7 Aralık 2026: asıl talebin hangi benzer kurumlara kopyalandığı (bkz. KurumTalepBildirimi::benzerKurumlaraKopyala).
-        $this->kopyalar = FacilityInterestLead::with('facility:id,name')->whereIn('benzer_kaynak_id', $leadModelleri->pluck('id'))->get()->groupBy('benzer_kaynak_id');
-        $interestLeads = $leadModelleri->map(fn (FacilityInterestLead $l) => $this->normalizeLead($l));
-
-        // 5 Ekim 2026: kullanicinin talebi - "İşlem Yapıldı" sekmesi olmali
-        // ki islenmis talepler "bekleyen/yeni" gorunumunden ayrilsin, surekli
-        // aktif gibi gorunmesin. sent_to_facility_at artik hem WhatsApp
-        // gonderiminde hem elle "İşlem Yapıldı" isaretlemesinde doluyor
-        // (bkz. sendWhatsapp/markHandled) - "islendi" ile ayni anlam.
-        $all = $offerRequests->concat($interestLeads)
-            ->filter(fn ($row) => $row !== null)
-            ->when($scope === 'anlasmali', fn ($c) => $c->where('kurum_durumu', 'anlasmali'))
-            ->when($scope === 'on_kayitli', fn ($c) => $c->where('kurum_durumu', 'on_kayitli'))
-            ->when($scope === 'sahipli', fn ($c) => $c->where('kurum_durumu', 'sahipli'))
-            ->when($scope === 'bekleyen', fn ($c) => $c->where('kurum_durumu', '!=', 'sahipli')->whereNull('sent_to_facility_at'))
-            ->when($scope === 'islem_yapildi', fn ($c) => $c->whereNotNull('sent_to_facility_at'))
-            // 7 Aralık 2026: ailenin kendi seçtiği kuruma gelen talep / "benzer kurumlara da sor" kopyası.
-            ->when($scope === 'gercek', fn ($c) => $c->where('benzer', false))
-            ->when($scope === 'benzer', fn ($c) => $c->where('benzer', true))
-            ->sortByDesc('created_at')
+        // Seçilen sekme + filtrelere uyan kayıtların yalnız id/tarihleri çekilir, sayfadaki 30 kayıt sonra tam yüklenir.
+        $anahtarlar = $this->sorgu('teklif', $f, $scope)?->get(['id', 'created_at'])->map(fn ($r) => ['tur' => 'teklif', 'id' => $r->id, 'created_at' => $r->created_at]) ?? collect();
+        $anahtarlar = $anahtarlar->concat($this->sorgu('ilgi', $f, $scope)?->get(['id', 'created_at'])->map(fn ($r) => ['tur' => 'ilgi', 'id' => $r->id, 'created_at' => $r->created_at]) ?? collect())
+            ->sortByDesc(fn ($r) => $r['created_at']?->timestamp.'-'.str_pad((string) $r['id'], 10, '0', STR_PAD_LEFT))
             ->values();
 
-        // Filtre uygulanmadan ONCEKI toplam sayilar (sekme basliklarinda
-        // "12" gibi rakamlar) her zaman TAM listeden hesaplanir, $all
-        // zaten $scope'a gore filtrelenmis olabilir.
-        $tamListe = $offerRequests->concat($interestLeads)->filter(fn ($row) => $row !== null);
-        $sayilar = [
-            'tumu' => $tamListe->count(),
-            'anlasmali' => $tamListe->where('kurum_durumu', 'anlasmali')->count(),
-            'on_kayitli' => $tamListe->where('kurum_durumu', 'on_kayitli')->count(),
-            'sahipli' => $tamListe->where('kurum_durumu', 'sahipli')->count(),
-            'bekleyen' => $tamListe->where('kurum_durumu', '!=', 'sahipli')->whereNull('sent_to_facility_at')->count(),
-            'islem_yapildi' => $tamListe->whereNotNull('sent_to_facility_at')->count(),
-            'gercek' => $tamListe->where('benzer', false)->count(),
-            'benzer' => $tamListe->where('benzer', true)->count(),
-        ];
+        $sayilar = [];
+        foreach (self::SEKMELER as $sekme) {
+            $sayilar[$sekme] = (int) ($this->sorgu('teklif', $f, $sekme)?->count() ?? 0) + (int) ($this->sorgu('ilgi', $f, $sekme)?->count() ?? 0);
+        }
 
-        $page = (int) $request->query('page', 1);
         $perPage = 30;
-        $items = new LengthAwarePaginator(
-            $all->forPage($page, $perPage)->values(),
-            $all->count(),
-            $perPage,
-            $page,
-            ['path' => $request->url(), 'query' => $request->query()]
-        );
+        $page = max(1, (int) $request->query('page', 1));
+        $sayfa = $anahtarlar->forPage($page, $perPage)->values();
 
-        return view('admin.fee-info-requests.index', ['items' => $items, 'scope' => $scope, 'sayilar' => $sayilar]
-            + FacilityInterestLeadController::denemeOzeti());
+        $teklifler = OfferRequest::with('facility.city')->withCount('messages')->whereIn('id', $sayfa->where('tur', 'teklif')->pluck('id'))->get()->keyBy('id');
+        $ilgiler = FacilityInterestLead::with('facility.city', 'benzerKaynak.facility')->whereIn('id', $sayfa->where('tur', 'ilgi')->pluck('id'))->get()->keyBy('id');
+        // 7 Aralık 2026: asıl talebin hangi benzer kurumlara kopyalandığı (bkz. KurumTalepBildirimi::benzerKurumlaraKopyala).
+        $this->kopyalar = FacilityInterestLead::with('facility:id,name')->whereIn('benzer_kaynak_id', $ilgiler->keys())->get()->groupBy('benzer_kaynak_id');
+
+        $satirlar = $sayfa->map(fn ($k) => $k['tur'] === 'teklif'
+            ? (isset($teklifler[$k['id']]) ? $this->normalizeOffer($teklifler[$k['id']]) : null)
+            : (isset($ilgiler[$k['id']]) ? $this->normalizeLead($ilgiler[$k['id']]) : null))
+            ->filter()->values();
+
+        $items = new LengthAwarePaginator($satirlar, $anahtarlar->count(), $perPage, $page,
+            ['path' => $request->url(), 'query' => $request->query()]);
+
+        // İl listesi: yalnız talep gelmiş kurumların illeri.
+        $talepKurumlari = OfferRequest::whereNotNull('facility_id')->distinct()->pluck('facility_id')
+            ->concat(FacilityInterestLead::distinct()->pluck('facility_id'))->unique();
+        $iller = City::whereIn('id', Facility::whereIn('id', $talepKurumlari)->distinct()->pluck('city_id'))->orderBy('name')->get(['id', 'name']);
+
+        return view('admin.fee-info-requests.index', [
+            'items' => $items, 'scope' => $scope, 'sayilar' => $sayilar, 'f' => $f, 'iller' => $iller,
+            'filtreVar' => collect($f)->filter(fn ($v) => filled($v))->isNotEmpty(),
+        ] + FacilityInterestLeadController::denemeOzeti());
+    }
+
+    private function filtreler(Request $request): array
+    {
+        $secim = fn (string $ad, array $izinli) => in_array($request->query($ad), $izinli, true) ? $request->query($ad) : null;
+        $tarih = fn (string $ad) => preg_match('/^\d{4}-\d{2}-\d{2}$/', (string) $request->query($ad)) ? $request->query($ad) : null;
+
+        return [
+            'q' => mb_substr(trim((string) $request->query('q', '')), 0, 100) ?: null,
+            'il' => ctype_digit((string) $request->query('il')) ? (int) $request->query('il') : null,
+            'tarih' => $secim('tarih', ['bugun', '7', '30', 'bu_ay', 'gecen_ay', 'ozel']),
+            'bas' => $tarih('bas'),
+            'bit' => $tarih('bit'),
+            'islem' => $secim('islem', ['bekleyen', 'yapildi']),
+            'kurum' => $secim('kurum', ['anlasmali', 'on_kayitli', 'sahipli']),
+            'talep' => $secim('talep', ['gercek', 'benzer', 'teklif']),
+            'kaynak' => $secim('kaynak', ['form', 'arama', 'whatsapp']),
+            'durum' => $secim('durum', ['uye', 'deneme', 'mail_yok', 'tel_yok']),
+        ];
+    }
+
+    /** Bir tablonun filtrelenmiş sorgusu; o tabloda hiçbir kayıt eşleşemezse null. */
+    private function sorgu(string $tur, array $f, string $scope)
+    {
+        $teklif = $tur === 'teklif';
+        // Teklif talebinin "kaynağı" her zaman formdur, "benzer kopyası" ve kurum maili kavramı yoktur.
+        if ($teklif && (in_array($f['kaynak'], ['arama', 'whatsapp'], true) || $f['talep'] === 'benzer' || $scope === 'benzer' || $f['durum'] === 'mail_yok')) {
+            return null;
+        }
+        if (! $teklif && $f['talep'] === 'teklif') {
+            return null;
+        }
+
+        $q = $teklif ? OfferRequest::query()->whereNotNull('facility_id') : FacilityInterestLead::query();
+
+        // Kurum koşulları (silinmiş kurumun talebi listede hiç görünmez - eski davranış).
+        $kurumDurumu = function ($fq, string $durum) {
+            match ($durum) {
+                'anlasmali' => $fq->where('is_broker_managed', true),
+                'sahipli' => $fq->where('is_broker_managed', false)->where('is_claimed', true),
+                'on_kayitli' => $fq->where('is_broker_managed', false)->where('is_claimed', false),
+                'sahipli_degil' => $fq->where(fn ($w) => $w->where('is_broker_managed', true)->orWhere('is_claimed', false)),
+            };
+        };
+        $q->whereHas('facility', function ($fq) use ($f, $scope, $kurumDurumu) {
+            if ($f['il']) {
+                $fq->where('city_id', $f['il']);
+            }
+            if ($f['kurum']) {
+                $kurumDurumu($fq, $f['kurum']);
+            }
+            if (in_array($scope, ['anlasmali', 'on_kayitli', 'sahipli'], true)) {
+                $kurumDurumu($fq, $scope);
+            }
+            if ($scope === 'bekleyen' || $f['islem'] === 'bekleyen' || $f['durum'] === 'mail_yok') {
+                $kurumDurumu($fq, $f['durum'] === 'mail_yok' ? 'on_kayitli' : 'sahipli_degil');
+            }
+            if ($f['durum'] === 'uye') {
+                $fq->where('is_subscribed', true)->whereDate('subscription_paid_until', '>=', now()->toDateString());
+            } elseif ($f['durum'] === 'deneme') {
+                $fq->whereNotNull('trial_started_at')->where('trial_ends_at', '>', now());
+            } elseif ($f['durum'] === 'tel_yok') {
+                $fq->whereIn('id', $this->cepTelefonuOlmayanKurumlar());
+            }
+        });
+
+        if ($scope === 'bekleyen' || $f['islem'] === 'bekleyen') {
+            $q->whereNull('sent_to_facility_at');
+        }
+        if ($scope === 'islem_yapildi' || $f['islem'] === 'yapildi') {
+            $q->whereNotNull('sent_to_facility_at');
+        }
+        if (! $teklif) {
+            if ($scope === 'gercek' || $f['talep'] === 'gercek') {
+                $q->whereNull('benzer_kaynak_id');
+            }
+            if ($scope === 'benzer' || $f['talep'] === 'benzer') {
+                $q->whereNotNull('benzer_kaynak_id');
+            }
+            if ($f['kaynak'] === 'form') {
+                $q->where(fn ($w) => $w->whereNull('source')->orWhereNotIn('source', ['arama', 'whatsapp']));
+            } elseif ($f['kaynak']) {
+                $q->where('source', $f['kaynak']);
+            }
+            if ($f['durum'] === 'mail_yok') {
+                $q->whereNull('kurum_mail_at')->whereNull('kurum_ozet_at');
+            }
+        }
+
+        if ($f['q']) {
+            $ara = '%'.addcslashes($f['q'], '%_\\').'%';
+            $rakam = preg_replace('/\D+/', '', $f['q']);
+            $q->where(function ($w) use ($ara, $rakam) {
+                $w->where('full_name', 'like', $ara)->orWhere('phone', 'like', $ara)->orWhere('email', 'like', $ara)
+                    ->orWhere('message', 'like', $ara)
+                    ->orWhereHas('facility', fn ($fq) => $fq->where('name', 'like', $ara));
+                // Telefon boşluklu/tireli kayıtlı olabilir: yalnız rakamlarla da eşleştir (son 7+ hane).
+                if (strlen($rakam) >= 7) {
+                    $w->orWhereRaw("REPLACE(REPLACE(REPLACE(REPLACE(phone, ' ', ''), '-', ''), '(', ''), ')', '') like ?", ['%'.substr($rakam, -10).'%']);
+                }
+            });
+        }
+
+        [$bas, $bit] = $this->tarihAraligi($f);
+        if ($bas) {
+            $q->where('created_at', '>=', $bas);
+        }
+        if ($bit) {
+            $q->where('created_at', '<=', $bit);
+        }
+
+        return $q;
+    }
+
+    private function tarihAraligi(array $f): array
+    {
+        return match ($f['tarih']) {
+            'bugun' => [now()->startOfDay(), null],
+            '7' => [now()->subDays(7), null],
+            '30' => [now()->subDays(30), null],
+            'bu_ay' => [now()->startOfMonth(), null],
+            'gecen_ay' => [now()->subMonthNoOverflow()->startOfMonth(), now()->subMonthNoOverflow()->endOfMonth()],
+            'ozel' => [$f['bas'] ? Carbon::parse($f['bas'])->startOfDay() : null, $f['bit'] ? Carbon::parse($f['bit'])->endOfDay() : null],
+            default => [null, null],
+        };
+    }
+
+    /** Talep gelmiş kurumlardan cep telefonu olmayanlar (sabit hat / geçersiz) - WhatsApp gönderilemeyenler. */
+    private function cepTelefonuOlmayanKurumlar(): array
+    {
+        return $this->cepsizKurumlar ??= Facility::whereIn('id', OfferRequest::whereNotNull('facility_id')->distinct()->pluck('facility_id')
+            ->concat(FacilityInterestLead::distinct()->pluck('facility_id'))->unique())
+            ->get(['id', 'phone'])
+            ->filter(fn ($k) => classify_phone_type($k->phone) !== 'mobile')
+            ->pluck('id')->all();
     }
 
     public function sendWhatsapp(Request $request, string $type, int $id)

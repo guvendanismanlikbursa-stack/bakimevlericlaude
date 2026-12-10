@@ -7,14 +7,71 @@
 
 @include('admin.facility-interest-leads._deneme-ozeti')
 
-<div class="flex gap-2 mb-4 flex-wrap">
+{{-- 10 Aralık 2026 (kullanıcı isteği): sekmeler kısayol, altındaki filtreler birlikte çalışır; sekme sayıları filtrelere göre. --}}
+<div class="flex gap-2 mb-3 flex-wrap">
   @foreach(['tumu' => 'Tümü', 'bekleyen' => 'Bekleyen', 'islem_yapildi' => 'İşlem Yapıldı', 'gercek' => '⭐ Gerçek talepler', 'benzer' => '🔁 Benzer kurum kopyaları', 'anlasmali' => 'Anlaşmalı', 'on_kayitli' => 'Ön Kayıtlı', 'sahipli' => 'Sahipli (salt görüntüleme)'] as $k => $label)
-    <a href="{{ route('admin.fee-info-requests.index', ['scope' => $k]) }}"
+    <a href="{{ route('admin.fee-info-requests.index', array_filter($f, fn ($v) => filled($v)) + ['scope' => $k]) }}"
        class="px-4 py-2 rounded-lg text-sm font-semibold border {{ $scope === $k ? 'bg-gray-900 text-white border-gray-900' : 'bg-white text-gray-700 border-gray-200 hover:border-gray-400' }}">
       {{ $label }} <span class="opacity-70">({{ $sayilar[$k] }})</span>
     </a>
   @endforeach
 </div>
+
+@php
+  $secKutu = 'w-full border border-gray-200 rounded-lg px-2 py-2 text-sm bg-white';
+@endphp
+<form method="GET" action="{{ route('admin.fee-info-requests.index') }}" class="bg-white rounded-xl shadow-sm p-3 mb-3" id="talep-filtre">
+  <input type="hidden" name="scope" value="{{ $scope }}">
+  <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:8px;">
+    <div style="grid-column:1/-1;">
+      <label class="block text-xs text-gray-500 mb-1">Ara (aile adı, telefon, e-posta, kurum adı, mesaj)</label>
+      <input type="search" name="q" value="{{ $f['q'] }}" placeholder="Örn. Ayşe, 0532…, Huzur Evi" class="{{ $secKutu }}">
+    </div>
+    <div>
+      <label class="block text-xs text-gray-500 mb-1">İl</label>
+      <select name="il" class="{{ $secKutu }}">
+        <option value="">Tüm iller</option>
+        @foreach($iller as $il)<option value="{{ $il->id }}" @selected((int) $f['il'] === (int) $il->id)>{{ $il->name }}</option>@endforeach
+      </select>
+    </div>
+    <div>
+      <label class="block text-xs text-gray-500 mb-1">Tarih</label>
+      <select name="tarih" class="{{ $secKutu }}" onchange="document.getElementById('ozel-tarih').style.display = this.value === 'ozel' ? 'grid' : 'none'">
+        @foreach(['' => 'Tüm zamanlar', 'bugun' => 'Bugün', '7' => 'Son 7 gün', '30' => 'Son 30 gün', 'bu_ay' => 'Bu ay', 'gecen_ay' => 'Geçen ay', 'ozel' => 'İki tarih arası…'] as $v => $ad)
+          <option value="{{ $v }}" @selected((string) $f['tarih'] === (string) $v)>{{ $ad }}</option>
+        @endforeach
+      </select>
+    </div>
+    <div id="ozel-tarih" style="grid-column:1/-1;display:{{ $f['tarih'] === 'ozel' ? 'grid' : 'none' }};grid-template-columns:1fr 1fr;gap:8px;">
+      <div><label class="block text-xs text-gray-500 mb-1">Başlangıç</label><input type="date" name="bas" value="{{ $f['bas'] }}" class="{{ $secKutu }}"></div>
+      <div><label class="block text-xs text-gray-500 mb-1">Bitiş</label><input type="date" name="bit" value="{{ $f['bit'] }}" class="{{ $secKutu }}"></div>
+    </div>
+    @php
+      $secimler = [
+      'islem' => ['Durum', ['' => 'Hepsi', 'bekleyen' => 'Bekleyen', 'yapildi' => 'İşlem yapıldı']],
+      'kurum' => ['Kurum türü', ['' => 'Hepsi', 'anlasmali' => 'Anlaşmalı', 'on_kayitli' => 'Ön kayıtlı', 'sahipli' => 'Sahipli']],
+      'talep' => ['Talep', ['' => 'Hepsi', 'gercek' => '⭐ Gerçek talep', 'benzer' => '🔁 Benzer kurum kopyası', 'teklif' => 'Teklif talebi']],
+      'kaynak' => ['Nereden geldi', ['' => 'Hepsi', 'form' => 'Form', 'arama' => '📞 "Ara" düğmesi', 'whatsapp' => '💬 "WhatsApp" düğmesi']],
+      'durum' => ['Kurumun durumu', ['' => 'Hepsi', 'uye' => '★ Üye', 'deneme' => '⏳ Deneme sürüyor', 'mail_yok' => '✉ Kuruma mail gitmedi', 'tel_yok' => '📵 Cep telefonu yok / sabit hat']],
+    ];
+    @endphp
+    @foreach($secimler as $ad => [$etiket, $secenekler])
+      <div>
+        <label class="block text-xs text-gray-500 mb-1">{{ $etiket }}</label>
+        <select name="{{ $ad }}" class="{{ $secKutu }}">
+          @foreach($secenekler as $v => $yazi)<option value="{{ $v }}" @selected((string) $f[$ad] === (string) $v)>{{ $yazi }}</option>@endforeach
+        </select>
+      </div>
+    @endforeach
+    <div class="flex items-end gap-2">
+      <button class="flex-1 bg-gray-900 text-white rounded-lg px-3 py-2 text-sm font-semibold">Filtrele</button>
+      @if($filtreVar)
+        <a href="{{ route('admin.fee-info-requests.index', ['scope' => $scope]) }}" class="flex-1 text-center border border-gray-200 rounded-lg px-3 py-2 text-sm font-semibold text-gray-700">Temizle</a>
+      @endif
+    </div>
+  </div>
+</form>
+<p class="text-sm text-gray-600 mb-2"><strong>{{ number_format($items->total(), 0, ',', '.') }}</strong> talep bulundu{{ $filtreVar ? ' (filtreli)' : '' }}.</p>
 
 {{-- 11 Ekim 2026: kullanicinin talebi - genis <table> yerine flex-wrap
      kart (bkz. admin/facilities/_results.blade.php ayni desen). --}}
@@ -23,7 +80,7 @@
     @php
       $rozet = ['anlasmali' => ['🤝 Anlaşmalı', 'text-amber-700'], 'on_kayitli' => ['Ön Kayıtlı', 'text-gray-400'], 'sahipli' => ['✓ Sahipli', 'text-green-700']][$r['kurum_durumu']];
     @endphp
-    <div class="p-4 flex flex-col gap-2">
+    <div class="p-4 flex flex-col gap-2" id="talep-{{ $r['tur'] }}-{{ $r['id'] }}">
       <div class="flex items-start justify-between gap-3 flex-wrap">
         <div class="min-w-0">
           <div class="font-bold text-gray-900">{{ $r['full_name'] }} <span class="font-normal text-gray-500">· {{ $r['phone'] }}@if($r['email']) · {{ $r['email'] }}@endif</span></div>
@@ -88,12 +145,12 @@
             @endif
             @php($ilgiOnKayitli = $r['tur'] === 'ilgi' && $r['kurum_durumu'] === 'on_kayitli')
             @if(! $r['sent_to_facility_at'] || ($ilgiOnKayitli && filled($r['kurum']->email) && ! $r['lead']->kurum_mail_at && ! $r['lead']->kurum_ozet_at))
-              <form method="POST" action="{{ route('admin.fee-info-requests.mark-handled', ['type' => $r['tur'], 'id' => $r['id']]) }}" class="inline">
+              <form method="POST" action="{{ route('admin.fee-info-requests.mark-handled', ['type' => $r['tur'], 'id' => $r['id']]) }}" class="inline" data-yer-koru>
                 @csrf
                 <button class="text-blue-700 text-sm font-semibold whitespace-nowrap">{{ $r['sent_to_facility_at'] ? '✉ Kuruma mail gönder' : 'İşlem Yapıldı' }}{{ ! $r['sent_to_facility_at'] && $ilgiOnKayitli && filled($r['kurum']->email) ? ' (mail gönder)' : '' }}</button>
               </form>
             @endif
-            <form method="POST" action="{{ route('admin.fee-info-requests.destroy', ['type' => $r['tur'], 'id' => $r['id']]) }}" class="inline" onsubmit="return confirm('Bu talep silinsin mi?');">
+            <form method="POST" action="{{ route('admin.fee-info-requests.destroy', ['type' => $r['tur'], 'id' => $r['id']]) }}" class="inline" data-yer-koru onsubmit="return confirm('Bu talep silinsin mi?');">
               @csrf @method('DELETE')
               <button class="text-red-600 text-sm font-semibold whitespace-nowrap">Sil</button>
             </form>
@@ -106,4 +163,26 @@
   @endforelse
 </div>
 <div class="mt-6">{{ $items->links() }}</div>
+
+{{-- 10 Aralık 2026 (kullanıcı isteği): aşağıdaki bir talepte işlem yapınca sayfa yenilenince en üste atmasın.
+     Gönderimden hemen önce kaydırma yeri saklanır, sayfa geri gelince aynı yere dönülür (1 dakika geçerli). --}}
+<script>
+(function () {
+  var ANAHTAR = 'ucretBilgiTalepYeri';
+  try {
+    var kayit = JSON.parse(sessionStorage.getItem(ANAHTAR) || 'null');
+    sessionStorage.removeItem(ANAHTAR);
+    if (kayit && kayit.yol === location.pathname && Date.now() - kayit.zaman < 60000) {
+      if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
+      var don = function () { window.scrollTo(0, kayit.y); };
+      don();
+      window.addEventListener('load', don);
+    }
+  } catch (e) {}
+  document.addEventListener('submit', function (e) {
+    if (!e.target.hasAttribute('data-yer-koru') || e.defaultPrevented) return;
+    try { sessionStorage.setItem(ANAHTAR, JSON.stringify({ yol: location.pathname, y: window.scrollY, zaman: Date.now() })); } catch (err) {}
+  });
+})();
+</script>
 @endsection
