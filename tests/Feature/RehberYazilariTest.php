@@ -57,6 +57,30 @@ class RehberYazilariTest extends TestCase
         $this->get('/site/bakimevibul/bakim-rehberi?page=2')->assertOk()->assertSee('Sayfa 2', false);
     }
 
+    // 10 Aralık 2026: Makaleler - menü bağlantısı, arama, sıralama, öne çıkan yazı, ana sayfa bölümü.
+    public function test_makaleler_arama_siralama_menu_ve_ana_sayfa(): void
+    {
+        $this->yazi('yasli-bakim-zeytin', ['title' => 'Zeytinyağlı beslenme önerileri', 'cover_path' => 'images/rehber/bakimevibul/z.jpg', 'published_at' => now()->subDays(3)]);
+        $this->yazi('yasli-bakim-alzheimer', ['title' => 'Alzheimer hastasıyla iletişim', 'body' => '<p>Sabırlı olun ve sakin konuşun.</p>', 'cover_path' => 'images/rehber/bakimevibul/a.jpg', 'published_at' => now()->subDay()]);
+        $this->yazi('yasli-bakim-baska', ['brand' => 'bakimeviara', 'title' => 'Alzheimer başka site', 'category' => 'ozel-egitim']);
+
+        $liste = $this->get('/site/bakimevibul/bakim-rehberi')->assertOk()
+            ->assertSee('>Makaleler</a>', false)->assertSee('En yeni yazı')->assertSee('dk okuma')->assertSee('name="q"', false)
+            ->assertSee('index,follow', false);
+        $this->assertSame(1, substr_count($liste->getContent(), '>Alzheimer hastasıyla iletişim<'));
+
+        // İçerikte geçen kelime de bulunur; başka sitenin yazısı çıkmaz; arama sayfası noindex.
+        $this->get('/site/bakimevibul/bakim-rehberi?q=sakin')->assertOk()
+            ->assertSee('Alzheimer hastasıyla iletişim')->assertDontSee('Zeytinyağlı')->assertSee('noindex,follow', false)->assertSee('1 yazı bulundu', false);
+        $this->get('/site/bakimevibul/bakim-rehberi?q=alzheimer')->assertOk()->assertDontSee('Alzheimer başka site');
+        $this->get('/site/bakimevibul/bakim-rehberi?q=yokboylebirsey')->assertOk()->assertSee('ile ilgili yazı bulunamadı', false);
+
+        $az = $this->get('/site/bakimevibul/bakim-rehberi?sirala=az')->assertOk()->assertDontSee('En yeni yazı')->getContent();
+        $this->assertLessThan(strpos($az, 'Zeytinyağlı'), strpos($az, 'Alzheimer hastasıyla'));
+
+        $this->get('/site/bakimevibul')->assertOk()->assertSee('Tüm Makaleler →', false)->assertSee('Alzheimer hastasıyla iletişim');
+    }
+
     public function test_yazi_sayfasi_paylasim_gorseli_ve_yol_bilgisi(): void
     {
         $this->yazi('yasli-bakim-k', ['cover_path' => 'images/rehber/bakimevibul/yasli-bakim-k.jpg']);

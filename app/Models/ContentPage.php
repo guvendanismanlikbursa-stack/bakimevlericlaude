@@ -103,6 +103,12 @@ class ContentPage extends Model
         ])->values();
     }
 
+    /** 10 Aralık 2026: kartlarda "x dk okuma" (dakikada ~200 kelime). */
+    public function okumaDakika(): int
+    {
+        return max(1, (int) round(count(preg_split('/\s+/u', trim(strip_tags((string) $this->body)), -1, PREG_SPLIT_NO_EMPTY)) / 200));
+    }
+
     public function kapakUrl(): ?string
     {
         return $this->cover_path ? asset($this->cover_path).'?v='.substr(md5((string) $this->updated_at), 0, 6) : null;

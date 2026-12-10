@@ -353,6 +353,7 @@ if (new URLSearchParams(window.location.search).has('page')) {
       <a href="{{ brand_route('engagement.compare') }}" class="hover:text-white">Karşılaştır</a>
       @if(session('family_user_id'))<a href="{{ brand_route('engagement.favorites') }}" class="hover:text-white">Favoriler</a>@endif
       <a href="{{ brand_route('facilities.index') }}" class="hover:text-white">Kurumları Bul</a>
+      <a href="{{ brand_route('guides.index') }}" class="hover:text-white">Makaleler</a>
       @if(membership_live()) <a href="{{ brand_route('pages.membership') }}" class="hover:text-white">💛 İyilik Hareketi</a> @endif
       <a href="{{ brand_route('contact.create') }}" class="hover:text-white">İletişim</a>
     </nav>
@@ -389,6 +390,7 @@ if (new URLSearchParams(window.location.search).has('page')) {
       <a href="{{ brand_route('engagement.compare') }}" class="py-2 hover:text-white">Karşılaştır</a>
       @if(session('family_user_id'))<a href="{{ brand_route('engagement.favorites') }}" class="py-2 hover:text-white">Favoriler</a>@endif
       <a href="{{ brand_route('facilities.index') }}" class="py-2 hover:text-white">Kurumları Bul</a>
+      <a href="{{ brand_route('guides.index') }}" class="py-2 hover:text-white">Makaleler</a>
       @if(membership_live()) <a href="{{ brand_route('pages.membership') }}" class="py-2 hover:text-white">💛 İyilik Hareketi</a> @endif
       <a href="{{ brand_route('contact.create') }}" class="py-2 hover:text-white">İletişim</a>
       <hr class="border-white/10 my-1">
@@ -419,6 +421,7 @@ if (new URLSearchParams(window.location.search).has('page')) {
       <a href="{{ brand_route('engagement.compare') }}" class="px-3 py-2 rounded-full hover:bg-white">Karşılaştır</a>
       @if(session('family_user_id'))<a href="{{ brand_route('engagement.favorites') }}" class="px-3 py-2 rounded-full hover:bg-white">Favoriler</a>@endif
       <a href="{{ brand_route('facilities.index') }}" class="px-3 py-2 rounded-full hover:bg-white">Kurumlar</a>
+      <a href="{{ brand_route('guides.index') }}" class="px-3 py-2 rounded-full hover:bg-white">Makaleler</a>
       @if(membership_live()) <a href="{{ brand_route('pages.membership') }}" class="px-3 py-2 rounded-full hover:bg-white">💛 İyilik Hareketi</a> @endif
     </nav>
     <div class="flex items-center gap-3 text-sm">
@@ -443,6 +446,7 @@ if (new URLSearchParams(window.location.search).has('page')) {
       <a href="{{ brand_route('engagement.compare') }}" class="py-2 hover:text-primary">Karşılaştır</a>
       @if(session('family_user_id'))<a href="{{ brand_route('engagement.favorites') }}" class="py-2 hover:text-primary">Favoriler</a>@endif
       <a href="{{ brand_route('facilities.index') }}" class="py-2 hover:text-primary">Kurumlar</a>
+      <a href="{{ brand_route('guides.index') }}" class="py-2 hover:text-primary">Makaleler</a>
       @if(membership_live()) <a href="{{ brand_route('pages.membership') }}" class="py-2 hover:text-primary">💛 İyilik Hareketi</a> @endif
       <hr class="border-gray-100 my-1">
       @unless(session('facility_user_id'))
@@ -472,6 +476,7 @@ if (new URLSearchParams(window.location.search).has('page')) {
       <a href="{{ brand_route('engagement.compare') }}" class="hover:text-primary">Karşılaştır</a>
       @if(session('family_user_id'))<a href="{{ brand_route('engagement.favorites') }}" class="hover:text-primary">Favoriler</a>@endif
       <a href="{{ brand_route('facilities.index') }}" class="hover:text-primary">Kurumları Bul</a>
+      <a href="{{ brand_route('guides.index') }}" class="hover:text-primary">Makaleler</a>
       @if(membership_live()) <a href="{{ brand_route('pages.membership') }}" class="hover:text-primary">💛 İyilik Hareketi</a> @endif
       <a href="{{ brand_route('contact.create') }}" class="hover:text-primary">İletişim</a>
     </nav>
@@ -497,6 +502,7 @@ if (new URLSearchParams(window.location.search).has('page')) {
       <a href="{{ brand_route('engagement.compare') }}" class="py-2 hover:text-primary">Karşılaştır</a>
       @if(session('family_user_id'))<a href="{{ brand_route('engagement.favorites') }}" class="py-2 hover:text-primary">Favoriler</a>@endif
       <a href="{{ brand_route('facilities.index') }}" class="py-2 hover:text-primary">Kurumları Bul</a>
+      <a href="{{ brand_route('guides.index') }}" class="py-2 hover:text-primary">Makaleler</a>
       @if(membership_live()) <a href="{{ brand_route('pages.membership') }}" class="py-2 hover:text-primary">💛 İyilik Hareketi</a> @endif
       <a href="{{ brand_route('contact.create') }}" class="py-2 hover:text-primary">İletişim</a>
       <hr class="border-gray-100 my-1">
@@ -604,7 +610,7 @@ if (new URLSearchParams(window.location.search).has('page')) {
         <li><a href="{{ brand_route('location-guide.index', ['sectionSlug' => $defaultSection]) }}" class="hover:text-primary">İl / İlçe Rehberi</a></li>
         {{-- 2 Aralık 2026 (SEO): bölüm seçme ekranı yerine bu sitenin ülke geneli fiyat sayfası (genel "X fiyatları" aramalarının asıl sayfası). --}}
         <li><a href="{{ brand_route('price-guide.national', ['sectionSlug' => $brand['default_section'] ?? $defaultSection]) }}" class="hover:text-primary">Ücret Rehberi</a></li>
-        <li><a href="{{ brand_route('guides.index') }}" class="hover:text-primary">Bakım Rehberi</a></li>
+        <li><a href="{{ brand_route('guides.index') }}" class="hover:text-primary">Makaleler</a></li>
         <li><a href="{{ brand_route('stats.index') }}" class="hover:text-primary">Türkiye İstatistikleri</a></li>
         <li><a href="{{ brand_route('faq.index') }}" class="hover:text-primary">Sıkça Sorulan Sorular</a></li>
         {{-- 25 Ekim 2026: Doktorlar bölümü yayındaysa alt bilgide bağlantı (iç bağlantı / keşif). --}}

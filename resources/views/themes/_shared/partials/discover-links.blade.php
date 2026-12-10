@@ -8,7 +8,7 @@
     <a href="{{ brand_route('discovery.verified') }}" class="rounded-full border border-gray-200 bg-white px-4 py-2 text-sm font-bold text-gray-700 hover:shadow-md transition">✅ Doğrulanmış Kurumlar</a>
     <a href="{{ brand_route('discovery.new') }}" class="rounded-full border border-gray-200 bg-white px-4 py-2 text-sm font-bold text-gray-700 hover:shadow-md transition">🆕 Yeni Eklenen Kurumlar</a>
     <a href="{{ brand_route('stats.index') }}" class="rounded-full border border-gray-200 bg-white px-4 py-2 text-sm font-bold text-gray-700 hover:shadow-md transition">📊 Türkiye İstatistikleri</a>
-    <a href="{{ brand_route('guides.index') }}" class="rounded-full border border-gray-200 bg-white px-4 py-2 text-sm font-bold text-gray-700 hover:shadow-md transition">📖 Bakım Rehberi</a>
+    <a href="{{ brand_route('guides.index') }}" class="rounded-full border border-gray-200 bg-white px-4 py-2 text-sm font-bold text-gray-700 hover:shadow-md transition">📖 Makaleler</a>
     <a href="{{ brand_route('discovery.recent-photos') }}" class="rounded-full border border-gray-200 bg-white px-4 py-2 text-sm font-bold text-gray-700 hover:shadow-md transition">📷 Son Eklenen Fotoğraflar</a>
   </div>
 </section>

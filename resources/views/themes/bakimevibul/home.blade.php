@@ -132,6 +132,7 @@
 @include('themes._shared.partials.editors-picks')
 
 @include('themes._shared.partials.discover-links')
+@include('themes._shared.partials.son-makaleler')
 @include('themes._shared.partials.populer-aramalar')
 @include('themes._shared.partials.broker-map-script')
 @include('themes._shared.partials.location-filter-script')
