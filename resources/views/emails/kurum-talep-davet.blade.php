@@ -7,6 +7,7 @@
     $site = config('brands.brands.'.$lead->brand.'.name') ?? 'bakimevleri.com';
   @endphp
   <h2 style="margin-bottom:6px;">Kurumunuzdan bilgi talebi var</h2>
+  @include('emails._sube')
   <p>Merhaba,</p>
   <p><strong>{{ $site }}</strong> üzerinden <strong>{{ $yer }}</strong> bölgesinden bir aile, <strong>{{ $lead->created_at->locale('tr')->translatedFormat('j F Y') }}</strong> tarihinde <strong>{{ $facility->name }}</strong> için bilgi ve fiyat talebinde bulundu.</p>
   <p>Talebi görmek ve aileye cevap vermek için kurumunuza özel bağlantıdan <strong>7 günlük ücretsiz denemeyi</strong> başlatabilirsiniz. Ödeme bilgisi istenmez.</p>

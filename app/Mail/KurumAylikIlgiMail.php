@@ -23,7 +23,7 @@ class KurumAylikIlgiMail extends Mailable
 
     public function build()
     {
-        return $this->subject("{$this->ayAdi} ayında {$this->talepler->count()} aile kurumunuzu sordu - {$this->facility->name}")
+        return $this->subject("{$this->ayAdi} ayında {$this->talepler->count()} aile kurumunuzu sordu - {$this->facility->adSubeli()}")
             ->view('emails.kurum-aylik-ilgi');
     }
 }

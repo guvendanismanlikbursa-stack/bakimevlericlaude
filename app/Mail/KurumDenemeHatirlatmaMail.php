@@ -20,8 +20,8 @@ class KurumDenemeHatirlatmaMail extends Mailable
     public function build()
     {
         $konu = $this->tur === 'bitti'
-            ? "Ücretsiz denemeniz bitti - {$this->facility->name}"
-            : "Ücretsiz denemenizin bitmesine 2 gün kaldı - {$this->facility->name}";
+            ? "Ücretsiz denemeniz bitti - {$this->facility->adSubeli()}"
+            : "Ücretsiz denemenizin bitmesine 2 gün kaldı - {$this->facility->adSubeli()}";
 
         return $this->subject($konu)->view('emails.kurum-deneme-hatirlatma');
     }

@@ -21,7 +21,7 @@ class KurumKilitliTalepMail extends Mailable
 
     public function build()
     {
-        return $this->subject("Bu hafta {$this->talepler->count()} aile size ulaşmak istedi - {$this->facility->name}")
+        return $this->subject("Bu hafta {$this->talepler->count()} aile size ulaşmak istedi - {$this->facility->adSubeli()}")
             ->view('emails.kurum-kilitli-talep');
     }
 }

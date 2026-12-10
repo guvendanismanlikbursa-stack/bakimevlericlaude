@@ -4,6 +4,7 @@
   {{-- 6 Aralık 2026 (ücretsiz deneme planı 5. adım): deneme hatırlatma / bitti maili. --}}
   @if($tur === 'bitti')
     <h2 style="margin-bottom:6px;">Ücretsiz denemeniz bitti</h2>
+    @include('emails._sube')
     <p>Merhaba, <strong>{{ $facility->name }}</strong> için 7 günlük ücretsiz deneme süreniz sona erdi.</p>
     @if($acikTalep > 0)
       <p>Deneme süresince <strong>{{ $acikTalep }} aile talebi</strong> gördünüz. Bu talepler panelinizde açık kalmaya devam eder.</p>
@@ -11,6 +12,7 @@
     <p>Bundan sonra gelen yeni aile talepleri üyeliğe kadar kilitli görünür. Üye olduğunuzda son 7 günde gelen talepler de açılır.</p>
   @else
     <h2 style="margin-bottom:6px;">Denemenizin bitmesine 2 gün kaldı</h2>
+    @include('emails._sube')
     <p>Merhaba, <strong>{{ $facility->name }}</strong> için ücretsiz denemeniz <strong>{{ $facility->trial_ends_at->locale('tr')->translatedFormat('j F Y') }}</strong> tarihinde bitiyor.</p>
     @if($acikTalep > 0)
       <p>Şu ana kadar <strong>{{ $acikTalep }} aile talebi</strong> paneliniz üzerinden size ulaştı.</p>

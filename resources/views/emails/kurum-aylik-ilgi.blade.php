@@ -3,6 +3,7 @@
 <body style="font-family: Arial, sans-serif; color:#1f2937; line-height:1.5;">
   {{-- 9 Aralık 2026 (kullanıcı kararı - talep kancası): ön kayıtlı kuruma aylık ilgi maili. Ailenin adı ve telefonu yazılmaz. --}}
   <h2 style="margin-bottom:6px;">{{ $ayAdi }} ayında {{ $talepler->count() }} aile kurumunuzu sordu</h2>
+  @include('emails._sube')
   {{-- 9 Aralık 2026: kurum adı ve her talep satırı da takipli bağlantı - tıklanan her bağlantı kesin "açtı / tıkladı" kaydı bırakır. --}}
   <p>Merhaba, <a href="{{ $sahiplenBaglantisi }}" style="color:#1e6f5c;text-decoration:underline;"><strong>{{ $facility->name }}</strong></a> yetkilisine yazıyoruz. {{ $siteAdi }} üzerinde {{ $ayAdi }} ayında kurumunuz için şu bilgi ve fiyat talepleri geldi:</p>
   <ul style="padding-left:18px;">

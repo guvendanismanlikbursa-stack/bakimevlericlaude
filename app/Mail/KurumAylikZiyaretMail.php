@@ -26,6 +26,6 @@ class KurumAylikZiyaretMail extends Mailable
             ? "{$this->ayAdi} ayında kurum sayfanız {$n} kez görüntülendi"
             : "Kurum sayfanız sitemizde {$n} kez görüntülendi";
 
-        return $this->subject($konu.' - '.$this->facility->name)->view('emails.kurum-aylik-ziyaret');
+        return $this->subject($konu.' - '.$this->facility->adSubeli())->view('emails.kurum-aylik-ziyaret');
     }
 }

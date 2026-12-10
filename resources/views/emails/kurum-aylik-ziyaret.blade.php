@@ -5,6 +5,7 @@
        Kurum adı ve rakam da takipli bağlantı: tıklanan her bağlantı kesin "açtı / tıkladı" kaydı bırakır. --}}
   @php $yer = trim(($facility->district ? $facility->district.', ' : '').($facility->city->name ?? ''), ', '); @endphp
   <h2 style="margin-bottom:6px;">{{ ($rakamlar['goruntulenme_gecen_ay'] ?? false) ? $ayAdi.' ayında kurum sayfanız '.number_format($rakamlar['goruntulenme'], 0, ',', '.').' kez görüntülendi' : 'Kurum sayfanız sitemizde '.number_format($rakamlar['goruntulenme'] ?? 0, 0, ',', '.').' kez görüntülendi' }}</h2>
+  @include('emails._sube')
   <p>Merhaba, <a href="{{ $sahiplenBaglantisi }}" style="color:#1e6f5c;text-decoration:underline;"><strong>{{ $facility->name }}</strong></a>@if($yer) ({{ $yer }})@endif yetkilisine yazıyoruz. {{ $siteAdi }} üzerindeki kurum sayfanızla ilgili rakamlar:</p>
   @include('emails._aylik-rakamlar')
   <p>Kurumunuzu sahiplendiğinizde sayfanıza güncel fotoğraflarınızı, hizmetlerinizi ve fiyat bilgilerinizi kendiniz ekleyebilirsiniz. Aileler kurum seçerken en çok fotoğraflara ve sunulan hizmetlere bakıyor; eksiksiz ve güncel bir sayfa, sizi arayan ailelerin kurumunuzu tanımasını ve sizinle iletişime geçmesini kolaylaştırır.</p>

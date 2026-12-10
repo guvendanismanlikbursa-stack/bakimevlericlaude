@@ -140,6 +140,25 @@ class KurumAileKarisikligiTest extends TestCase
         $this->withSession(['facility_user_id' => $u->id])->get('/site/bakimevleri/kurum-panel/panel')->assertOk()->assertDontSee('Hoş geldiniz! İlk iş');
     }
 
+    public function test_zincir_sube_bilgisi_kurum_epostalarinda(): void
+    {
+        $kurum = $this->kurum(['name' => 'Bilfen Bademli Anaokulu', 'slug' => 'bilfen-bademli', 'district' => 'Nilüfer', 'email' => 'info@bilfen.com']);
+        $this->assertSame('Nilüfer / Bursa', $kurum->subeEtiketi());
+        $this->assertSame('Bilfen Bademli Anaokulu (Nilüfer / Bursa)', $kurum->adSubeli());
+        $lead = \App\Models\FacilityInterestLead::create(['facility_id' => $kurum->id, 'brand' => 'bakimevleri', 'full_name' => 'Ayşe Yılmaz', 'phone' => '05321112233', 'message' => 'Bilgi almak istiyorum.', 'status' => 'yeni']);
+        $yeni = new \App\Mail\KurumYeniTalepMail($kurum, $lead, 'https://bakimevleri.com/kurum-panel', 'https://bakimevleri.com/iptal');
+        $this->assertStringContainsString('(Nilüfer / Bursa)', $yeni->build()->subject);
+        $this->assertStringContainsString('Şube:</strong> Bilfen Bademli Anaokulu — Nilüfer / Bursa', $yeni->render());
+        $ozet = new \App\Mail\KurumTalepOzetMail($kurum, collect([$lead]), 'https://bakimevleri.com/kurum-panel', 'https://bakimevleri.com/iptal');
+        $this->assertStringContainsString('(Nilüfer / Bursa)', $ozet->build()->subject);
+        $this->assertStringContainsString('Şube:</strong>', $ozet->render());
+        // İlçesi de ili de olmayan kurumda kutu çıkmaz.
+        $this->assertStringNotContainsString('Şube:', view('emails._sube', ['facility' => new Facility(['name' => 'Adsız', 'district' => null])])->render());
+        foreach (['kurum-aylik-ilgi', 'kurum-aylik-ziyaret', 'kurum-deneme-hatirlatma', 'kurum-kilitli-talep', 'kurum-talep-davet', 'kurum-talep-ozet', 'kurum-yeni-talep'] as $sablon) {
+            $this->assertStringContainsString("@include('emails._sube')", file_get_contents(resource_path("views/emails/{$sablon}.blade.php")), $sablon);
+        }
+    }
+
     public function test_yardimcilar(): void
     {
         foreach (['Güneş Huzurevi', 'ÖZEL BAKIMEVİ', 'Minik Kreş', 'Umut Rehabilitasyon Merkezi', 'Sağlık Ltd. Şti.'] as $ad) {

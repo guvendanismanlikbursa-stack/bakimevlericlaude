@@ -345,6 +345,26 @@ class Facility extends Model
         return $this->offer_token;
     }
 
+    /**
+     * 10 Aralık 2026: zincir kurumların şubeleri aynı merkez e-postasını paylaşır; kuruma giden e-postalarda
+     * hangi şube olduğu görünsün diye "İlçe / İl" etiketi (bkz. emails/_sube.blade.php).
+     */
+    public function subeEtiketi(): string
+    {
+        $ilce = trim((string) ($this->getAttributes()['district'] ?? ''));
+        $il = trim((string) ($this->city->name ?? ''));
+
+        return $ilce !== '' && $il !== '' ? "{$ilce} / {$il}" : ($ilce ?: $il);
+    }
+
+    /** 10 Aralık 2026: e-posta konuları için "Kurum Adı (İlçe / İl)". */
+    public function adSubeli(): string
+    {
+        $sube = $this->subeEtiketi();
+
+        return $this->name.($sube !== '' ? " ({$sube})" : '');
+    }
+
     public function city()
     {
         return $this->belongsTo(City::class);

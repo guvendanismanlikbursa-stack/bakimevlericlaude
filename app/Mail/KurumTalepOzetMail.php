@@ -19,7 +19,7 @@ class KurumTalepOzetMail extends Mailable
 
     public function build()
     {
-        return $this->subject("Dün {$this->talepler->count()} aile talebi daha geldi - {$this->facility->name}")
+        return $this->subject("Dün {$this->talepler->count()} aile talebi daha geldi - {$this->facility->adSubeli()}")
             ->view('emails.kurum-talep-ozet');
     }
 }

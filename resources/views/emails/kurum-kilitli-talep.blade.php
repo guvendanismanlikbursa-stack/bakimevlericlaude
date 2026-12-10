@@ -3,6 +3,7 @@
 <body style="font-family: Arial, sans-serif; color:#1f2937; line-height:1.5;">
   {{-- 9 Aralık 2026 (kullanıcı kararı - kilitli talep sayacı): haftalık kaçırılan talepler maili. Ailenin adı ve telefonu yazılmaz. --}}
   <h2 style="margin-bottom:6px;">Bu hafta {{ $talepler->count() }} aile size ulaşmak istedi</h2>
+  @include('emails._sube')
   <p>Merhaba, <strong>{{ $facility->name }}</strong> için son 7 günde gelen aile talepleri {{ $sebep === 'uyelik' ? 'üyeliğiniz sona erdiği' : 'ücretsiz denemeniz bittiği' }} için size iletilemedi:</p>
   <ul style="padding-left:18px;">
     @foreach($talepler->take(5) as $t)

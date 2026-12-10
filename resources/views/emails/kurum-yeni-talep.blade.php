@@ -7,6 +7,7 @@
     $ozet = \Illuminate\Support\Str::limit($lead->maskeliMesaj(), 220);
   @endphp
   <h2 style="margin-bottom:6px;">Yeni aile talebi</h2>
+  @include('emails._sube')
   <p><strong>{{ $lead->kisaAd() }}</strong>, {{ $lead->created_at->locale('tr')->translatedFormat('j F Y H:i') }} tarihinde <strong>{{ $facility->name }}</strong> için bilgi ve fiyat talebinde bulundu.</p>
   @if(filled($ozet))
     <p style="background:#f3f4f6;border-radius:8px;padding:12px 14px;">{{ $ozet }}</p>

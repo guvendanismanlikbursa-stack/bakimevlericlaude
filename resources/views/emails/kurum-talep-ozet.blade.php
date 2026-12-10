@@ -3,6 +3,7 @@
 <body style="font-family: Arial, sans-serif; color:#1f2937; line-height:1.5;">
   {{-- 6 Aralık 2026 (ücretsiz deneme planı 5. adım): günlük sınıra takılan taleplerin ertesi sabah özeti; aile iletişimi YOK. --}}
   <h2 style="margin-bottom:6px;">Dün {{ $talepler->count() }} aile talebi daha geldi</h2>
+  @include('emails._sube')
   <p>Merhaba, <strong>{{ $facility->name }}</strong> için dün gelen ve henüz size bildirilmeyen talepler:</p>
   <ul style="padding-left:18px;">
     @foreach($talepler as $t)
