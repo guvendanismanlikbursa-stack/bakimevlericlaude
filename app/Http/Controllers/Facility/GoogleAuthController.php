@@ -40,7 +40,15 @@ class GoogleAuthController extends AuthController
             ->first();
 
         if (! $user) {
-            return redirect(brand_route('facility.login'))->with('error', 'Bu Google hesabıyla eşleşen bir kurum hesabı bulunamadı. Henüz başvurmadıysanız kurum kaydı sayfasından başvurabilirsiniz.');
+            // 10 Aralık 2026: hata yazısı yerine giriş sayfasında "kurumunuzu bulun ve sahiplenin" kutusu açılır;
+            // Google e-postası sahiplenme formuna hazır gelir, e-posta bir kurumunkiyle aynıysa o kurum doğrudan önerilir.
+            $kurum = aile_kaydi_kurum_eslesmesi(null, $googleUser->getEmail());
+            session(['kurum_sahiplen_onbilgi' => ['email' => $googleUser->getEmail()]]);
+
+            return redirect(brand_route('facility.login'))->with('kurum_google_hesap_yok', [
+                'email' => $googleUser->getEmail(),
+                'kurum_id' => $kurum && ! $kurum->is_claimed ? $kurum->id : null,
+            ]);
         }
 
         if ($user->status !== 'active') {

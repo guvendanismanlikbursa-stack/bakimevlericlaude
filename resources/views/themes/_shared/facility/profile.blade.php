@@ -43,7 +43,14 @@
     @endif
   </div>
 
-  <form method="POST" action="{{ brand_route('facility.profile.update') }}" class="bg-white rounded-xl shadow-sm p-6 grid md:grid-cols-2 gap-4 mb-8">
+  {{-- 10 Aralık 2026: panelden gelen kutular doğrudan ilgili bölüme açılır; sayfanın başında da hızlı geçiş var. --}}
+  <nav aria-label="Bölümler" style="display:flex;flex-wrap:wrap;gap:8px;margin:-8px 0 18px;">
+    @foreach(['bilgiler' => '✏️ Bilgiler', 'ucretler' => '💰 Ücretler', 'fotograflar' => '📷 Fotoğraflar', 'video' => '🎬 Video', 'bos-yer' => '🛏️ Boş Yer'] as $capa => $ad)
+      <a href="#{{ $capa }}" style="padding:8px 14px;border-radius:999px;background:#fff;border:1px solid #e5e7eb;font-size:13px;font-weight:700;color:#374151;text-decoration:none;">{{ $ad }}</a>
+    @endforeach
+  </nav>
+
+  <form id="bilgiler" style="scroll-margin-top:110px;" method="POST" action="{{ brand_route('facility.profile.update') }}" class="bg-white rounded-xl shadow-sm p-6 grid md:grid-cols-2 gap-4 mb-8">
     @csrf @method('PUT')
     <div class="md:col-span-2">
       <label for="profile-name" class="text-sm font-medium">Kurum Adı</label>
@@ -100,7 +107,7 @@
       <label for="profile-description" class="text-sm font-medium">Açıklama</label>
       <textarea id="profile-description" name="description" rows="4" class="border rounded-lg px-3 py-2 w-full mt-1">{{ old('description', $facility->description) }}</textarea>
     </div>
-    <div>
+    <div id="ucretler" style="scroll-margin-top:110px;">
       <label for="profile-price-min" class="text-sm font-medium">Min Fiyat <span class="align-middle">@include('themes._shared.partials.segment-info-icon', ['categories' => [$facility->category], 'id' => 'segment-info-facility-profile'])</span></label>
       <input type="number" step="0.01" id="profile-price-min" name="price_min" value="{{ old('price_min', $facility->price_min) }}" class="border rounded-lg px-3 py-2 w-full mt-1">
       <p class="text-xs text-gray-400 mt-1">Fiyat aralığınız hangi segment(ler)e girdiğini görmek için yukarıdaki ? işaretine tıklayın.</p>
@@ -175,7 +182,7 @@
     </div>
   </form>
 
-  <div class="bg-white rounded-xl shadow-sm border border-gray-100 p-6">
+  <div id="fotograflar" style="scroll-margin-top:110px;" class="bg-white rounded-xl shadow-sm border border-gray-100 p-6">
     <div class="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between mb-4">
       <div>
         <h2 class="font-bold">Kurum Galerisi</h2>
@@ -290,7 +297,7 @@
        kalsin - yuklemeye calisinca sunucu tarafi (controller) ayni tesvik
        mesajini gosterir, form burada bilerek DEVRE DISI birakilmiyor (kilit
        ikonuyla "pasif" hissi veriliyor ama tiklanip denenebilir kalıyor). --}}
-  <div class="bg-white rounded-xl shadow-sm border border-gray-100 p-6">
+  <div id="video" style="scroll-margin-top:110px;" class="bg-white rounded-xl shadow-sm border border-gray-100 p-6">
     <div class="mb-4">
       <h2 class="font-bold">
         Tanıtım Videosu
@@ -332,7 +339,7 @@
   </div>
 </div>
 
-  <div class="bg-white rounded-xl shadow-sm border border-gray-100 p-6 mb-8">
+  <div id="bos-yer" style="scroll-margin-top:110px;" class="bg-white rounded-xl shadow-sm border border-gray-100 p-6 mb-8">
     <h2 class="text-lg font-black text-gray-950">Boş Yer Durumu</h2>
     <p class="text-sm text-gray-500 mt-1 mb-4">Ailelere kurum sayfanızda gösterilir, dilediğiniz zaman güncelleyebilirsiniz.</p>
     <form method="POST" action="{{ brand_route('facility.profile.vacancy.update') }}" class="grid sm:grid-cols-2 gap-4 max-w-lg">

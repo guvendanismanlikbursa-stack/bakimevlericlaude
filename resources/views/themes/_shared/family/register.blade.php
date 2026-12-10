@@ -13,6 +13,10 @@
   </a>
   <div class="text-center text-[10px] text-gray-400 uppercase tracking-wider mb-4">veya e-posta ile</div>
 
+  {{-- 10 Aralık 2026: kurum yetkilileri aile hesabı açmasın diye en üstte kurum girişine yönlendirilir. --}}
+  <a href="{{ brand_route('facility.login') }}" class="mb-5 flex items-center justify-between gap-2 rounded-xl border border-amber-200 bg-amber-50 px-3 py-2.5 text-sm">
+    <span class="text-gray-700">🏢 <strong>Kurum yetkilisi misiniz?</strong></span><span class="font-black text-primary shrink-0">Kurum Girişi →</span>
+  </a>
   <form method="POST" action="{{ brand_route('family.register.attempt') }}" id="family-register-form" class="bg-white p-6 rounded-xl shadow-sm space-y-4">
     @csrf
     @include('themes._shared.partials.honeypot')
@@ -24,6 +28,10 @@
     <input type="text" id="family-reg-phone" name="phone" value="{{ old('phone') }}" placeholder="Telefon" required class="border rounded-lg px-3 py-2 w-full">
     {{-- 18 Kasım 2026: kullanıcının kararı - şehir ve yaş zorunlu. --}}
     <label for="family-reg-city" class="sr-only">Şehir</label>
+    @if(session('kurum_adi_uyarisi'))
+      {{-- 10 Aralık 2026: ad bir kurum adına benziyorsa aile üyesi olduğunu onaylaması istenir (bkz. aile_adi_kurum_gibi_mi). --}}
+      <label class="flex items-start gap-2 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2.5 text-xs text-gray-700"><input type="checkbox" name="aileyim_onay" value="1" required class="mt-0.5"><span><strong>Kurum yetkilisi değilim, aile üyesiyim.</strong> Kurum yetkilisiyseniz <a href="{{ brand_route('facility.login') }}" class="underline font-semibold">Kurum Girişi</a>'ni kullanın.</span></label>
+    @endif
     <select id="family-reg-city" name="signup_city" required class="border rounded-lg px-3 py-2 w-full bg-white">
       <option value="">Şehriniz</option>
       @foreach(\App\Models\City::cachedAll() as $sehir)<option value="{{ $sehir->name }}" @selected(old('signup_city') === $sehir->name)>{{ $sehir->name }}</option>@endforeach

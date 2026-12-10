@@ -247,6 +247,7 @@ $siteRoutes = function () {
 
     // Kurum sahiplenme basvurusu (herkese acik form, giris gerekmez)
     Route::get('/kurumlar/{slug}/sahiplen', [FacilityClaimController::class, 'create'])->name('facility-claim.create');
+    Route::get('/kurum-bul', [FacilityController::class, 'kurumBul'])->middleware('throttle:public-light')->name('kurum-bul');
     Route::post('/kurumlar/{slug}/sahiplen', [FacilityClaimController::class, 'store'])->middleware('throttle:public-sensitive')->name('facility-claim.store');
 
     // Kurumda calisma (is) basvurusu - herkese acik form, giris gerekmez.
@@ -281,6 +282,7 @@ $siteRoutes = function () {
         Route::get('/google-callback', [FamilyGoogleAuthController::class, 'callback'])->middleware('throttle:public-light')->name('google-callback');
         Route::get('/google-tamamla', [FamilyGoogleAuthController::class, 'completeForm'])->name('google-complete');
         Route::post('/google-tamamla', [FamilyGoogleAuthController::class, 'completeStore'])->middleware('throttle:auth-register')->name('google-complete.store');
+        Route::get('/kurum-hesabi', [FamilyAuthController::class, 'kurumHesabi'])->name('kurum-hesabi');
         Route::get('/sifremi-unuttum', [FamilyPasswordResetController::class, 'showRequest'])->name('password.request');
         Route::post('/sifremi-unuttum', [FamilyPasswordResetController::class, 'sendResetLink'])->middleware('throttle:public-sensitive')->name('password.email');
         Route::get('/sifre-sifirla/{id}/{hash}', [FamilyPasswordResetController::class, 'showReset'])

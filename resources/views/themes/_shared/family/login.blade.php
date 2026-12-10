@@ -5,6 +5,10 @@
 @section('content')
 <div class="max-w-md mx-auto px-4 py-12">
   <h1 class="text-2xl font-bold mb-6">Aile Girişi</h1>
+  {{-- 10 Aralık 2026: kurum yetkilileri aile girişine düşmesin. --}}
+  <a href="{{ brand_route('facility.login') }}" class="mb-5 flex items-center justify-between gap-2 rounded-xl border border-amber-200 bg-amber-50 px-3 py-2.5 text-sm">
+    <span class="text-gray-700">🏢 <strong>Kurum yetkilisi misiniz?</strong></span><span class="font-black text-primary shrink-0">Kurum Girişi →</span>
+  </a>
 
   {{-- 1 Eylul 2026: kullanicinin talebi - kalp (favori) ikonuna giris
        yapmadan basan bir kullanici, hicbir aciklama olmadan sessizce bu

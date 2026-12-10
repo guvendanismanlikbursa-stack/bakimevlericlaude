@@ -19,6 +19,16 @@
     </div>
 
     <input type="text" name="phone" value="{{ old('phone') }}" placeholder="Telefon" required class="border rounded-lg px-3 py-2 w-full">
+
+    @if(aile_adi_kurum_gibi_mi($pending['name'] ?? ''))
+      {{-- 10 Aralık 2026: Google hesabının adı bir kurum adına benziyor (örn. "... Huzurevi"); kurum yetkilileri kurum girişine yönlendirilir. --}}
+      <div class="rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm">
+        <div class="font-black text-gray-900">Bu hesap bir kuruma mı ait?</div>
+        <p class="mt-1 text-gray-600">Burası <strong>aile</strong> hesabı içindir. Kurum yetkilisiyseniz kurumunuzu yönetmek için kurum girişini kullanın.</p>
+        <a href="{{ brand_route('facility.login') }}" class="btn-primary mt-3 block text-center rounded-lg py-2.5 text-sm font-black">Kurum Girişi</a>
+        <label class="mt-3 flex items-start gap-2 text-xs text-gray-700"><input type="checkbox" name="aileyim_onay" value="1" required class="mt-0.5"><span><strong>Kurum yetkilisi değilim, aile üyesiyim.</strong> Aile hesabıyla devam etmek istiyorum.</span></label>
+      </div>
+    @endif
     {{-- 18 Kasım 2026: kullanıcının kararı - şehir ve yaş zorunlu. --}}
     <label for="family-reg-city" class="sr-only">Şehir</label>
     <select id="family-reg-city" name="signup_city" required class="border rounded-lg px-3 py-2 w-full bg-white">

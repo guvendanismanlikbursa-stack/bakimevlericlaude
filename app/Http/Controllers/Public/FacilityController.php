@@ -14,6 +14,26 @@ use Illuminate\Http\Request;
 
 class FacilityController extends Controller
 {
+    /**
+     * 10 Aralık 2026: kurum giriş sayfasındaki "kurumunuzu bulun ve sahiplenin" kutusu için adla arama.
+     * Yalnızca bu sitenin yayındaki kurumları; kurumun hesabı varsa sahiplenme yerine şifre yenileme önerilir.
+     */
+    public function kurumBul(Request $request)
+    {
+        $kelimeler = array_slice(array_filter(preg_split('/\s+/u', trim((string) $request->query('q')))), 0, 5);
+        if (mb_strlen(implode(' ', $kelimeler)) < 3) {
+            return response()->json([]);
+        }
+        $sorgu = Facility::published()->forBrand(current_brand()['category_scope']);
+        foreach ($kelimeler as $kelime) {
+            $sorgu->where('name', 'like', '%'.addcslashes($kelime, '%_\\').'%');
+        }
+
+        return response()->json($sorgu->with('city:id,name')->orderByDesc('is_claimed')->limit(8)->get(['id', 'name', 'slug', 'city_id', 'district', 'is_claimed'])
+            ->map(fn ($f) => ['ad' => $f->name, 'yer' => trim(($f->city->name ?? '').' / '.$f->district, ' /'), 'sahipli' => (bool) $f->is_claimed,
+                'sahiplen' => brand_route('facility-claim.create', ['slug' => $f->slug])]));
+    }
+
     use FiltersFacilities;
     use LimitsPaginationDepth;
 

@@ -56,6 +56,15 @@ class AuthController extends Controller
             return back()->withErrors(['email' => $error])->withInput($request->except('password', 'password_confirmation'));
         }
 
+        // 10 Aralık 2026: kurumlar aile hesabı açmasın - telefon/e-posta bir kurumunkiyle aynıysa kurumun sahiplenme sayfasına.
+        if ($kurum = aile_kaydi_kurum_eslesmesi($data['phone'], $data['email'])) {
+            return $this->kurumHesabinaYonlendir($kurum, $data);
+        }
+        if (aile_adi_kurum_gibi_mi($data['name']) && ! $request->boolean('aileyim_onay')) {
+            return back()->withErrors(['name' => self::KURUM_ADI_UYARISI])
+                ->withInput($request->except('password', 'password_confirmation'))->with('kurum_adi_uyarisi', true);
+        }
+
         // 18 Kasım 2026: şehir artık formda zorunlu seçiliyor; konumdan tahmin yerine ailenin seçtiği şehir kaydedilir.
         $signupCityName = $data['signup_city'];
 
@@ -89,6 +98,30 @@ class AuthController extends Controller
         }
 
         return $this->afterLogin($brand);
+    }
+
+    public const KURUM_ADI_UYARISI = 'Girdiğiniz ad bir kurum adına benziyor. Kurum yetkilisiyseniz lütfen "Kurum Girişi"ni kullanın; aile üyesiyseniz "Kurum yetkilisi değilim, aile üyesiyim" kutusunu işaretleyip tekrar gönderin.';
+
+    /** 10 Aralık 2026: aile kaydı bir kurumla eşleşince kayıt bilgilerini sahiplenme formuna taşıyıp uyarı sayfasına yönlendirir. */
+    protected function kurumHesabinaYonlendir(Facility $kurum, array $bilgi)
+    {
+        session([
+            'kurum_eslesmesi_id' => $kurum->id,
+            'kurum_sahiplen_onbilgi' => array_filter(['email' => $bilgi['email'] ?? null, 'phone' => $bilgi['phone'] ?? null]),
+        ]);
+
+        return redirect(brand_route('family.kurum-hesabi'));
+    }
+
+    public function kurumHesabi()
+    {
+        $brand = app('currentBrand');
+        $kurum = Facility::where('is_published', true)->find(session('kurum_eslesmesi_id'));
+        if (! $kurum) {
+            return redirect(brand_route('family.register'));
+        }
+
+        return view("themes.{$brand['theme']}.family.kurum-hesabi", ['kurum' => $kurum]);
     }
 
     public function showLogin()

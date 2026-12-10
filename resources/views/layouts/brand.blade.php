@@ -363,10 +363,10 @@ if (new URLSearchParams(window.location.search).has('page')) {
            Herkese acik sayfalarda (hicbir oturum yokken) ikisi de gorunur,
            ama biri oturum acinca DIGERI TAMAMEN gizlenir. --}}
       @unless(session('facility_user_id'))
-        @if(session('family_user_id'))<a href="{{ brand_route('family.dashboard') }}" class="font-semibold text-white/80 hover:text-white hidden sm:inline">Aile Panelim</a>@else<a href="{{ brand_route('family.login') }}" class="font-semibold text-white/80 hover:text-white hidden sm:inline">Aile Girişi</a>@endif
+        @if(session('family_user_id'))<a href="{{ brand_route('family.dashboard') }}" class="font-semibold text-white/80 hover:text-white hidden sm:inline">Aile Panelim</a>@elseif(! request()->routeIs('facility.*', 'brand.facility.*'))<a href="{{ brand_route('family.login') }}" class="font-semibold text-white/80 hover:text-white hidden sm:inline">Aile Girişi</a>@endif
       @endunless
       @unless(session('family_user_id'))
-        @if(session('facility_user_id'))<a href="{{ brand_route('facility.dashboard') }}" class="font-semibold text-white/80 hover:text-white hidden sm:inline">Kurum Panelim</a>@else<a href="{{ brand_route('facility.login') }}" class="font-semibold text-white/80 hover:text-white hidden sm:inline">Kurum Girişi</a>@endif
+        @if(session('facility_user_id'))<a href="{{ brand_route('facility.dashboard') }}" class="font-semibold text-white/80 hover:text-white hidden sm:inline">Kurum Panelim</a><a href="{{ brand_route('facility.profile.edit') }}" class="font-semibold text-white/80 hover:text-white hidden sm:inline" style="font-weight:900;">✏️ Kurum Bilgilerim</a>@else<a href="{{ brand_route('facility.login') }}" class="font-semibold text-white/80 hover:text-white hidden sm:inline">Kurum Girişi</a>@endif
       @endunless
       @if(session('facility_user_id') || session('family_user_id'))
         <a href="{{ session('facility_user_id') ? brand_route('facility.notifications.index') : brand_route('family.notifications.index') }}" class="relative font-semibold text-white/80 hover:text-white hidden sm:inline">Bildirimler @if($unreadNotificationsCount > 0)<span class="ml-1 bg-red-500 text-white text-xs font-bold px-1.5 py-0.5 rounded-full">{{ $unreadNotificationsCount }}</span>@endif</a>
@@ -395,14 +395,14 @@ if (new URLSearchParams(window.location.search).has('page')) {
       <a href="{{ brand_route('contact.create') }}" class="py-2 hover:text-white">İletişim</a>
       <hr class="border-white/10 my-1">
       @unless(session('facility_user_id'))
-        @if(session('family_user_id'))<a href="{{ brand_route('family.dashboard') }}" class="py-2 hover:text-white">Aile Panelim</a>@else<a href="{{ brand_route('family.login') }}" class="py-2 hover:text-white">Aile Girişi</a>@endif
+        @if(session('family_user_id'))<a href="{{ brand_route('family.dashboard') }}" class="py-2 hover:text-white">Aile Panelim</a>@elseif(! request()->routeIs('facility.*', 'brand.facility.*'))<a href="{{ brand_route('family.login') }}" class="py-2 hover:text-white">Aile Girişi</a>@endif
       @endunless
       @unless(session('family_user_id'))
         @if(session('facility_user_id'))<a href="{{ brand_route('facility.dashboard') }}" class="py-2 hover:text-white">Kurum Panelim</a>@else<a href="{{ brand_route('facility.login') }}" class="py-2 hover:text-white">Kurum Girişi</a>@endif
       @endunless
       @if(session('facility_user_id') || session('family_user_id'))
         <a href="{{ session('facility_user_id') ? brand_route('facility.notifications.index') : brand_route('family.notifications.index') }}" class="py-2 hover:text-white">Bildirimler @if($unreadNotificationsCount > 0)<span class="ml-1 bg-red-500 text-white text-xs font-bold px-1.5 py-0.5 rounded-full">{{ $unreadNotificationsCount }}</span>@endif</a>
-        @if(session('facility_user_id'))<a href="{{ brand_route('facility.profile.edit') }}" class="py-2 hover:text-white">Profili Düzenle</a>@else<a href="{{ brand_route('family.profile.edit') }}" class="py-2 hover:text-white">Hesap Bilgilerim</a>@endif
+        @if(session('facility_user_id'))<a href="{{ brand_route('facility.profile.edit') }}" class="py-2 hover:text-white">✏️ Kurum Bilgilerim</a>@else<a href="{{ brand_route('family.profile.edit') }}" class="py-2 hover:text-white">Hesap Bilgilerim</a>@endif
         <form method="POST" action="{{ session('facility_user_id') ? brand_route('facility.logout') : brand_route('family.logout') }}">@csrf<button class="py-2 hover:text-white">Çıkış Yap</button></form>
       @endif
     </nav>
@@ -426,10 +426,10 @@ if (new URLSearchParams(window.location.search).has('page')) {
     </nav>
     <div class="flex items-center gap-3 text-sm">
       @unless(session('facility_user_id'))
-        @if(session('family_user_id'))<a href="{{ brand_route('family.dashboard') }}" class="font-bold hover:text-primary hidden sm:inline">Aile Panelim</a>@else<a href="{{ brand_route('family.login') }}" class="font-bold hover:text-primary hidden sm:inline">Aile Girişi</a>@endif
+        @if(session('family_user_id'))<a href="{{ brand_route('family.dashboard') }}" class="font-bold hover:text-primary hidden sm:inline">Aile Panelim</a>@elseif(! request()->routeIs('facility.*', 'brand.facility.*'))<a href="{{ brand_route('family.login') }}" class="font-bold hover:text-primary hidden sm:inline">Aile Girişi</a>@endif
       @endunless
       @unless(session('family_user_id'))
-        @if(session('facility_user_id'))<a href="{{ brand_route('facility.dashboard') }}" class="font-bold hover:text-primary hidden sm:inline">Kurum Panelim</a>@else<a href="{{ brand_route('facility.login') }}" class="font-bold hover:text-primary hidden sm:inline">Kurum Girişi</a>@endif
+        @if(session('facility_user_id'))<a href="{{ brand_route('facility.dashboard') }}" class="font-bold hover:text-primary hidden sm:inline">Kurum Panelim</a><a href="{{ brand_route('facility.profile.edit') }}" class="font-bold hover:text-primary hidden sm:inline" style="font-weight:900;">✏️ Kurum Bilgilerim</a>@else<a href="{{ brand_route('facility.login') }}" class="font-bold hover:text-primary hidden sm:inline">Kurum Girişi</a>@endif
       @endunless
       @if(session('facility_user_id') || session('family_user_id'))
         <a href="{{ session('facility_user_id') ? brand_route('facility.notifications.index') : brand_route('family.notifications.index') }}" class="relative font-bold hover:text-primary hidden sm:inline">Bildirimler @if($unreadNotificationsCount > 0)<span class="ml-1 bg-red-500 text-white text-xs font-bold px-1.5 py-0.5 rounded-full">{{ $unreadNotificationsCount }}</span>@endif</a>
@@ -450,14 +450,14 @@ if (new URLSearchParams(window.location.search).has('page')) {
       @if(membership_live()) <a href="{{ brand_route('pages.membership') }}" class="py-2 hover:text-primary">💛 İyilik Hareketi</a> @endif
       <hr class="border-gray-100 my-1">
       @unless(session('facility_user_id'))
-        @if(session('family_user_id'))<a href="{{ brand_route('family.dashboard') }}" class="py-2 hover:text-primary">Aile Panelim</a>@else<a href="{{ brand_route('family.login') }}" class="py-2 hover:text-primary">Aile Girişi</a>@endif
+        @if(session('family_user_id'))<a href="{{ brand_route('family.dashboard') }}" class="py-2 hover:text-primary">Aile Panelim</a>@elseif(! request()->routeIs('facility.*', 'brand.facility.*'))<a href="{{ brand_route('family.login') }}" class="py-2 hover:text-primary">Aile Girişi</a>@endif
       @endunless
       @unless(session('family_user_id'))
         @if(session('facility_user_id'))<a href="{{ brand_route('facility.dashboard') }}" class="py-2 hover:text-primary">Kurum Panelim</a>@else<a href="{{ brand_route('facility.login') }}" class="py-2 hover:text-primary">Kurum Girişi</a>@endif
       @endunless
       @if(session('facility_user_id') || session('family_user_id'))
         <a href="{{ session('facility_user_id') ? brand_route('facility.notifications.index') : brand_route('family.notifications.index') }}" class="py-2 hover:text-primary">Bildirimler @if($unreadNotificationsCount > 0)<span class="ml-1 bg-red-500 text-white text-xs font-bold px-1.5 py-0.5 rounded-full">{{ $unreadNotificationsCount }}</span>@endif</a>
-        @if(session('facility_user_id'))<a href="{{ brand_route('facility.profile.edit') }}" class="py-2 hover:text-primary">Profili Düzenle</a>@else<a href="{{ brand_route('family.profile.edit') }}" class="py-2 hover:text-primary">Hesap Bilgilerim</a>@endif
+        @if(session('facility_user_id'))<a href="{{ brand_route('facility.profile.edit') }}" class="py-2 hover:text-primary">✏️ Kurum Bilgilerim</a>@else<a href="{{ brand_route('family.profile.edit') }}" class="py-2 hover:text-primary">Hesap Bilgilerim</a>@endif
         <form method="POST" action="{{ session('facility_user_id') ? brand_route('facility.logout') : brand_route('family.logout') }}">@csrf<button class="py-2 hover:text-primary">Çıkış Yap</button></form>
       @endif
     </nav>
@@ -482,10 +482,10 @@ if (new URLSearchParams(window.location.search).has('page')) {
     </nav>
     <div class="flex items-center gap-3 text-sm">
       @unless(session('facility_user_id'))
-        @if(session('family_user_id'))<a href="{{ brand_route('family.dashboard') }}" class="font-semibold hover:text-primary hidden sm:inline">Aile Panelim</a>@else<a href="{{ brand_route('family.login') }}" class="font-semibold hover:text-primary hidden sm:inline">Aile Girişi</a>@endif
+        @if(session('family_user_id'))<a href="{{ brand_route('family.dashboard') }}" class="font-semibold hover:text-primary hidden sm:inline">Aile Panelim</a>@elseif(! request()->routeIs('facility.*', 'brand.facility.*'))<a href="{{ brand_route('family.login') }}" class="font-semibold hover:text-primary hidden sm:inline">Aile Girişi</a>@endif
       @endunless
       @unless(session('family_user_id'))
-        @if(session('facility_user_id'))<a href="{{ brand_route('facility.dashboard') }}" class="font-semibold hover:text-primary hidden sm:inline">Kurum Panelim</a>@else<a href="{{ brand_route('facility.login') }}" class="font-semibold hover:text-primary hidden sm:inline">Kurum Girişi</a>@endif
+        @if(session('facility_user_id'))<a href="{{ brand_route('facility.dashboard') }}" class="font-semibold hover:text-primary hidden sm:inline">Kurum Panelim</a><a href="{{ brand_route('facility.profile.edit') }}" class="font-semibold hover:text-primary hidden sm:inline" style="font-weight:900;">✏️ Kurum Bilgilerim</a>@else<a href="{{ brand_route('facility.login') }}" class="font-semibold hover:text-primary hidden sm:inline">Kurum Girişi</a>@endif
       @endunless
       @if(session('facility_user_id') || session('family_user_id'))
         <a href="{{ session('facility_user_id') ? brand_route('facility.notifications.index') : brand_route('family.notifications.index') }}" class="relative font-semibold hover:text-primary hidden sm:inline">Bildirimler @if($unreadNotificationsCount > 0)<span class="ml-1 bg-red-500 text-white text-xs font-bold px-1.5 py-0.5 rounded-full">{{ $unreadNotificationsCount }}</span>@endif</a>
@@ -507,14 +507,14 @@ if (new URLSearchParams(window.location.search).has('page')) {
       <a href="{{ brand_route('contact.create') }}" class="py-2 hover:text-primary">İletişim</a>
       <hr class="border-gray-100 my-1">
       @unless(session('facility_user_id'))
-        @if(session('family_user_id'))<a href="{{ brand_route('family.dashboard') }}" class="py-2 hover:text-primary">Aile Panelim</a>@else<a href="{{ brand_route('family.login') }}" class="py-2 hover:text-primary">Aile Girişi</a>@endif
+        @if(session('family_user_id'))<a href="{{ brand_route('family.dashboard') }}" class="py-2 hover:text-primary">Aile Panelim</a>@elseif(! request()->routeIs('facility.*', 'brand.facility.*'))<a href="{{ brand_route('family.login') }}" class="py-2 hover:text-primary">Aile Girişi</a>@endif
       @endunless
       @unless(session('family_user_id'))
         @if(session('facility_user_id'))<a href="{{ brand_route('facility.dashboard') }}" class="py-2 hover:text-primary">Kurum Panelim</a>@else<a href="{{ brand_route('facility.login') }}" class="py-2 hover:text-primary">Kurum Girişi</a>@endif
       @endunless
       @if(session('facility_user_id') || session('family_user_id'))
         <a href="{{ session('facility_user_id') ? brand_route('facility.notifications.index') : brand_route('family.notifications.index') }}" class="py-2 hover:text-primary">Bildirimler @if($unreadNotificationsCount > 0)<span class="ml-1 bg-red-500 text-white text-xs font-bold px-1.5 py-0.5 rounded-full">{{ $unreadNotificationsCount }}</span>@endif</a>
-        @if(session('facility_user_id'))<a href="{{ brand_route('facility.profile.edit') }}" class="py-2 hover:text-primary">Profili Düzenle</a>@else<a href="{{ brand_route('family.profile.edit') }}" class="py-2 hover:text-primary">Hesap Bilgilerim</a>@endif
+        @if(session('facility_user_id'))<a href="{{ brand_route('facility.profile.edit') }}" class="py-2 hover:text-primary">✏️ Kurum Bilgilerim</a>@else<a href="{{ brand_route('family.profile.edit') }}" class="py-2 hover:text-primary">Hesap Bilgilerim</a>@endif
         <form method="POST" action="{{ session('facility_user_id') ? brand_route('facility.logout') : brand_route('family.logout') }}">@csrf<button class="py-2 hover:text-primary">Çıkış Yap</button></form>
       @endif
     </nav>

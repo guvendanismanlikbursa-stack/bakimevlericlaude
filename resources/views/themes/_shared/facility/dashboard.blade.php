@@ -22,10 +22,25 @@
       <p class="text-sm text-white/80 mt-1">{{ $user->name }} · {{ $facility->category->name ?: 'Kategori yok' }} · {{ $facility->city->name ?: 'Şehir yok' }}</p>
     </div>
     <div class="flex items-center gap-3">
-      <a href="{{ brand_route('facility.profile.edit') }}" class="bg-white px-4 py-2 rounded-lg text-sm font-black" style="color: {{ $primary }};">Profili Düzenle</a>
+      {{-- 10 Aralık 2026 (kullanıcının talebi): küçük beyaz "Profili Düzenle" fark edilmiyordu. --}}
+      <a href="{{ brand_route('facility.profile.edit') }}" style="display:inline-flex;align-items:center;gap:8px;padding:13px 22px;border-radius:14px;background:var(--secondary);color:#111827;font-size:16px;font-weight:900;text-decoration:none;box-shadow:0 6px 16px rgba(0,0,0,.2);">✏️ Kurum Bilgilerini Düzenle</a>
       <form method="POST" action="{{ brand_route('facility.logout') }}">@csrf<button class="text-sm font-semibold text-white/80 hover:text-white">Çıkış Yap</button></form>
     </div>
   </div>
+</div>
+
+<div class="max-w-6xl mx-auto px-4" style="margin-top:22px;">
+  {{-- 10 Aralık 2026: yeni sahiplenen kurum ilk 7 gün önce bilgilerini kontrol etsin. --}}
+  @if($facility->claimed_at && $facility->claimed_at->gt(now()->subDays(7)))
+    <div style="margin-bottom:18px;padding:20px 22px;border-radius:18px;background:#fffbeb;border:2px solid var(--secondary);display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:14px;">
+      <div style="min-width:0;flex:1 1 320px;">
+        <div style="font-size:19px;font-weight:900;color:#111827;">👋 Hoş geldiniz! İlk iş: kurum bilgilerinizi kontrol edin</div>
+        <div style="font-size:14px;color:#4b5563;margin-top:4px;">Adres, telefon, ücret veya açıklamada yanlış bir şey varsa buradan düzeltin. Değişiklikler kurum sayfanızda hemen görünür.</div>
+      </div>
+      <a href="{{ brand_route('facility.profile.edit') }}" style="display:inline-block;padding:13px 22px;border-radius:14px;background:var(--primary);color:#fff;font-size:16px;font-weight:900;text-decoration:none;white-space:nowrap;">Bilgilerimi kontrol et →</a>
+    </div>
+  @endif
+  @include('themes._shared.facility.partials.kurumunuzu-yonetin')
 </div>
 
 <div class="max-w-6xl mx-auto px-4 py-10">
@@ -48,7 +63,7 @@
     <a href="{{ brand_route('facility.profile.edit') }}" class="block mb-6 rounded-xl border border-amber-200 bg-amber-50 p-5 hover:bg-amber-100 transition">
       <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <div class="text-sm font-black text-amber-800">Profiliniz %{{ $profileQuality['score'] }} tamamlandı</div>
+          <div class="text-sm font-black text-amber-800">Kurum bilgileriniz %{{ $profileQuality['score'] }} tamamlandı</div>
           <p class="text-sm text-amber-700 mt-1">
             Tam profil daha fazla ziyaretçi güveni ve daha çok teklif talebi demektir. Eksik:
             <strong>{{ implode(', ', $profileQuality['missing']) }}</strong>.
@@ -193,24 +208,7 @@
       <div class="text-xs text-gray-500">Tekliflerim</div>
       <div class="text-2xl font-bold mt-1">{{ number_format($stats['sent_quotes'], 0, ',', '.') }}</div>
     </div>
-    {{-- 9 Aralık 2026 (kullanıcı kararı): bakiye yükleme kaldırıldı, yerine üyelik. --}}
-    <a href="{{ brand_route('facility.packages.index') }}" class="bg-primary text-white rounded-lg shadow-sm p-4 flex items-center justify-center font-semibold text-center">{{ $facility->isActiveSubscriber() ? 'Üyeliğim →' : 'Üye Ol →' }}</a>
-    <a href="{{ brand_route('facility.packages.index') }}" class="border border-primary text-primary rounded-lg shadow-sm p-4 flex items-center justify-center font-semibold text-center">Paketler →</a>
-    {{-- 23 Ekim 2026: kullanıcının talebi - kurum sitesi (önizleme / düzenleme). --}}
-    <a href="{{ brand_route('facility.website.index') }}" class="border border-primary text-primary rounded-lg shadow-sm p-4 flex items-center justify-center font-semibold text-center">🌐 Web Sitem →</a>
-    {{-- 6 Aralık 2026 (ücretsiz deneme planı): ön kayıtlı formdan gelen aile talepleri. --}}
-    <a href="{{ brand_route('facility.talepler.index') }}" class="border border-primary text-primary rounded-lg shadow-sm p-4 flex items-center justify-center font-semibold text-center">📩 Aile Talepleri →</a>
-    <a href="{{ brand_route('facility.questions.index') }}" class="border border-gray-200 text-gray-700 rounded-lg shadow-sm p-4 flex items-center justify-center font-semibold text-center">Aile Soruları →</a>
-    {{-- 13 Ekim 2026: kullanicinin talebi - "ucretli uyeligin en buyuk
-         satici gucu". Ucretsiz kurumlar da bu linki GORUR (sayfaya girince
-         kilitli oldugunu anlar) - ozelligin varligi basli basina bir satis aracidir. --}}
-    <a href="{{ brand_route('facility.care-advisor-leads.index') }}" class="border border-gray-200 text-gray-700 rounded-lg shadow-sm p-4 flex items-center justify-center font-semibold text-center">🎯 Fırsat Havuzu →</a>
-    <a href="{{ brand_route('facility.reviews.index') }}" class="border border-gray-200 text-gray-700 rounded-lg shadow-sm p-4 flex items-center justify-center font-semibold text-center">Yorumlarım →</a>
-    @if($user->role === 'owner')
-      <a href="{{ brand_route('facility.team.index') }}" class="border border-gray-200 text-gray-700 rounded-lg shadow-sm p-4 flex items-center justify-center font-semibold text-center">Ekip Yönetimi →</a>
-    @endif
-    <a href="{{ brand_route('facility.notifications.index') }}" class="border border-gray-200 text-gray-700 rounded-lg shadow-sm p-4 flex items-center justify-center font-semibold text-center">Bildirimler →</a>
-    <a href="{{ brand_route('facility.password.change') }}" class="border border-gray-200 text-gray-700 rounded-lg shadow-sm p-4 flex items-center justify-center font-semibold text-center">Şifre Değiştir →</a>
+    {{-- 10 Aralık 2026: işlem düğmeleri sayfanın başındaki "Kurumunuzu Yönetin" bölümüne taşındı. --}}
   </div>
 
   <div class="grid lg:grid-cols-[1fr_320px] gap-6">

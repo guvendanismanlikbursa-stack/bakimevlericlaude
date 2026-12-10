@@ -1636,13 +1636,68 @@ if (! function_exists('notify_admins_new_family')) {
         $body = "{$family->name} ({$family->phone}) {$brandName} üzerinden ".($via === 'google' ? 'Google ile ' : '').'üye oldu.'
             .($family->signup_city_name ? " Konum: {$family->signup_city_name}." : '');
 
-        \App\Models\Admin::all()->each(function ($admin) use ($family, $body) {
+        // 10 Aralık 2026: yeni aile bir kuruma benziyorsa (aynı telefon/e-posta ya da kurum adı) admin ayrıca uyarılır;
+        // bu uyarı bildirim ayarlarından bağımsız olarak her zaman e-postayla da gider.
+        $kurum = aile_kaydi_kurum_eslesmesi($family->phone, $family->email);
+        $kurumGibi = $kurum || aile_adi_kurum_gibi_mi($family->name);
+        $baslik = $kurumGibi ? '⚠ Kurum aile olarak kayıt olmuş olabilir: '.$family->name : 'Yeni aile üyesi: '.$family->name;
+        if ($kurumGibi) {
+            $body .= $kurum
+                ? " Bu telefon/e-posta sitedeki \"{$kurum->name}\" kurumuna kayıtlı. Kurum yetkilisiyse aile hesabı silinip kurum sahiplendirilmeli."
+                : ' Ad bir kurum adına benziyor; kişi kayıt sırasında "aileyim" diye onayladı. Kontrol edin.';
+        }
+
+        \App\Models\Admin::all()->each(function ($admin) use ($family, $body, $baslik, $kurumGibi) {
             try {
-                notify_user($admin, 'family_registered', 'Yeni aile üyesi: '.$family->name, $body, ['family_user_id' => $family->id]);
+                notify_user($admin, 'family_registered', $baslik, $body, ['family_user_id' => $family->id]);
+                if ($kurumGibi && ! empty($admin->email) && ! notification_channel_enabled($admin, 'family_registered', 'email')) {
+                    \Illuminate\Support\Facades\Mail::to($admin->email)->sendNow(
+                        new \App\Mail\NotificationMail($baslik, $body, notification_action_url($admin, 'family_registered', ['family_user_id' => $family->id]))
+                    );
+                }
             } catch (\Throwable $e) {
                 \Illuminate\Support\Facades\Log::warning('Yeni aile bildirimi gonderilemedi: '.$e->getMessage(), ['family_id' => $family->id]);
             }
         });
+    }
+}
+
+if (! function_exists('aile_kaydi_kurum_eslesmesi')) {
+    /**
+     * 10 Aralık 2026: Elitokullar'da bir okul okul girişi yerine veli olarak kayıt oldu; burada da "Lokanta" adlı
+     * aile hesabı Selin Huzurevi'nin telefonuyla açılmıştı. Aile kaydında girilen telefon ya da e-posta yayındaki
+     * bir kurumunkiyle aynıysa o kurumu döndürür; kayıt aile hesabı açmak yerine kurumun sahiplenme sayfasına yönlenir.
+     */
+    function aile_kaydi_kurum_eslesmesi(?string $telefon, ?string $eposta): ?\App\Models\Facility
+    {
+        $eposta = mb_strtolower(trim((string) $eposta));
+        if ($eposta !== '') {
+            $kurum = \App\Models\Facility::where('is_published', true)->whereRaw('lower(email) = ?', [$eposta])->first();
+            if ($kurum) {
+                return $kurum;
+            }
+        }
+
+        $tel = normalize_phone_digits($telefon);
+        if (strlen($tel) !== 10) {
+            return null;
+        }
+        // Telefonlar farklı biçimlerde yazılı ("0554 027 49 29", "(0224) 215 35 35"): son 7 hane gevşek aranır, sonra tam karşılaştırılır.
+        $desen = '%'.implode('%', str_split(substr($tel, -7))).'%';
+
+        return \App\Models\Facility::where('is_published', true)->where('phone', 'like', $desen)
+            ->get(['id', 'name', 'slug', 'phone', 'is_claimed', 'city_id'])
+            ->first(fn ($kurum) => normalize_phone_digits($kurum->phone) === $tel);
+    }
+}
+
+if (! function_exists('aile_adi_kurum_gibi_mi')) {
+    /** 10 Aralık 2026: aile kaydındaki ad bir kurum adına benziyorsa true (yalnızca uyarı içindir, kaydı engellemez). */
+    function aile_adi_kurum_gibi_mi(?string $ad): bool
+    {
+        $ad = mb_strtolower(str_replace(['I', 'İ'], ['ı', 'i'], (string) $ad), 'UTF-8');
+
+        return (bool) preg_match('/(?<!\p{L})(huzurev\p{L}*|bak[ıi]mev\p{L}*|yaşl[ıi] bak[ıi]m\p{L}*|yasli bakim\p{L}*|kre[sş](i|leri)?|anaokul\p{L}*|gündüz bakım\p{L}*|gunduz bakim\p{L}*|rehabilitasyon\p{L}*|özel eğitim|ozel egitim|fizik tedavi|fizyoterapi\p{L}*|klinik\p{L}*|merkez(i|leri)?|akademi(si)?|kolej(i)?|okul(u|lar|ları)?|evde bakım|hasta bakım\p{L}*|ltd|şti|sti)(?!\p{L})/u', $ad);
     }
 }
 

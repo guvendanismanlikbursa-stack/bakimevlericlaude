@@ -61,6 +61,11 @@ class GoogleAuthController extends AuthController
             return $this->afterLogin($brand);
         }
 
+        // 10 Aralık 2026: Google e-postası bir kurumun e-postasıysa aile hesabı açılmaz, kurum sahiplenmeye yönlendirilir.
+        if ($kurum = aile_kaydi_kurum_eslesmesi(null, $googleUser->getEmail())) {
+            return $this->kurumHesabinaYonlendir($kurum, ['email' => $googleUser->getEmail()]);
+        }
+
         session(['family_google_pending' => [
             'google_id' => $googleUser->getId(),
             'name' => $googleUser->getName() ?: $googleUser->getNickname(),
@@ -100,6 +105,7 @@ class GoogleAuthController extends AuthController
             'consent' => 'required|accepted',
             'signup_lat' => 'nullable|numeric|between:-90,90',
             'signup_lng' => 'nullable|numeric|between:-180,180',
+            'aileyim_onay' => 'nullable|boolean',
         ], [
             'consent.required' => 'Açık rıza metnini onaylamadan hesap oluşturamazsınız.',
             'consent.accepted' => 'Açık rıza metnini onaylamadan hesap oluşturamazsınız.',
@@ -120,6 +126,16 @@ class GoogleAuthController extends AuthController
             session()->forget('family_google_pending');
 
             return redirect(brand_route('family.register'))->with('error', $error);
+        }
+
+        // 10 Aralık 2026: telefon bir kurumunkiyle aynıysa aile hesabı açılmaz; kurum adı gibi duran Google adında "aileyim" onayı istenir.
+        if ($kurum = aile_kaydi_kurum_eslesmesi($data['phone'], $pending['email'])) {
+            session()->forget('family_google_pending');
+
+            return $this->kurumHesabinaYonlendir($kurum, ['email' => $pending['email'], 'phone' => $data['phone']]);
+        }
+        if (aile_adi_kurum_gibi_mi($pending['name']) && ! $request->boolean('aileyim_onay')) {
+            return back()->withErrors(['aileyim_onay' => self::KURUM_ADI_UYARISI])->withInput();
         }
 
         // 18 Kasım 2026: şehir artık formda zorunlu seçiliyor; konumdan tahmin yerine ailenin seçtiği şehir kaydedilir.

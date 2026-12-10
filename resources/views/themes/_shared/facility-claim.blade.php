@@ -290,9 +290,9 @@
         <label for="claim-applicant-name" class="sr-only">Ad Soyad</label>
         <input type="text" id="claim-applicant-name" name="applicant_name" value="{{ old('applicant_name') }}" placeholder="Ad Soyad" required class="border rounded-lg px-3 py-2.5 w-full">
         <label for="claim-applicant-email" class="sr-only">E-posta</label>
-        <input type="email" id="claim-applicant-email" name="applicant_email" value="{{ old('applicant_email') }}" placeholder="E-posta (giriş bilgileri buraya gönderilecek)" required class="border rounded-lg px-3 py-2.5 w-full">
+        <input type="email" id="claim-applicant-email" name="applicant_email" value="{{ old('applicant_email', session('kurum_sahiplen_onbilgi.email')) }}" placeholder="E-posta (giriş bilgileri buraya gönderilecek)" required class="border rounded-lg px-3 py-2.5 w-full">
         <label for="claim-applicant-phone" class="sr-only">Telefon</label>
-        <input type="text" id="claim-applicant-phone" name="applicant_phone" value="{{ old('applicant_phone') }}" placeholder="Telefon" required class="border rounded-lg px-3 py-2.5 w-full">
+        <input type="text" id="claim-applicant-phone" name="applicant_phone" value="{{ old('applicant_phone', session('kurum_sahiplen_onbilgi.phone')) }}" placeholder="Telefon" required class="border rounded-lg px-3 py-2.5 w-full">
         <div>
           <label for="claim-document" class="text-sm font-medium block mb-1">Evrak / Fatura Görseli <span class="text-red-500 font-normal">(zorunlu)</span></label>
           <input type="file" id="claim-document" name="document" accept="image/*" required class="border rounded-lg px-3 py-2.5 w-full text-sm">
