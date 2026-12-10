@@ -60,13 +60,13 @@
 @php
   // 2 Aralık 2026 (SEO fırsatları): "0 2 yaş kreş fiyatları", "0 3 yaş kreş fiyatları", "bursa 0 2 yaş kreş fiyatları"
   // ayda yüzlerce kez aranıyor, karşılayan bölüm yoktu. Yaşa göre RAKAM verisi yok - uydurma ücret yazılmaz; yalnız
-  // resmi yaş grupları (ASHB kreş 0-36 ay / gündüz bakımevi 37-66 ay, MEB anaokulu 3 yaştan itibaren) ve ücreti
+  // resmi yaş grupları (ASHB kreş 0-24 ay / gündüz bakımevi 25-66 ay - Özel Kreş ve Gündüz Bakımevlerinin Kuruluş ve İşleyiş Esasları Hakkında Yönetmelik md.4, RG 27.12.2025/33120 sürümü; MEB anaokulu 3 yaştan itibaren) ve ücreti
   // belirleyen gerçek etkenler anlatılır. Görünür bölüm + SSS (FAQ şeması görünür içerikle aynı).
   $yasBolumu = ($section['slug'] ?? null) === 'cocuk' && (! $category || $category->brand_scope === 'cocuk-bakim');
   if ($yasBolumu) {
       $faqPreview = [...$faqPreview,
           [$placeTitle.' 0-2 yaş kreş fiyatları neden daha yüksek?',
-           '0–2 yaş (bebek) grubunda bakıcı başına düşen çocuk sayısı daha az tutulduğu için kreşlerin çoğu bu yaş grubundan 3 yaş ve üzerine göre daha yüksek ücret alır. Bu yaşı her kurum kabul etmez: Aile ve Sosyal Hizmetler Bakanlığı\'na bağlı özel kreşler 0–36 ay, gündüz bakımevleri 37–66 ay arası çocukları alır; MEB\'e bağlı anaokulları ise genellikle 3 yaşından itibaren kayıt yapar.'],
+           '0–2 yaş (bebek) grubunda bakıcı başına düşen çocuk sayısı daha az tutulduğu için kreşlerin çoğu bu yaş grubundan 3 yaş ve üzerine göre daha yüksek ücret alır. Bu yaşı her kurum kabul etmez: Aile ve Sosyal Hizmetler Bakanlığı mevzuatına göre kreşler 0–24 aylık, gündüz bakımevleri 25–66 aylık çocuklara hizmet verir (çoğu kurum ikisini birlikte "kreş ve gündüz bakımevi" olarak sunar); MEB\'e bağlı anaokulları ise genellikle 3 yaşından itibaren kayıt yapar.'],
           [$placeTitle.' 0-3 yaş kreş fiyatını neler belirler?',
            'Tam gün ya da yarım gün olması, yemek ve servisin ücrete dahil olup olmadığı, yabancı dil ve branş dersleri, kayıt ve materyal ücreti, kardeş indirimi ve peşin ödeme indirimi aylık ücreti belirleyen başlıca etkenlerdir. Teklif isterken çocuğunuzun yaşını ve ihtiyacınız olan saatleri belirtirseniz kurum size net ücret verebilir.'],
       ];

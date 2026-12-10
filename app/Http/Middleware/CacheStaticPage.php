@@ -32,7 +32,7 @@ class CacheStaticPage
         // 2 Aralık 2026: kart/detay/alt bilgi yeniden düzeni canlıya alındıktan sonra eski HTML'in 60 dk gösterilmemesi için
         // sürüm v2 (eski önbellek kullanılmaz; diğer önbellekler - Google verisi, site haritası - etkilenmez). Şablonda
         // herkese görünen büyük bir değişiklikten sonra sürümü artırmak, tüm sayfa önbelleğini anında yeniler.
-        // 10 Aralık 2026: v3 - üst menüye "Makaleler" eklendi; v4 - siteler arası kopya yazılar kaldırıldı (liste sayıları).
+        // 10 Aralık 2026: v3 - üst menüye "Makaleler" eklendi; v4 - siteler arası kopya yazılar kaldırıldı (liste sayıları); v5 - çocuk bölümüne 15 yeni yazı + fiyat sayfalarında yaş grupları düzeltmesi.
         $key = self::anahtar($request->getHost(), $request->getRequestUri(), $request->ajax());
         $staleOnly = $mode === 'stale';
 
@@ -62,7 +62,7 @@ class CacheStaticPage
     /** Önbellek anahtarı (handle() ile aynı formül). */
     public static function anahtar(string $host, string $uri, bool $ajax = false): string
     {
-        return 'static-page:v4:'.(membership_live() ? 'm1:' : 'm0:').(doctors_live() ? 'd1:' : '').substr(md5(implode(',', hidden_category_ids())), 0, 6).':'.md5($host.'|'.$uri.'|'.($ajax ? 'ajax' : ''));
+        return 'static-page:v5:'.(membership_live() ? 'm1:' : 'm0:').(doctors_live() ? 'd1:' : '').substr(md5(implode(',', hidden_category_ids())), 0, 6).':'.md5($host.'|'.$uri.'|'.($ajax ? 'ajax' : ''));
     }
 
     /**

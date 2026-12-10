@@ -61,7 +61,7 @@
   // 2 Aralık 2026: kreşte yaş grubu sorusu ("0 3 yaş kreş fiyatları") - görünür bölümle aynı bilgi (partials/kres-yas-gruplari).
   if ($piyasaGoster) {
       $sss[] = ['0-3 yaş kreş fiyatları neden daha yüksek?',
-          '0–2 yaş (bebek) grubunda bakıcı başına düşen çocuk sayısı daha az tutulduğu için kreşlerin çoğu bu yaş grubundan 3 yaş ve üzerine göre daha yüksek ücret alır. Aile ve Sosyal Hizmetler Bakanlığı\'na bağlı özel kreşler 0–36 ay, gündüz bakımevleri 37–66 ay arası çocukları alır; MEB\'e bağlı anaokulları ise genellikle 3 yaşından itibaren kayıt yapar.'];
+          '0–2 yaş (bebek) grubunda bakıcı başına düşen çocuk sayısı daha az tutulduğu için kreşlerin çoğu bu yaş grubundan 3 yaş ve üzerine göre daha yüksek ücret alır. Aile ve Sosyal Hizmetler Bakanlığı mevzuatına göre kreşler 0–24 aylık, gündüz bakımevleri 25–66 aylık çocuklara hizmet verir (çoğu kurum ikisini birlikte "kreş ve gündüz bakımevi" olarak sunar); MEB\'e bağlı anaokulları ise genellikle 3 yaşından itibaren kayıt yapar.'];
   }
 @endphp
 {{-- 7 Aralık 2026 (SEO denetimi): "Huzurevi ve Yaşlı Bakımevi Fiyatları 2026: İllere Göre Ücretler ve Kurumlar" 78 karakterdi, Google kesiyordu. --}}
