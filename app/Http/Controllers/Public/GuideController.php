@@ -22,7 +22,7 @@ class GuideController extends Controller
         $ara = mb_substr(trim(preg_replace('/\s+/u', ' ', (string) $request->query('q', ''))), 0, 80);
         $sirala = $request->query('sirala') === 'az' ? 'az' : 'yeni';
 
-        $sorgu = ContentPage::guides()->yayinda()->where('brand', $brand['slug']);
+        $sorgu = ContentPage::guides()->yayinda()->listede($brand['slug']);
         $sayilar = (clone $sorgu)->whereNotNull('category')->selectRaw('category, count(*) as n')->groupBy('category')->pluck('n', 'category');
         $toplam = (clone $sorgu)->count();
 

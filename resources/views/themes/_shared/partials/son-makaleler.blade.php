@@ -1,7 +1,7 @@
 {{-- 10 Aralık 2026 (kullanıcı isteği, Elitokullar'daki gibi): ana sayfada bu sitenin son 3 kapaklı makalesi. --}}
 @php
   $sonMakaleler = \Illuminate\Support\Facades\Cache::remember('ana-sayfa-son-makaleler:'.current_brand()['slug'], now()->addMinutes(30), fn () =>
-    \App\Models\ContentPage::guides()->yayinda()->where('brand', current_brand()['slug'])->whereNotNull('cover_path')
+    \App\Models\ContentPage::guides()->yayinda()->listede(current_brand()['slug'])->whereNotNull('cover_path')
       ->orderByDesc('published_at')->orderByDesc('id')->limit(3)->get(['id', 'brand', 'title', 'summary', 'slug', 'cover_path', 'category', 'updated_at']));
 @endphp
 @if($sonMakaleler->isNotEmpty())

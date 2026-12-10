@@ -24,6 +24,14 @@ class ContentPage extends Model
         return $query->where('type', 'guide');
     }
 
+    /** 10 Aralık 2026: makale listesinde (liste, ana sayfa) gösterilen yazılar - kısa yönlendirme sayfaları hariç. */
+    public function scopeListede($query, string $site)
+    {
+        $gizli = (array) config('rehber.listede_gizli.'.$site, []);
+
+        return $query->where('brand', $site)->when($gizli, fn ($q) => $q->whereNotIn('slug', $gizli));
+    }
+
     /** 5 Kasım 2026: yayın tarihi gelmemiş rehber yazıları sitede görünmez. */
     public function scopeYayinda($query)
     {

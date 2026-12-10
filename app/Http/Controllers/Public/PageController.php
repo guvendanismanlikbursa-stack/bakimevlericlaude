@@ -29,6 +29,14 @@ class PageController extends Controller
 
         // 23 Kasım 2026 (kullanıcı onayı): yanlış sitede duran şehir yazıları doğru siteye taşındı. Bu sitede olmayan
         // ama başka sitede yayında olan rehber yazısı istenirse o sitedeki adrese kalıcı yönlendirilir.
+        // 10 Aralık 2026: yanlış sitedeki kopyası kaldırılan yazı, doğru sitedeki aynı adlı yazıya (bkz. config rehber.tasinan).
+        if (! $page && ($hedef = config('rehber.tasinan.'.$brand['slug'].'.'.$slug))) {
+            $alanAdi = config('brands.brands.'.$hedef.'.domains')[0] ?? null;
+            if ($alanAdi && ContentPage::guides()->yayinda()->where('brand', $hedef)->where('slug', $slug)->exists()) {
+                return redirect()->away('https://'.$alanAdi.'/sayfa/'.$slug, 301);
+            }
+        }
+
         if (! $page) {
             $baskaSite = ContentPage::guides()->yayinda()->where('slug', $slug)->where('brand', '!=', $brand['slug'])->value('brand');
             $alanAdi = $baskaSite ? (config('brands.brands.'.$baskaSite.'.domains')[0] ?? null) : null;
