@@ -1483,6 +1483,25 @@ class PlatformFeatureTest extends TestCase
         $this->assertStringContainsString('lat=', $response->json('redirect_url'));
     }
 
+    // 10 Aralık 2026: kreş sayfalarındaki "Size en yakın kreşleri gösterin" düğmesi bölümü gönderir, kullanıcı kreş bölümüne gider.
+    public function test_nearby_locate_bolum_ile_kres_bolumune_yonlendirir(): void
+    {
+        $this->childFacility->update(['lat' => 41.0082, 'lng' => 28.9784]);
+        $url = $this->postJson('/site/bakimevleri/yakinimdaki-kurumlar', ['lat' => 41.01, 'lng' => 28.98, 'bolum' => 'cocuk'])->assertOk()->json('redirect_url');
+        $this->assertStringContainsString('bolum=cocuk', $url);
+        $this->assertStringContainsString('lat=', $url);
+        // Geçersiz bölüm yok sayılır
+        $this->assertStringNotContainsString('bolum=', $this->postJson('/site/bakimevleri/yakinimdaki-kurumlar', ['lat' => 41.01, 'lng' => 28.98, 'bolum' => 'olmayan'])->json('redirect_url'));
+        // Gündüz bakımevi kategorisinin fiyat sayfası başlığında "Gündüz Bakımevi"
+        $kat = \App\Models\FacilityCategory::firstOrCreate(['slug' => 'cocuk-bakim-merkezi'], ['name' => 'Çocuk Bakım Merkezi', 'brand_scope' => 'cocuk-bakim']);
+        $this->childFacility->forceFill(['facility_category_id' => $kat->id])->save();
+        \Illuminate\Support\Facades\Cache::flush();
+        $html = $this->get('/site/bakimevleri/fiyat-rehberi/cocuk/'.$this->childFacility->city->slug.'/kategori/cocuk-bakim-merkezi')->assertOk()->getContent();
+        $this->assertMatchesRegularExpression('/<title>[^<]*Gündüz Bakımevi Fiyatları/u', $html);
+        // Kreş rehber (il) sayfasında da düğme var
+        $this->get('/site/bakimevleri/rehber/cocuk/'.$this->childFacility->city->slug)->assertOk()->assertSee('Size En Yakın Kreşleri Gösterin');
+    }
+
     public function test_search_filters_are_logged_and_aggregated_on_most_searched_page(): void
     {
         $this->get('/site/bakimeviara/kurumlar?bolum=cocuk&city=istanbul&category='.$this->childCategory->slug)->assertOk();
@@ -9501,7 +9520,8 @@ Metin {standart_fiyat}"])->assertRedirect();
 
         // İl sayfası: başlıkta yıl + kurum sayısı, ilçe dağılımı, son güncelleme, ülke geneli sayfaya bağlantı
         $il = $this->get("/site/{$site}/fiyat-rehberi/{$bolum}/".$sehir->slug)->assertOk()->getContent();
-        $this->assertMatchesRegularExpression('/<title>[^<]*Fiyatları '.$yil.': \d+ Kurum, Ücretler ve Yorumlar/u', $il);
+        // 10 Aralık 2026: kreş il sayfası başlığı "0-2 Yaş ve İlçe İlçe Ücretler" (diğer bölümler eski biçimde).
+        $this->assertMatchesRegularExpression('/<title>[^<]*Fiyatları '.$yil.': (\d+ Kurum, Ücretler ve Yorumlar|0-2 Yaş ve İlçe İlçe Ücretler)/u', $il);
         $this->assertStringContainsString('İlçelere Göre', $il);
         $this->assertStringContainsString('/fiyat-rehberi/'.$bolum.'/'.$sehir->slug.'/nilufer', $il);
         $this->assertStringContainsString('Son güncelleme:', $il);
@@ -9665,13 +9685,17 @@ Metin {standart_fiyat}"])->assertRedirect();
         $this->facilityUser->facility->forceFill(['city_id' => $sehir->id, 'facility_category_id' => \App\Models\FacilityCategory::firstOrCreate(['slug' => 'kres-ve-anaokulu'], ['name' => 'Kreş ve Anaokulu', 'brand_scope' => 'cocuk-bakim'])->id])->save();
 
         $il = $this->get('/site/bakimevleri/fiyat-rehberi/cocuk/'.$sehir->slug)->assertOk()->getContent();
-        $this->assertMatchesRegularExpression('/<title>[^<]*Fiyatları '.$yil.': Aylık Ortalama 24\.500 TL/u', $il);
+        // 10 Aralık 2026: başlıkta ortalama yerine aranan ifadeler; ortalama sayfada, aralık açıklamada.
+        $this->assertMatchesRegularExpression('/<title>[^<]*Kreş Fiyatları '.$yil.': 0-2 Yaş ve İlçe İlçe Ücretler/u', $il);
+        $this->assertStringContainsString('Ortalama 24.500 TL', $il);
+        $this->assertMatchesRegularExpression('/<meta name="description" content="[^"]*ilçe ilçe; çoğu 20\.000 TL – 28\.000 TL arası\. 0-2 yaş bebek kreşi/u', $il);
+        $this->assertStringContainsString('Size En Yakın Kreşleri Gösterin', $il);
         $this->assertStringContainsString('20.000 TL – 28.000 TL', $il);
         $this->assertStringContainsString('40 özel okulun', $il);
         $this->assertStringContainsString('"FAQPage"', $il);
         $this->assertStringNotContainsString('henüz fiyat bilgisi girilmiş kurum yok', $il);
         // İlçe sayfası: ilçenin kendi özeti; özeti olmayan ilçede il geneli
-        $this->get('/site/bakimevleri/fiyat-rehberi/cocuk/'.$sehir->slug.'/'.\Illuminate\Support\Str::slug($ilce))->assertOk()->assertSee('Aylık Ortalama 27.500 TL', false);
+        $this->get('/site/bakimevleri/fiyat-rehberi/cocuk/'.$sehir->slug.'/'.\Illuminate\Support\Str::slug($ilce))->assertOk()->assertSee('Ortalama 27.500 TL', false)->assertSee('0-2 Yaş ve', false);
         // Ülke geneli sayfa
         $this->get('/site/bakimevleri/fiyat-rehberi/cocuk')->assertOk()->assertSee('Ort. 27.000 TL', false)->assertSee('24.500 TL/ay', false);
         // Başka bölümde (yaşlı bakım) ve verisi olmayan ilde gösterilmez

@@ -63,6 +63,10 @@
         <span>İl / ilçe rehberi</span>
       </div>
       <h1 class="text-4xl md:text-5xl font-black leading-tight {{ $theme === 'bakimevleri' ? 'text-white' : 'text-gray-950' }}">{{ $title }}</h1>
+      @if(($section['slug'] ?? null) === 'cocuk')
+        {{-- 10 Aralık 2026: "en yakın kreş" aramasıyla gelenler için konumla arama. --}}
+        <div style="margin-top:16px;">@include('themes._shared.partials.en-yakin-kurum', ['bolum' => 'cocuk', 'etiket' => 'Kreşleri'])</div>
+      @endif
       <p class="mt-4 text-lg leading-relaxed {{ $theme === 'bakimevleri' ? 'text-white/70' : 'text-gray-600' }}">{{ $placeTitle }} bölgesinde {{ $topicTitle }} arayan ziyaretçiler için kurum seçme kriterleri, filtre önerileri ve öne çıkan seçenekler.</p>
     </div>
     <div class="{{ $theme === 'bakimevleri' ? 'bg-white/10 border-white/15 text-white' : 'bg-white border-gray-100 text-gray-800' }} rounded-xl border p-5 shadow-sm">

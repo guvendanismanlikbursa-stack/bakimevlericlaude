@@ -8,6 +8,10 @@
   // 23 Kasım 2026: fiyat sayfasına özel konu adı (bkz. config/brands.php fiyat_seo_title).
   $bolumKonu = $section['fiyat_seo_title'] ?? $section['seo_title'] ?? $section['title'];
   $topicTitle = $category->name ?? $bolumKonu;
+  // 10 Aralık 2026: "gündüz bakım evi" araması bu kategoriye düşüyor ama başlıkta geçmiyordu (Search Console).
+  if (($category->slug ?? null) === 'cocuk-bakim-merkezi') {
+      $topicTitle = 'Gündüz Bakımevi';
+  }
   $placeTitle = ($districtName ?? null) ? $city->name.' / '.$districtName : $city->name;
   $breadcrumbItems = [
       ['name' => $brand['name'], 'url' => brand_route('home')],
@@ -72,19 +76,32 @@
       ];
   }
 @endphp
-@section('title', $placeTitle.' '.$topicTitle.' Fiyatları '.$fYil.($piyasa ? ': Aylık Ortalama '.$pTl($piyasa['ort']) : ($stats['total'] > 0 ? ': '.$fSayi.' Kurum, Ücretler ve Yorumlar' : '')))
+@php
+  // 10 Aralık 2026 (kullanıcı onayı, Search Console): il kreş fiyat sayfaları 3-4. sırada çıkıp neredeyse hiç tıklanmıyordu
+  // ("bursa kreş fiyatları" 90 günde 950 gösterim / 1 tıklama). Başlıkta ortalama rakam yerine aranan ifadeler (0-2 yaş, ilçe ilçe);
+  // rakamlar sayfada aynen durur. Ülke geneli sayfa (iyi tıklanıyor) değişmedi. Sonuç 2-3 hafta sonra ölçülecek.
+  if ($yasBolumu) {
+      $__ilce = (bool) ($districtName ?? null);
+      $__kreBaslik = $placeTitle.' '.$topicTitle.' Fiyatları '.$fYil.': 0-2 Yaş ve '.($__ilce ? $fSayi.' Kurumun Ücreti' : 'İlçe İlçe Ücretler');
+      // Şablon açıklamayı 158 karakterde keser: önemli bilgi başta.
+      $__kreAciklama = $placeTitle.' '.mb_strtolower($topicTitle).' fiyatları '.$fYil.': '.$fSayi.' kurumun aylık ücreti'.($__ilce ? '' : ' ilçe ilçe')
+          .($piyasa ? '; çoğu '.$pTl($piyasa['alt']).' – '.$pTl($piyasa['ust']).' arası' : '')
+          .'. 0-2 yaş bebek kreşi ücretleri, ücretsiz fiyat isteyin.';
+  }
+@endphp
+@section('title', $yasBolumu ? $__kreBaslik : $placeTitle.' '.$topicTitle.' Fiyatları '.$fYil.($piyasa ? ': Aylık Ortalama '.$pTl($piyasa['ort']) : ($stats['total'] > 0 ? ': '.$fSayi.' Kurum, Ücretler ve Yorumlar' : '')))
 @section('og_title', $placeTitle.' '.$topicTitle.' Fiyatları '.$fYil)
 @php
   $__resmi = ($section['slug'] ?? null) === 'yasli-bakim' ? config('resmi_ucretler.yasli_bakim.'.$city->slug) : null;
 @endphp
-@section('meta_description', $__resmi
+@section('meta_description', $yasBolumu ? $__kreAciklama : ($__resmi
   ? $placeTitle.' huzurevi ve bakımevi fiyatları '.config('resmi_ucretler.yil').': resmi aylık ücret '.number_format($__resmi['taban'], 0, ',', '.').' – '.number_format($__resmi['tavan'], 0, ',', '.').' TL (KDV hariç). Kurumları karşılaştırın, ücretsiz fiyat isteyin.'
   : $placeTitle.' '.mb_strtolower($topicTitle).' fiyatları '.$fYil.': '
     .($piyasa ? 'aylık ortalama '.$pTl($piyasa['ort']).', çoğu '.$pTl($piyasa['alt']).' – '.$pTl($piyasa['ust']).' arası. ' : '')
     .$fSayi.' kurum'
     .(! $piyasa && $stats['priced_count'] > 0 ? ', girilen ücretlerde ortalama '.number_format($stats['avg_min'], 0, ',', '.').' TL' : '')
     .(($stats['ort_puan'] ?? null) ? ', aile puanı ortalaması '.number_format($stats['ort_puan'], 1, ',', '.') : '')
-    .'. İlçelere göre karşılaştırın, ücretsiz fiyat isteyin.')
+    .'. İlçelere göre karşılaştırın, ücretsiz fiyat isteyin.'))
 @section('og_image', seo_og_image($section))
 {{-- 9 Kasım 2026: bölümün sahibi başka siteyse asıl adres orası (bkz. bolum_sahibi_url). --}}
 {{-- 23 Kasım 2026: bölümün ana kategorisinin sayfası, bölüm sayfasının kopyası - asıl adres bölüm sayfası
@@ -140,6 +157,7 @@
     </div>
   @endif
   @if($yasBolumu)
+    <div style="margin:0 0 18px;">@include('themes._shared.partials.en-yakin-kurum', ['bolum' => 'cocuk', 'etiket' => 'Kreşleri'])</div>
     @include('themes._shared.partials.kres-yas-gruplari', ['yer' => $placeTitle])
   @endif
   @if($sectionCategories->isNotEmpty())

@@ -23,6 +23,8 @@ class NearbyController extends Controller
         $data = $request->validate([
             'lat' => 'required|numeric',
             'lng' => 'required|numeric',
+            // 10 Aralık 2026: kreş sayfalarındaki "Size en yakın kreşleri gösterin" düğmesi bölümü de gönderir.
+            'bolum' => 'nullable|string|max:40',
         ]);
 
         $nearest = $geo->nearestCity($data['lat'], $data['lng']);
@@ -62,6 +64,9 @@ class NearbyController extends Controller
             ->exists();
 
         $redirectParams = ['city' => $city->slug];
+        if (! empty($data['bolum']) && array_key_exists($data['bolum'], service_sections())) {
+            $redirectParams = ['bolum' => $data['bolum']] + $redirectParams;
+        }
         if ($hasNearbyFacilities) {
             $redirectParams['lat'] = $data['lat'];
             $redirectParams['lng'] = $data['lng'];
