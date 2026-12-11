@@ -37,11 +37,13 @@ class Facility extends Model
         'yok' => 'İnternet sitesi yok',
         'sosyal' => 'Sadece Instagram / Facebook',
         'rehber' => 'Sadece rehber sitesinde sayfası var',
+        // 11 Aralık 2026 (kullanıcının talebi): kayıtlı adres taramada açılmadı (404 / sunucu hatası / zaman aşımı).
+        'acilmiyor' => 'İnternet sitesi açılmıyor',
         'var' => 'İnternet sitesi var',
     ];
 
     // Kendi sitesi OLMAYAN durumlar (site teklifi için hedef kitle).
-    public const WEBSITE_MISSING_STATUSES = ['yok', 'sosyal', 'rehber'];
+    public const WEBSITE_MISSING_STATUSES = ['yok', 'sosyal', 'rehber', 'acilmiyor'];
 
     protected function casts(): array
     {
@@ -659,7 +661,7 @@ class Facility extends Model
         return match ($value) {
             'eksik' => $query->whereIn('website_status', self::WEBSITE_MISSING_STATUSES),
             'bilinmiyor' => $query->whereNull('website_status'),
-            'yok', 'sosyal', 'rehber', 'var' => $query->where('website_status', $value),
+            'yok', 'sosyal', 'rehber', 'acilmiyor', 'var' => $query->where('website_status', $value),
             default => $query,
         };
     }

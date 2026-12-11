@@ -1332,7 +1332,7 @@ class FacilityController extends Controller
             'vacancy_female' => 'nullable|in:0,1',
             'vacancy_general' => 'nullable|in:0,1',
             // 30 Ekim 2026: kullanıcının talebi - kurumun kendi internet sitesi.
-            'website_status' => 'nullable|in:yok,sosyal,rehber,var',
+            'website_status' => 'nullable|in:yok,sosyal,rehber,acilmiyor,var',
             'website_url' => 'nullable|string|max:500',
             // 23 Kasım 2026: kullanıcının talebi - çalışma saatleri adminden düzenlenebilsin.
             'opening_hours' => 'nullable|array',

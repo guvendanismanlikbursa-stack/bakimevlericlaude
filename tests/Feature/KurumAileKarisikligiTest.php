@@ -159,6 +159,19 @@ class KurumAileKarisikligiTest extends TestCase
         }
     }
 
+    public function test_site_acilmiyor_durumu_admin_ve_crmde(): void
+    {
+        $kurum = $this->kurum(['website_status' => 'acilmiyor', 'website_url' => 'https://kapali-site.example', 'website_source' => 'tarama']);
+        $this->assertSame('İnternet sitesi açılmıyor', Facility::WEBSITE_STATUSES['acilmiyor']);
+        $this->assertContains('acilmiyor', Facility::WEBSITE_MISSING_STATUSES);
+        $this->assertTrue(Facility::websiteFilter('acilmiyor')->whereKey($kurum->id)->exists());
+        $this->assertTrue(Facility::websiteFilter('eksik')->whereKey($kurum->id)->exists(), 'site satışı hedefinde olmalı');
+        $rozet = view('partials.website-status-badge', ['facility' => $kurum->fresh()])->render();
+        $this->assertStringContainsString('İnternet sitesi açılmıyor', $rozet);
+        $this->assertStringContainsString('Otomatik site taramasında kontrol edildi', $rozet);
+        $this->assertStringContainsString('https://kapali-site.example', $rozet);
+    }
+
     public function test_yardimcilar(): void
     {
         foreach (['Güneş Huzurevi', 'ÖZEL BAKIMEVİ', 'Minik Kreş', 'Umut Rehabilitasyon Merkezi', 'Sağlık Ltd. Şti.'] as $ad) {

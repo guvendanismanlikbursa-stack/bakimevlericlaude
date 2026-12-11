@@ -187,7 +187,7 @@ class ExpertController extends Controller
             'review_count' => 'nullable|integer|min:0',
             // 22 Ekim 2026: İyilik Hareketi Destekçisi bitiş tarihi (boş = destekçi değil).
             'supporter_until' => 'nullable|date',
-            'website_status' => 'nullable|in:yok,sosyal,rehber,var',
+            'website_status' => 'nullable|in:yok,sosyal,rehber,acilmiyor,var',
             'website_url' => 'nullable|string|max:500',
             // 23 Kasım 2026: kullanıcının talebi - doktor "7/24 açığız" dedi, saatler adminden düzeltilebilsin.
             'opening_hours' => 'nullable|array',

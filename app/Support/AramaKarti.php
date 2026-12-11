@@ -426,6 +426,8 @@ class AramaKarti
         }
         if (! $f->website_url && (! $f->website_status || in_array($f->website_status, Facility::WEBSITE_MISSING_STATUSES, true))) {
             $liste[] = 'Kendi internet sitesi yok'.($f->website_status === 'sosyal' ? ' (sadece sosyal medya var)' : '').'.';
+        } elseif ($f->website_status === 'acilmiyor') {
+            $liste[] = 'Kayıtlı internet sitesi açılmıyor (adres: '.$f->website_url.').';
         }
         if (! $f->is_claimed && ! $f->is_broker_managed) {
             $liste[] = 'Sayfası sahiplenilmemiş: ailelerin "Ara / WhatsApp" isteği kuruma ulaşmıyor.';
