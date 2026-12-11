@@ -14,6 +14,8 @@ class BotGozcuCalistir extends Command
 
     public function handle(): int
     {
+        // 11 Aralık 2026: ziyaret kayıtları büyüdü, 128 MB yetmiyor (TrafikAnaliz bellek hatası) - yalnız bu arka plan görevi için.
+        ini_set('memory_limit', '512M');
         $gonderilen = BotGozcu::calistir(fn ($m) => $this->line($m));
         $this->info('Gönderilen uyarı: '.count($gonderilen));
 
