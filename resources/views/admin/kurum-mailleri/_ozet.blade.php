@@ -14,38 +14,32 @@
   <p style="font-size:13px;color:#6b7280;margin:0 0 12px;">Her ayın 10'unda ön kayıtlı kurumlara giden "X aile sizi sordu" ve "sayfanız X kez ziyaret edildi" mailleri. Açılma ölçümü yaklaşıktır: görselleri kapalı e-posta uygulamalarında açılan mail "açılmadı" görünebilir.</p>
   @forelse($aylar as $i => $ay)
     @php
-      $kayitlar = \App\Models\KurumMailKaydi::with('facility:id,name,slug,is_claimed,claimed_at,city_id', 'facility.city:id,name')->where('ay', $ay)->orderBy('tur')->orderBy('id')->get();
+      // 14 Aralık 2026 (kullanıcının talebi): kutular tıklanınca o kurumların ayrıntılı listesi açılır (25'li sayfa); uzun liste ana sayfadan kaldırıldı.
+      $kayitlar = \App\Models\KurumMailKaydi::where('ay', $ay)->get(['id', 'facility_id', 'gonderildi_at', 'acildi_at', 'tiklandi_at', 'hata']);
       $gonderilen = $kayitlar->whereNotNull('gonderildi_at');
-      $basvuru = \App\Models\FacilityClaim::whereIn('facility_id', $gonderilen->pluck('facility_id'))->where('created_at', '>=', $gonderilen->min('gonderildi_at') ?? now())->get()->groupBy('facility_id');
-      $basvuranSayi = $gonderilen->filter(fn ($k) => isset($basvuru[$k->facility_id]) || ($k->facility?->is_claimed && $k->facility->claimed_at && $k->facility->claimed_at->gte($k->gonderildi_at)))->pluck('facility_id')->unique()->count();
+      $kutular = [
+        'gonderilen' => [$gonderilen->count(), '#0d6e6a'],
+        'acan' => [$gonderilen->whereNotNull('acildi_at')->count(), '#1d4ed8'],
+        'tiklayan' => [$gonderilen->whereNotNull('tiklandi_at')->count(), '#7c3aed'],
+        'basvuran' => [count(\App\Http\Controllers\Admin\KurumMailController::basvuranKurumlar($ay)), '#15803d'],
+        'hata' => [$kayitlar->whereNotNull('hata')->count(), '#b91c1c'],
+      ];
       $ayAdi = \Illuminate\Support\Carbon::parse($ay.'-01')->locale('tr')->translatedFormat('F Y');
     @endphp
-    <details @if($i === 0) open @endif style="border-top:1px solid #f1f5f9;padding:10px 0;">
-      <summary style="cursor:pointer;font-weight:800;color:#111827;font-size:15px;">{{ $ayAdi }} verisi · {{ $gonderilen->count() }} mail gönderildi @if($gonderilen->first()) <span style="font-weight:600;color:#6b7280;font-size:13px;">({{ $gonderilen->min('gonderildi_at')->format('d.m.Y H:i') }})</span>@endif</summary>
-      <div style="display:grid;gap:8px;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));margin:10px 0;">
-        <div style="{{ $kutu }}"><span style="{{ $sayi }}color:#0d6e6a;">{{ $gonderilen->count() }}</span><span style="{{ $etk }}">Gönderilen</span></div>
-        <div style="{{ $kutu }}"><span style="{{ $sayi }}color:#1d4ed8;">{{ $gonderilen->whereNotNull('acildi_at')->count() }}</span><span style="{{ $etk }}">Açan (yaklaşık)</span></div>
-        <div style="{{ $kutu }}"><span style="{{ $sayi }}color:#7c3aed;">{{ $gonderilen->whereNotNull('tiklandi_at')->count() }}</span><span style="{{ $etk }}">"Sahiplen / Üye Ol"a tıklayan</span></div>
-        <div style="{{ $kutu }}"><span style="{{ $sayi }}color:#15803d;">{{ $basvuranSayi }}</span><span style="{{ $etk }}">Sonra sahiplenme başvurusu yapan</span></div>
-        <div style="{{ $kutu }}{{ $kayitlar->whereNotNull('hata')->count() ? 'border-color:#fca5a5;background:#fff7f7;' : '' }}"><span style="{{ $sayi }}color:#b91c1c;">{{ $kayitlar->whereNotNull('hata')->count() }}</span><span style="{{ $etk }}">Gönderilemeyen</span></div>
+    <div style="border-top:1px solid #f1f5f9;padding:10px 0;">
+      <div style="display:flex;flex-wrap:wrap;justify-content:space-between;gap:6px;align-items:baseline;">
+        <span style="font-weight:800;color:#111827;font-size:15px;">{{ $ayAdi }} verisi · {{ $gonderilen->count() }} mail gönderildi @if($gonderilen->first()) <span style="font-weight:600;color:#6b7280;font-size:13px;">({{ $gonderilen->min('gonderildi_at')->format('d.m.Y H:i') }})</span>@endif</span>
+        <a href="{{ route('admin.kurum-mailleri.index', ['ay' => $ay]) }}" style="font-size:13px;font-weight:800;color:#0b5d8c;text-decoration:none;">Tüm listeyi gör →</a>
       </div>
-      <div style="display:flex;flex-direction:column;gap:6px;">
-        @foreach($kayitlar as $k)
-          @php $bas = isset($basvuru[$k->facility_id]) || ($k->facility?->is_claimed && $k->facility->claimed_at && $k->gonderildi_at && $k->facility->claimed_at->gte($k->gonderildi_at)); @endphp
-          <div style="display:flex;flex-wrap:wrap;gap:4px 14px;align-items:baseline;padding:8px 10px;border-radius:10px;background:{{ $k->hata ? '#fff7f7' : '#f9fafb' }};font-size:13.5px;">
-            <a href="{{ $k->facility ? route('admin.facilities.edit', $k->facility_id) : '#' }}" style="font-weight:800;color:#111827;text-decoration:none;min-width:180px;flex:1 1 220px;">{{ $k->facility->name ?? 'Silinmiş kurum' }}@if($k->facility?->city) <span style="font-weight:600;color:#6b7280;">· {{ $k->facility->city->name }}</span>@endif</a>
-            <span style="color:#374151;">{{ $turAdi[$k->tur] ?? $k->tur }} ({{ $k->tur === 'aylik_ilgi' ? $k->talep_sayisi.' talep' : $k->ziyaret_sayisi.' ziyaret' }})</span>
-            @if($k->hata)
-              <span style="color:#b91c1c;font-weight:700;">Gönderilemedi: {{ \Illuminate\Support\Str::limit($k->hata, 80) }}</span>
-            @else
-              <span style="color:{{ $k->acildi_at ? '#1d4ed8' : '#9ca3af' }};font-weight:700;">{{ $k->acildi_at ? '✓ Açtı '.$k->acildi_at->format('d.m H:i') : 'Açmadı' }}</span>
-              <span style="color:{{ $k->tiklandi_at ? '#7c3aed' : '#9ca3af' }};font-weight:700;">{{ $k->tiklandi_at ? '✓ Tıkladı '.$k->tiklandi_at->format('d.m H:i') : 'Tıklamadı' }}</span>
-              @if($bas)<span style="color:#15803d;font-weight:800;">✓ Sahiplenme başvurusu</span>@endif
-            @endif
-          </div>
+      <div style="display:grid;gap:8px;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));margin:10px 0 0;">
+        @foreach(\App\Http\Controllers\Admin\KurumMailController::FILTRELER as $f => $ad)
+          <a href="{{ route('admin.kurum-mailleri.index', ['ay' => $ay, 'filtre' => $f]) }}" title="Bu kurumların listesini aç"
+             style="{{ $kutu }}display:block;text-decoration:none;{{ $f === 'hata' && $kutular[$f][0] ? 'border-color:#fca5a5;background:#fff7f7;' : '' }}">
+            <span style="{{ $sayi }}color:{{ $kutular[$f][1] }};">{{ number_format($kutular[$f][0], 0, ',', '.') }}</span><span style="{{ $etk }}">{{ $ad }} ›</span>
+          </a>
         @endforeach
       </div>
-    </details>
+    </div>
   @empty
     <p style="font-size:14px;color:#6b7280;margin:0;">Henüz aylık kurum maili gönderilmedi. İlk gönderim her ayın 10'unda saat 10:00'da.</p>
   @endforelse

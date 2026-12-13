@@ -172,6 +172,28 @@ class KurumAileKarisikligiTest extends TestCase
         $this->assertStringContainsString('https://kapali-site.example', $rozet);
     }
 
+    public function test_kurum_mailleri_sayfasi_filtre_ve_sayfalama(): void
+    {
+        $admin = Admin::firstOrFail();
+        $kat = FacilityCategory::firstOrCreate(['slug' => 'huzurevi'], ['name' => 'Huzurevi', 'brand_scope' => 'yasli-bakim']);
+        for ($i = 1; $i <= 30; $i++) {
+            $f = Facility::create(['name' => "Mail Kurumu $i", 'slug' => "mail-kurumu-$i", 'city_id' => $this->sehir->id, 'facility_category_id' => $kat->id,
+                'district' => 'Nilüfer', 'address' => 'A', 'phone' => '0224 555 00 '.str_pad((string) $i, 2, '0', STR_PAD_LEFT), 'is_published' => true, 'is_claimed' => false, 'services' => ['bakim']]);
+            \App\Models\KurumMailKaydi::create(['facility_id' => $f->id, 'tur' => 'aylik_ilgi', 'ay' => '2026-11', 'email' => "k$i@ornek.com", 'token' => "tok$i",
+                'talep_sayisi' => 1, 'gonderildi_at' => now()->subDay(), 'acildi_at' => $i <= 5 ? now() : null, 'tiklandi_at' => $i <= 2 ? now() : null]);
+        }
+        $html = $this->withSession(['admin_id' => $admin->id])->get('/admin')->assertOk()->getContent();
+        $this->assertStringContainsString('/admin/kurum-mailleri?ay=2026-11&amp;filtre=tiklayan', $html);
+        $this->assertStringNotContainsString('Mail Kurumu 30', $html, 'uzun liste ana sayfada olmamalı');
+
+        $this->withSession(['admin_id' => $admin->id])->get('/admin/kurum-mailleri?ay=2026-11')->assertOk()
+            ->assertSee('Mail Kurumu 1')->assertSee('1–25 arası gösteriliyor', false)->assertDontSee('Mail Kurumu 26');
+        $this->withSession(['admin_id' => $admin->id])->get('/admin/kurum-mailleri?ay=2026-11&page=2')->assertOk()->assertSee('Mail Kurumu 30');
+        $this->withSession(['admin_id' => $admin->id])->get('/admin/kurum-mailleri?ay=2026-11&filtre=tiklayan')->assertOk()
+            ->assertSee('Mail Kurumu 2')->assertDontSee('Mail Kurumu 3<', false)->assertSee('2 kurum');
+        $this->withSession(['admin_id' => $admin->id])->get('/admin/kurum-mailleri?ay=2026-11&filtre=acan&q=Kurumu 4')->assertOk()->assertSee('Mail Kurumu 4')->assertSee('1 kurum');
+    }
+
     public function test_yardimcilar(): void
     {
         foreach (['Güneş Huzurevi', 'ÖZEL BAKIMEVİ', 'Minik Kreş', 'Umut Rehabilitasyon Merkezi', 'Sağlık Ltd. Şti.'] as $ad) {
