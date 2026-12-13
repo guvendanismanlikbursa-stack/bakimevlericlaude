@@ -282,7 +282,7 @@
            formu DOLDURMA suresi eksikti. --}}
       <p class="text-xs font-semibold mb-1" style="color: {{ $colors['primary'] }};">⏱️ Formu doldurmak yaklaşık 1 dakika sürer, onay genellikle 24 saat içinde tamamlanır.</p>
 
-      <form method="POST" action="{{ brand_route('facility-claim.store', ['slug' => $facility->slug]) }}" enctype="multipart/form-data" class="space-y-4">
+      <form method="POST" action="{{ brand_route('facility-claim.store', ['slug' => $facility->slug]) }}" enctype="multipart/form-data" class="space-y-4" onsubmit="if (this.dataset.gonderildi) { return false; } this.dataset.gonderildi = '1'; var b = this.querySelector('button:not([type=button])'); if (b) { b.disabled = true; b.textContent = 'Gönderiliyor…'; }">
         @csrf
         @include('themes._shared.partials.honeypot')
         <input type="hidden" name="lat" id="js-claim-lat">

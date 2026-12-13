@@ -100,6 +100,12 @@ class FacilityClaimController extends Controller
             return back()->withErrors(['applicant_email' => $error])->withInput();
         }
 
+        // 13 Aralık 2026 (kullanıcının bildirimi): düğmeye peş peşe basılınca aynı kurum için ikinci başvuru açılıyordu (Başarım #655/#656).
+        if (\App\Models\FacilityClaim::where('facility_id', $facility->id)->where('status', 'pending')
+            ->whereRaw('lower(applicant_email) = ?', [mb_strtolower($data['applicant_email'])])->exists()) {
+            return back()->with('success', 'Başvurunuz zaten alındı. İnceleme sonrası size e-posta ile dönüş yapacağız.');
+        }
+
         // 21 Temmuz 2026: kimlik/ruhsat belgesi hassas - 'public' yerine
         // 'local' (storage/app/private) diskte, sadece admin.documents.show
         // route'u uzerinden servis edilir (bkz. Admin/DocumentController).
