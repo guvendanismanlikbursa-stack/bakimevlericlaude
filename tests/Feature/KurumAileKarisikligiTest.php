@@ -194,6 +194,37 @@ class KurumAileKarisikligiTest extends TestCase
         $this->withSession(['admin_id' => $admin->id])->get('/admin/kurum-mailleri?ay=2026-11&filtre=acan&q=Kurumu 4')->assertOk()->assertSee('Mail Kurumu 4')->assertSee('1 kurum');
     }
 
+    public function test_mail_tiklamasi_yalniz_gercek_harekette_ve_benzer_yedek_kurum(): void
+    {
+        $kurum = $this->kurum();
+        $k = \App\Models\KurumMailKaydi::create(['facility_id' => $kurum->id, 'tur' => 'aylik_ilgi', 'ay' => '2026-11', 'email' => 'x@ornek.com',
+            'token' => str_repeat('a', 32), 'talep_sayisi' => 1, 'gonderildi_at' => now()]);
+        // Bağlantı açılınca (e-posta tarayıcısı da açar) tıklama SAYILMAZ, sayfaya token taşınır.
+        $this->get('/site/bakimevleri/kurum-mail/t/'.str_repeat('a', 32))->assertRedirect()->assertRedirectContains('mk='.str_repeat('a', 32));
+        $this->assertNull($k->fresh()->tiklandi_at);
+        $this->get('/site/bakimevleri/kurumlar/'.$kurum->slug.'/sahiplen?mk='.str_repeat('a', 32))->assertOk()->assertSee('kurum-mail\/g\/', false);
+        // Bot imzalı istek sayılmaz, gerçek tarayıcı sayılır.
+        $this->withHeader('User-Agent', 'Mozilla/5.0 (compatible; bingbot/2.0)')->get('/site/bakimevleri/kurum-mail/g/'.str_repeat('a', 32))->assertNoContent();
+        $this->assertNull($k->fresh()->tiklandi_at);
+        $this->withHeader('User-Agent', 'Mozilla/5.0 (Windows NT 10.0) Chrome/131')->get('/site/bakimevleri/kurum-mail/g/'.str_repeat('a', 32))->assertNoContent();
+        $this->assertNotNull($k->fresh()->tiklandi_at);
+
+        // Benzer kopya: aynı aileden talep almış kurum atlanır, yerine sıradaki kurum seçilir (3'e tamamlanır).
+        $kat = FacilityCategory::firstOrCreate(['slug' => 'huzurevi'], ['name' => 'Huzurevi', 'brand_scope' => 'yasli-bakim']);
+        $digerler = [];
+        for ($i = 1; $i <= 4; $i++) {
+            $digerler[] = Facility::create(['name' => "Benzer $i", 'slug' => "benzer-$i", 'city_id' => $this->sehir->id, 'facility_category_id' => $kat->id,
+                'district' => 'Nilüfer', 'address' => 'A', 'phone' => '0224 444 00 0'.$i, 'is_published' => true, 'is_claimed' => false, 'services' => ['bakim']]);
+        }
+        $kapsam = config('brands.brands.bakimevleri.category_scope');
+        $ilk = \App\Support\KurumTalepBildirimi::benzerKurumlar($kurum, $kapsam)->first();
+        \App\Models\FacilityInterestLead::create(['facility_id' => $ilk->id, 'brand' => 'bakimevleri', 'full_name' => 'Aile', 'phone' => '05321112233', 'status' => 'yeni']);
+        $talep = \App\Models\FacilityInterestLead::create(['facility_id' => $kurum->id, 'brand' => 'bakimevleri', 'full_name' => 'Aile', 'phone' => '05321112233', 'message' => 'Bilgi', 'status' => 'yeni']);
+        $kopyalar = \App\Support\KurumTalepBildirimi::benzerKurumlaraKopyala($talep, $kapsam);
+        $this->assertCount(3, $kopyalar);
+        $this->assertNotContains($ilk->id, $kopyalar->pluck('facility_id')->all());
+    }
+
     public function test_yardimcilar(): void
     {
         foreach (['Güneş Huzurevi', 'ÖZEL BAKIMEVİ', 'Minik Kreş', 'Umut Rehabilitasyon Merkezi', 'Sağlık Ltd. Şti.'] as $ad) {
