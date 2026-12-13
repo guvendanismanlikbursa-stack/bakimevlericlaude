@@ -127,6 +127,8 @@
   if (! $facility->hidesPatientReviews() && ($rankLabel = $facility->reviewRankLabel())) {
       $ustEtiketler[] = '<span class="bg-slate-200 text-slate-800 text-xs font-semibold px-2 py-1 rounded-full">🏆 '.e($rankLabel).'</span>';
   }
+  // 15 Aralık 2026: üst bilgideki "son 30 günde X kez görüntülendi" (partials/ust-bilgi birden çok yerde, sorgu bir kez).
+  $ust30Gorunum = (int) ($facility->gorunumPencereleri()['30g']['goruntuleme'] ?? 0);
   $ustEtiketler = array_slice(array_values(array_filter(array_map('trim', $ustEtiketler))), 0, 3);
   $ustYorumSayisi = $facility->hidesPatientReviews() ? 0 : $facility->totalReviewCount();
   // Kartla aynı kural: kurumun puanı (çoğunlukla Google'dan), yoksa sitedeki onaylı yorumların ortalaması.

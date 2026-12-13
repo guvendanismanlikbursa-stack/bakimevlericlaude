@@ -67,7 +67,145 @@ class ChatController extends Controller
 
         $engelli = ChatBlock::engelliMi($thread->guest_token, $thread->guest_phone);
 
-        return view('admin.chat.show', compact('thread', 'siblingThreads', 'alindi', 'engelli'));
+        $ilet = $this->iletVerisi(request(), $thread);
+
+        return view('admin.chat.show', compact('thread', 'siblingThreads', 'alindi', 'engelli', 'ilet'));
+    }
+
+    // 15 Aralık 2026 (kullanıcının talebi): canlı sohbetten gelen talebi o bölgedeki kurumlara iletmek.
+    // Arıyor → kurum türü (kategori kapsamı). 'hepsi' = tür süzgeci yok.
+    public const ILET_TURLERI = [
+        'yasli' => ['Huzurevi / yaşlı bakım', ['yasli-bakim']],
+        'cocuk' => ['Kreş / çocuk bakım', ['cocuk-bakim']],
+        'rehab' => ['Rehabilitasyon / özel eğitim / fizik tedavi', ['rehabilitasyon', 'ozel-egitim', 'fizik-tedavi']],
+        'hepsi' => ['Tüm türler', null],
+    ];
+
+    public const ILET_EN_AZ = 5;
+
+    /** Sohbetin "Arıyor" alanından varsayılan kurum türü. */
+    protected static function iletVarsayilanTur(?string $arananlar): string
+    {
+        return match ($arananlar) {
+            'huzurevi' => 'yasli',
+            'kres' => 'cocuk',
+            'rehabilitasyon' => 'rehab',
+            'evde-bakim' => 'yasli',
+            default => 'hepsi',
+        };
+    }
+
+    /** Ailenin sohbetteki yazdıkları (kuruma gidecek talep metninin varsayılanı). */
+    protected static function iletMesaji(ChatThread $thread): string
+    {
+        $metin = $thread->messages->where('sender_type', 'guest')->pluck('body')
+            ->map(fn ($b) => trim((string) $b))->filter()->implode("\n");
+
+        return mb_substr('Canlı sohbetten gelen talep: '.$metin, 0, 2000);
+    }
+
+    /** "Kurumlara ilet" kutusunun verileri: seçili il/ilçe/tür, aday kurumlar ve daha önce iletilenler. */
+    protected function iletVerisi(Request $request, ChatThread $thread): array
+    {
+        $iller = \App\Models\City::orderBy('name')->get(['id', 'name']);
+        $sohbetIli = trim((string) $thread->city_name);
+        $varsayilanIl = $sohbetIli !== ''
+            ? $iller->first(fn ($c) => mb_strtolower($c->name, 'UTF-8') === mb_strtolower($sohbetIli, 'UTF-8'))
+            : null;
+        $ilId = (int) ($request->query('il') ?: $varsayilanIl?->id);
+        $ilce = trim((string) $request->query('ilce'));
+        $tur = array_key_exists($request->query('tur'), self::ILET_TURLERI) ? $request->query('tur') : self::iletVarsayilanTur($thread->looking_for);
+
+        $iletilenler = $thread->guest_phone
+            ? \App\Models\FacilityInterestLead::where('source', 'sohbet')->where('phone', $thread->guest_phone)
+                ->with('facility:id,name,district,city_id,phone,email,slug', 'facility.city:id,name')->orderBy('id')->get()
+            : collect();
+        $iletilenIdleri = $iletilenler->pluck('facility_id')->all();
+
+        $ilceler = collect();
+        $adaylar = collect();
+        if ($ilId) {
+            $kapsam = self::ILET_TURLERI[$tur][1];
+            $tum = \App\Models\Facility::published()->where('city_id', $ilId)
+                ->when($kapsam, fn ($q) => $q->forBrand($kapsam))
+                ->get(['id', 'name', 'district', 'phone', 'email', 'is_claimed', 'is_broker_managed', 'trial_started_at', 'trial_ends_at', 'is_subscribed', 'subscription_paid_until', 'facility_category_id']);
+            $ilceler = $tum->pluck('district')->map(fn ($d) => trim((string) $d))->filter()->unique()->sort(fn ($a, $b) => strcoll($a, $b))->values();
+            $ilceKucuk = mb_strtolower($ilce, 'UTF-8');
+            $adaylar = $tum->map(function ($f) use ($ilceKucuk, $iletilenIdleri) {
+                $f->ilet_mailli = filled($f->email) && filter_var($f->email, FILTER_VALIDATE_EMAIL);
+                $f->ilet_cepli = classify_phone_type($f->phone) === 'mobile';
+                $f->ilet_ilcede = $ilceKucuk !== '' && mb_strtolower(trim((string) $f->district), 'UTF-8') === $ilceKucuk;
+                $f->ilet_uye = $f->isTrialActive() || $f->isActiveSubscriber() || $f->is_broker_managed;
+                $f->ilet_iletildi = in_array($f->id, $iletilenIdleri, true);
+
+                return $f;
+            })
+                ->filter(fn ($f) => $f->ilet_mailli || $f->ilet_cepli || $f->ilet_uye)
+                ->sortBy(fn ($f) => [
+                    $f->ilet_iletildi ? 1 : 0,
+                    $ilceKucuk === '' ? 0 : ($f->ilet_ilcede ? 0 : 1),
+                    $f->ilet_uye ? 0 : 1,
+                    ($f->ilet_mailli && $f->ilet_cepli) ? 0 : 1,
+                    $f->name,
+                ])->take(60)->values();
+        }
+
+        return [
+            'iller' => $iller, 'ilId' => $ilId, 'ilce' => $ilce, 'ilceler' => $ilceler, 'tur' => $tur,
+            'adaylar' => $adaylar, 'iletilenler' => $iletilenler, 'mesaj' => self::iletMesaji($thread),
+        ];
+    }
+
+    /** Seçilen kurumların her birine ailenin talebi kaydedilir; normal talep akışı (deneme/üye kuruma otomatik bildirim). */
+    public function ilet(Request $request, ChatThread $thread)
+    {
+        $data = $request->validate([
+            'facility_ids' => 'required|array|min:1|max:30',
+            'facility_ids.*' => 'integer',
+            'mesaj' => 'required|string|max:2000',
+            'mail_gonder' => 'nullable|boolean',
+        ], ['facility_ids.required' => 'En az bir kurum seçin.']);
+        if (! $thread->guest_phone) {
+            return back()->with('error', 'Ailenin telefonu yok; talep kurumlara iletilemez. Önce sohbette telefonunu isteyin.');
+        }
+
+        $kurumlar = \App\Models\Facility::published()->whereIn('id', $data['facility_ids'])->with('city:id,name')->get();
+        $telefon = preg_replace('/\D+/', '', $thread->guest_phone);
+        $yeni = 0; $atlanan = 0; $mail = 0;
+        foreach ($kurumlar as $f) {
+            $varMi = \App\Models\FacilityInterestLead::where('facility_id', $f->id)->where('created_at', '>=', now()->subDays(7))->get(['phone'])
+                ->contains(fn ($l) => preg_replace('/\D+/', '', (string) $l->phone) === $telefon);
+            if ($varMi) {
+                $atlanan++;
+
+                continue;
+            }
+            $lead = \App\Models\FacilityInterestLead::create([
+                'facility_id' => $f->id,
+                'brand' => $thread->brand ?: 'bakimevleri',
+                'full_name' => $thread->guest_name ?: 'Canlı sohbet ziyaretçisi',
+                'phone' => $thread->guest_phone,
+                'message' => $data['mesaj'],
+                'source' => 'sohbet',
+                'status' => 'yeni',
+            ]);
+            $lead->setRelation('facility', $f);
+            $uye = \App\Support\KurumTalepBildirimi::panelHesabi($f) && ($f->isTrialActive() || $f->isActiveSubscriber() || $f->is_broker_managed);
+            if ($uye) {
+                \App\Support\KurumTalepBildirimi::yeniTalepBildir($lead);
+            } elseif ($request->boolean('mail_gonder')) {
+                \App\Support\KurumTalepBildirimi::kurumaMail($lead, 'mail');
+            }
+            if ($lead->fresh()->kurum_mail_at) {
+                $mail++;
+            }
+            $yeni++;
+        }
+        log_admin_event('chat_thread_forwarded', $thread, ['kurum_sayisi' => $yeni, 'atlanan' => $atlanan, 'mail' => $mail]);
+
+        $not = "Talep {$yeni} kuruma iletildi".($mail ? ", {$mail} kuruma mail gitti" : '').($atlanan ? ", {$atlanan} kurum son 7 günde bu aileden zaten talep aldığı için atlandı" : '').'. WhatsApp için aşağıdaki listeden her kurumun düğmesine basın.';
+
+        return redirect()->route('admin.chat.show', $thread)->with('success', $not);
     }
 
     // 19 Kasım 2026: kullanıcının talebi - rahatsız eden ziyaretçi tek tıkla engellenir: o tarayıcıdan ve o

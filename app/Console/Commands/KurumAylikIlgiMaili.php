@@ -121,7 +121,7 @@ class KurumAylikIlgiMaili extends Command
         $adres = fn (string $yol) => app()->environment('local', 'testing') ? url($yol) : 'https://'.$host.$yol;
         $gecenAy = $f->gecen_ay_goruntulenme;
         $rakamlar = [
-            'goruntulenme' => $gecenAy !== null ? (int) $gecenAy : (int) $f->views_count,
+            'goruntulenme' => $gecenAy !== null ? (int) $gecenAy : $f->lifetimeDisplayViewsCount(),
             'goruntulenme_gecen_ay' => $gecenAy !== null,
             'il_arama' => (int) ($istatistik['il'][$markaSlug.'|'.$f->city_id] ?? 0),
             'site_arama' => (int) ($istatistik['marka'][$markaSlug] ?? 0),

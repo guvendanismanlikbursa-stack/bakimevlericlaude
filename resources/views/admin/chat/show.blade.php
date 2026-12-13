@@ -75,6 +75,8 @@
   </div>
 @endif
 
+@include('admin.chat._ilet')
+
 <div class="bg-white rounded-xl shadow-sm flex flex-col h-[70vh]">
   <div id="js-admin-chat-messages" class="flex-1 overflow-y-auto p-4 space-y-2 bg-gray-50 rounded-t-xl">
     @foreach($thread->messages as $m)

@@ -108,7 +108,8 @@
             <span>{{ number_format($f->balance, 2, ',', '.') }} TL ({{ $f->free_quote_credits }} ücretsiz hak)</span>
           @endif
 
-          <span>{{ number_format($f->monthlyDisplayViewsCount(), 0, ',', '.') }}/ay görüntülenme (Gerçek: {{ number_format(max(0, $f->views_count - $f->views_count_at_month_start), 0, ',', '.') }} · Eklenen: {{ number_format($f->boosted_views_count, 0, ',', '.') }} · Toplam: {{ number_format($f->views_count, 0, ',', '.') }})</span>
+          {{-- 15 Aralık 2026 (kullanıcının talebi): "Toplam" yalnız gerçek tüm zamanlar sayısıydı, aylık toplamla çelişiyordu. --}}
+          <span>👁️ Bu ay {{ number_format($f->monthlyDisplayViewsCount(), 0, ',', '.') }} (gerçek {{ number_format(max(0, $f->views_count - $f->views_count_at_month_start), 0, ',', '.') }} + eklenen {{ number_format($f->boosted_views_count, 0, ',', '.') }}) · Tüm zamanlar {{ number_format($f->lifetimeDisplayViewsCount(), 0, ',', '.') }} (gerçek {{ number_format($f->views_count, 0, ',', '.') }} + eklenen {{ number_format($f->boosted_views_total, 0, ',', '.') }})</span>
 
           <span>{{ $f->is_published ? 'Yayında' : 'Taslak' }}</span>
           <span>Güncelleme: {{ $f->updated_at?->format('d.m.Y H:i') ?? '—' }}</span>

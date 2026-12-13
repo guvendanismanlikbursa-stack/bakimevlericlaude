@@ -9,6 +9,10 @@
 @endif
 <h1 class="{{ $koyu ? 'text-3xl md:text-4xl font-black text-balance' : 'text-3xl font-black text-gray-950' }}">{{ $seoAd }}</h1>
 <p class="{{ $koyu ? 'text-white/80 mt-2' : 'text-gray-500 mt-1' }}">{{ $facility->district ? $facility->district.' · ' : '' }}{{ $facility->city->name }} · {{ $facility->category->name }}</p>
+{{-- 15 Aralık 2026 (kullanıcının talebi): son 30 günün görüntülenmesi herkese gösterilir (kurum paneliyle aynı sayı). --}}
+@if(($ust30Gorunum ?? 0) >= 10)
+  <p class="mt-1" style="font-size:13px;font-weight:700;color:{{ $koyu ? 'rgba(255,255,255,.9)' : '#0e4f5c' }};">👁️ Son 30 günde {{ number_format($ust30Gorunum, 0, ',', '.') }} kez görüntülendi</p>
+@endif
 @if($ustPuan || $ustYorumSayisi)
   <p class="mt-2" style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
     @if($ustPuan)<span class="font-black" style="color:{{ $koyu ? '#fcd34d' : '#b45309' }};font-size:18px;">★ {{ number_format($ustPuan, 1) }}</span>@endif

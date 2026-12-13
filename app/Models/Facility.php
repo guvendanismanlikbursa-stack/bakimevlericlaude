@@ -16,7 +16,7 @@ class Facility extends Model
         'address', 'lat', 'lng', 'phone', 'phone_type', 'email', 'source', 'source_payload', 'description', 'capacity', 'price_min',
         'price_max', 'services', 'cover_image', 'is_published',
         'is_featured', 'rating', 'is_claimed', 'claimed_at', 'ministry_verification',
-        'free_quote_credits', 'balance', 'quote_price_override', 'views_count', 'boosted_views_count', 'boosted_views_count_weekly',
+        'free_quote_credits', 'balance', 'quote_price_override', 'views_count', 'boosted_views_count', 'boosted_views_total', 'boosted_views_count_weekly',
         'views_count_at_week_start', 'views_count_at_month_start', 'views_count_at_quarter_start', 'favorites_count',
         'invitation_status', 'invitation_status_at', 'menu_image_path', 'menu_image_updated_at',
         'is_broker_managed', 'vacant_beds_male', 'vacant_beds_female', 'vacant_beds_updated_at',
@@ -598,6 +598,12 @@ class Facility extends Model
      * olarak monthlyDisplayViewsCount()'un yaninda gosterilir (bkz. Console\
      * Commands\ResetWeeklyViewCounters, facilities/show.blade.php).
      */
+    /** 15 Aralık 2026: tüm zamanlar görüntülenme = gerçek (views_count) + eklenen (boosted_views_total). */
+    public function lifetimeDisplayViewsCount(): int
+    {
+        return (int) $this->views_count + (int) $this->boosted_views_total;
+    }
+
     public function displayViewsCount(): int
     {
         $weeklyReal = max(0, (int) $this->views_count - (int) $this->views_count_at_week_start);

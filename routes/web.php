@@ -566,6 +566,8 @@ Route::prefix('admin')->name('admin.')->group(function () {
         Route::post('/kurumlar/{facility}/bakiye-duzenle', [AdminBalanceController::class, 'adjust'])->name('facilities.balance.adjust');
         Route::put('/kurumlar/{facility}/bakiye-gecmisi/{balanceLog}', [AdminBalanceController::class, 'updateLog'])->name('facilities.balance-log.update');
         Route::delete('/kurumlar/{facility}/bakiye-gecmisi/{balanceLog}', [AdminBalanceController::class, 'destroyLog'])->name('facilities.balance-log.destroy');
+        // 15 Aralık 2026: kuruma talepten bağımsız serbest mail.
+        Route::post('/kurumlar/{facility}/mesaj-mail', [\App\Http\Controllers\Admin\KurumMesajController::class, 'mail'])->name('facilities.mesaj.mail');
         Route::post('/kurumlar/{facility}/onaya-kaldir', [AdminFacilityController::class, 'revertToPreRegistered'])->name('facilities.revert');
         Route::post('/kurumlar/{facility}/kaydi-sifirla', [AdminFacilityController::class, 'resetRegistration'])->name('facilities.reset-registration');
         Route::post('/kurumlar/{facility}/yerinde-sahiplendir', [AdminFacilityController::class, 'instantClaim'])->name('facilities.instant-claim');
@@ -694,6 +696,8 @@ Route::prefix('admin')->name('admin.')->group(function () {
         Route::post('/canli-sohbet/{thread}/yanitla', [AdminChatController::class, 'reply'])->name('chat.reply');
         Route::get('/canli-sohbet/{thread}/mesajlar', [AdminChatController::class, 'poll'])->name('chat.poll');
         Route::post('/canli-sohbet/{thread}/kapat', [AdminChatController::class, 'close'])->name('chat.close');
+        // 15 Aralık 2026: sohbetten gelen talebi bölgedeki kurumlara ilet.
+        Route::post('/canli-sohbet/{thread}/ilet', [AdminChatController::class, 'ilet'])->name('chat.ilet');
         // 19 Kasım 2026: rahatsız eden ziyaretçiyi engelle / engeli kaldır.
         Route::post('/canli-sohbet/{thread}/engelle', [AdminChatController::class, 'block'])->name('chat.block');
         Route::delete('/canli-sohbet/{thread}/engelle', [AdminChatController::class, 'unblock'])->name('chat.unblock');
