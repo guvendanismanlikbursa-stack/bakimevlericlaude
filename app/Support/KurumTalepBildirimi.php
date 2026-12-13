@@ -218,7 +218,12 @@ Bu tür taleplerin size düzenli gelmesi için aşağıdaki bağlantıdan ya da 
         }
         $telefon = preg_replace('/\D+/', '', (string) $lead->phone);
         $kopyalar = collect();
-        foreach (static::benzerKurumlar($lead->facility, $kategoriKapsami) as $k) {
+        // 14 Aralık 2026 (kullanıcının talebi): aynı aileden talep almış kurum atlanınca yerine sıradaki en yakın kurum seçilir,
+        // talep yine BENZER_KURUM_SAYISI kuruma ulaşır (yeterli aday varsa).
+        foreach (static::benzerKurumlar($lead->facility, $kategoriKapsami, self::BENZER_KURUM_SAYISI + 10) as $k) {
+            if ($kopyalar->count() >= self::BENZER_KURUM_SAYISI) {
+                break;
+            }
             $varMi = FacilityInterestLead::where('facility_id', $k->id)->where('created_at', '>=', now()->subDay())->get(['phone'])
                 ->contains(fn ($l) => preg_replace('/\D+/', '', (string) $l->phone) === $telefon);
             if ($varMi) {
