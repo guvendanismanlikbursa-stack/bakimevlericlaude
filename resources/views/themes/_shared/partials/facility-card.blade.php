@@ -66,7 +66,7 @@
   etiketin anlami farkli (biri "vitrin", digeri "bizimle ticari anlasmasi
   var"), gorsel olarak da ayirt edilebilir kalmali.
 --}}
-<article data-kurum-kart="1" @if($isRecommendedCard) style="border:2px solid #34d399;box-shadow:0 10px 25px -5px rgba(16,185,129,.35);background:linear-gradient(to bottom,#ecfdf5,#ffffff 45%,#ffffff);" @endif class="bg-white rounded-xl overflow-hidden group relative transition
+<article data-kurum-kart="1" data-lg="{{ $facility->id }}" @if($isRecommendedCard) style="border:2px solid #34d399;box-shadow:0 10px 25px -5px rgba(16,185,129,.35);background:linear-gradient(to bottom,#ecfdf5,#ffffff 45%,#ffffff);" @endif class="bg-white rounded-xl overflow-hidden group relative transition
   {{ $isFeaturedCard
       ? 'border-2 border-amber-300 shadow-lg shadow-amber-200/50 hover:shadow-xl hover:shadow-amber-300/50'
       : ($isBrokerManaged

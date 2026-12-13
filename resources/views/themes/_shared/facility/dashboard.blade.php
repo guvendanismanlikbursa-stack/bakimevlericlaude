@@ -80,6 +80,16 @@
   <div class="mb-8 rounded-xl border border-gray-100 bg-white p-5 shadow-sm">
     <h2 class="font-bold text-lg mb-1">Profiliniz Ne Kadar İlgi Görüyor</h2>
     <p class="text-sm text-gray-500 mb-4">Ailelerin kurum profilinizle ilgili gerçek etkileşimleri.</p>
+    {{-- 15 Aralık 2026 (kullanıcının talebi): arama sonuçlarında ve listelerde gösterilme (gerçek sayım). Zayıf rakam
+         gösterilmesin diye yalnız bu ay en az LISTE_GOSTERIM_ESIGI kez gösterildiyse (kullanıcı kararı: 50). --}}
+    @if((int) $facility->list_impressions_month >= \App\Models\Facility::LISTE_GOSTERIM_ESIGI)
+      <div style="margin-bottom:14px;padding:12px 14px;border-radius:12px;background:#f0fdfa;border:1px solid #99f6e4;">
+        <div style="font-size:22px;font-weight:900;color:#0f766e;line-height:1.2;">📋 {{ number_format((int) $facility->list_impressions_month, 0, ',', '.') }}</div>
+        <div style="font-size:13px;font-weight:700;color:#134e4a;margin-top:2px;">Bu ay arama sonuçlarında ve listelerde gösterildiniz</div>
+        <div style="font-size:12px;color:#4b5563;margin-top:4px;">Tüm zamanlar: {{ number_format((int) $facility->list_impressions_total, 0, ',', '.') }} kez.
+          @unless($facility->isActiveSubscriber() || $facility->is_featured) Üye kurumlar listelerde üst sıralarda gösterilir, bu sayı daha da artar.@endunless</div>
+      </div>
+    @endif
     <div class="grid grid-cols-3 gap-3">
       <div class="text-center">
         {{-- 2 Aralık 2026 (kullanıcının talebi): son 30 gün, altında son 24 saat ve son 7 gün (bkz. Facility::gorunumPencereleri). --}}

@@ -598,6 +598,9 @@ class Facility extends Model
      * olarak monthlyDisplayViewsCount()'un yaninda gosterilir (bkz. Console\
      * Commands\ResetWeeklyViewCounters, facilities/show.blade.php).
      */
+    /** 15 Aralık 2026 (kullanıcı kararı): listelerde gösterilme sayısı kuruma (panel + aylık mail) bu sayıdan azsa gösterilmez. */
+    public const LISTE_GOSTERIM_ESIGI = 50;
+
     /** 15 Aralık 2026: tüm zamanlar görüntülenme = gerçek (views_count) + eklenen (boosted_views_total). */
     public function lifetimeDisplayViewsCount(): int
     {

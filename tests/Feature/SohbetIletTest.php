@@ -68,4 +68,30 @@ class SohbetIletTest extends TestCase
         Mail::assertSent(\App\Mail\KurumMesajMail::class, fn ($m) => $m->hasTo('mesaj@ornek.com'));
         $this->assertSame(65, $f->fresh()->lifetimeDisplayViewsCount());
     }
+
+    public function test_liste_gosterim_sayaci_artar_botlar_sayilmaz(): void
+    {
+        $il = City::firstOrCreate(['slug' => 'bursa'], ['name' => 'Bursa']);
+        $kat = FacilityCategory::firstOrCreate(['slug' => 'huzurevi'], ['name' => 'Huzurevi', 'brand_scope' => 'yasli-bakim']);
+        $a = Facility::create(['name' => 'Liste A', 'slug' => 'liste-a', 'city_id' => $il->id, 'facility_category_id' => $kat->id, 'is_published' => true]);
+        $b = Facility::create(['name' => 'Liste B', 'slug' => 'liste-b', 'city_id' => $il->id, 'facility_category_id' => $kat->id, 'is_published' => true]);
+
+        $tarayici = ['HTTP_USER_AGENT' => 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36'];
+        $this->post(route('liste-gosterim'), ['k' => $a->id.','.$b->id.','.$a->id.',abc'], $tarayici)->assertNoContent();
+        $this->post(route('liste-gosterim'), ['k' => (string) $a->id], ['HTTP_USER_AGENT' => 'Googlebot/2.1'])->assertNoContent();
+        $this->assertSame(1, (int) $a->fresh()->list_impressions_month);
+        $this->assertSame(1, (int) $b->fresh()->list_impressions_total);
+
+        // Eşik: 50'nin altında kurum panelinde gösterilmez, üstünde gösterilir.
+        $user = \App\Models\FacilityUser::create(['facility_id' => $a->id, 'name' => 'Yetkili', 'email' => 'y@ornek.com', 'password' => bcrypt('Gizli12345!'), 'status' => 'active', 'email_verified_at' => now(), 'must_change_password' => false, 'role' => 'owner']);
+        $this->withSession(['facility_user_id' => $user->id])->get('/site/bakimevleri/kurum-panel/panel')->assertOk()->assertDontSee('arama sonuçlarında ve listelerde gösterildiniz');
+        $a->forceFill(['list_impressions_month' => 60])->save();
+        $this->withSession(['facility_user_id' => $user->id])->get('/site/bakimevleri/kurum-panel/panel')->assertOk()->assertSee('arama sonuçlarında ve listelerde gösterildiniz');
+        $a->forceFill(['list_impressions_month' => 1])->save();
+
+        $this->artisan('platform:reset-monthly-view-counters');
+        $this->assertSame(1, (int) $a->fresh()->gecen_ay_liste_gosterim);
+        $this->assertSame(0, (int) $a->fresh()->list_impressions_month);
+        $this->assertSame(1, (int) $a->fresh()->list_impressions_total);
+    }
 }

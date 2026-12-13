@@ -27,6 +27,9 @@ class ResetMonthlyViewCounters extends Command
                 'gecen_ay_goruntulenme' => DB::raw('(CASE WHEN views_count > views_count_at_month_start THEN views_count - views_count_at_month_start ELSE 0 END) + boosted_views_count'),
                 'views_count_at_month_start' => DB::raw('views_count'),
                 'boosted_views_count' => 0,
+                // 15 Aralık 2026: listelerde gösterilme - biten ay saklanır (aylık mail), bu ay sıfırlanır.
+                'gecen_ay_liste_gosterim' => DB::raw('list_impressions_month'),
+                'list_impressions_month' => 0,
             ]);
 
         $this->info("{$n} kurumun aylik goruntulenme sayaci sifirlandi.");

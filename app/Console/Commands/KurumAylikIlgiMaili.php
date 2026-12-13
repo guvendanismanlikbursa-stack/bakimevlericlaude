@@ -123,6 +123,8 @@ class KurumAylikIlgiMaili extends Command
         $rakamlar = [
             'goruntulenme' => $gecenAy !== null ? (int) $gecenAy : $f->lifetimeDisplayViewsCount(),
             'goruntulenme_gecen_ay' => $gecenAy !== null,
+            // 15 Aralık 2026: listelerde gösterilme (biten ayın saklanan sayısı; sayım başlamadan önceki aylar için yok).
+            'liste_gosterim' => (int) ($f->gecen_ay_liste_gosterim ?? 0),
             'il_arama' => (int) ($istatistik['il'][$markaSlug.'|'.$f->city_id] ?? 0),
             'site_arama' => (int) ($istatistik['marka'][$markaSlug] ?? 0),
             'il_adi' => $f->city->name ?? null,

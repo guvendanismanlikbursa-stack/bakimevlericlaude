@@ -739,6 +739,34 @@ if (new URLSearchParams(window.location.search).has('page')) {
   } catch (e) {}
 })();
 </script>
+{{-- 15 Aralık 2026 (kullanıcının talebi): listelerde gösterilme sayacı. Sayfadaki kurum kartları (data-lg) ziyaretçinin ilk
+     gerçek hareketinde bir kez sayılır; sonradan gelen kartlar (filtre / sonraki sayfa) da eklendikçe sayılır. Otomasyon
+     tarayıcıları ve hareketsiz botlar sayılmaz. --}}
+<script>
+(function () {
+  try {
+    if (navigator.webdriver) return;
+    var u = @json(brand_route('liste-gosterim')), basladi = false, bekleyen = null;
+    var gonder = function () {
+      bekleyen = null;
+      var k = [];
+      document.querySelectorAll('[data-lg]:not([data-lg-ok])').forEach(function (e) { e.setAttribute('data-lg-ok', '1'); k.push(e.getAttribute('data-lg')); });
+      for (var i = 0; i < k.length; i += 60) {
+        var f = new FormData(); f.append('k', k.slice(i, i + 60).join(','));
+        if (navigator.sendBeacon) navigator.sendBeacon(u, f); else fetch(u, { method: 'POST', body: f, keepalive: true });
+      }
+    };
+    var olaylar = ['scroll', 'pointerdown', 'touchstart', 'mousemove', 'keydown', 'wheel'];
+    var ilk = function () {
+      if (basladi) return; basladi = true;
+      olaylar.forEach(function (o) { window.removeEventListener(o, ilk, true); });
+      gonder();
+      if (window.MutationObserver) new MutationObserver(function () { if (!bekleyen) bekleyen = setTimeout(gonder, 800); }).observe(document.body, { childList: true, subtree: true });
+    };
+    olaylar.forEach(function (o) { window.addEventListener(o, ilk, { capture: true, passive: true }); });
+  } catch (e) {}
+})();
+</script>
 <script>
 // 27 Kasım 2026: ziyaretçiler Gönder'e art arda basınca aynı form defalarca kaydediliyordu
 // (iletişimde 20, kurum kaydında 3 başvuru). Gönderilen her POST formunun düğmesi kilitlenir;

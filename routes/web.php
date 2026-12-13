@@ -140,6 +140,25 @@ $siteRoutes = function () {
 
         return response()->noContent();
     })->middleware('throttle:public-browse')->name('giris-sayaci');
+    // 15 Aralık 2026: listelerde gösterilme sayacı - ekrandaki kurum kartları, ziyaretçinin ilk gerçek hareketinde bir kez sayılır.
+    Route::post('/liste-gosterim', function (\Illuminate\Http\Request $request) {
+        if (! session('admin_id') && ! \App\Support\GirisSayaci::botMu($request)) {
+            $idler = collect(explode(',', substr((string) $request->input('k'), 0, 600)))
+                ->map(fn ($v) => (int) $v)->filter(fn ($v) => $v > 0)->unique()->take(60)->values()->all();
+            if ($idler) {
+                try {
+                    \Illuminate\Support\Facades\DB::table('facilities')->whereIn('id', $idler)->whereNull('deleted_at')->update([
+                        'list_impressions_month' => \Illuminate\Support\Facades\DB::raw('list_impressions_month + 1'),
+                        'list_impressions_total' => \Illuminate\Support\Facades\DB::raw('list_impressions_total + 1'),
+                    ]);
+                } catch (\Throwable $e) {
+                    report($e);
+                }
+            }
+        }
+
+        return response()->noContent();
+    })->middleware('throttle:public-browse')->name('liste-gosterim');
     // 25 Ekim 2026: Doktorlar bölümü arama motoru sayfaları - il / ilçe / branş açılışları ve doktor profili.
     Route::get('/uzmanlar/{il}/{a?}/{b?}', [\App\Http\Controllers\Public\ExpertSeoController::class, 'liste'])->where(['il' => '[a-z0-9-]+', 'a' => '[a-z0-9-]+', 'b' => '[a-z0-9-]+'])->middleware('throttle:public-browse')->name('experts.landing');
     Route::get('/doktor/{slug}', [\App\Http\Controllers\Public\ExpertSeoController::class, 'doktor'])->where('slug', '[A-Za-z0-9-]+')->middleware('throttle:public-browse')->name('experts.show');
