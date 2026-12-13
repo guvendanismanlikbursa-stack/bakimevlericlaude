@@ -170,6 +170,7 @@ $siteRoutes = function () {
     // 9 Aralık 2026: aylık kurum maili açılma (görünmez görsel) ve "Sahiplen / Üye Ol" tıklama takibi.
     Route::get('/kurum-mail/a/{token}', [\App\Http\Controllers\Public\KurumMailTakipController::class, 'acildi'])->where('token', '[A-Za-z0-9]{32}')->middleware('throttle:public-light')->name('kurum-mail.acildi');
     Route::get('/kurum-mail/t/{token}', [\App\Http\Controllers\Public\KurumMailTakipController::class, 'tikla'])->where('token', '[A-Za-z0-9]{32}')->middleware('throttle:public-light')->name('kurum-mail.tikla');
+    Route::get('/kurum-mail/g/{token}', [\App\Http\Controllers\Public\KurumMailTakipController::class, 'gercek'])->where('token', '[A-Za-z0-9]{32}')->middleware('throttle:public-light')->name('kurum-mail.gercek');
     Route::post('/toplu-teklif-talebi', [OfferRequestController::class, 'storeBulk'])->middleware('throttle:public-form')->name('offer-requests.store-bulk');
     // 23 Ekim 2026: kullanıcının talebi - kurumun internet sitesi (bkz. KurumSitesiController).
     // 23 Ekim 2026: kullanıcının talebi - doktorun internet sitesi (bkz. DoktorSitesiController).

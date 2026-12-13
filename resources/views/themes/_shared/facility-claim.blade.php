@@ -376,4 +376,15 @@
 </div>
 
 @include('themes._shared.partials.konum-gonderirken', ['lat' => 'js-claim-lat', 'lng' => 'js-claim-lng', 'not' => 'Başvurunun gerçekten kurum yetkilisinden geldiğini doğrulamak için konumunuz soruluyor (isteğe bağlı)…'])
+@if(preg_match('/^[A-Za-z0-9]{32}$/', (string) request('mk')))
+{{-- 14 Aralık 2026: aylık maildeki "Sahiplen" tıklaması yalnız gerçek bir hareketle sayılır (otomatik e-posta tarayıcıları sayılmaz). --}}
+<script>
+(function () {
+  if (navigator.webdriver) return;
+  var u = @json(brand_route('kurum-mail.gercek', ['token' => request('mk')])), gitti = false, olaylar = ['scroll', 'pointerdown', 'touchstart', 'keydown', 'wheel', 'mousemove'];
+  function gonder() { if (gitti) return; gitti = true; olaylar.forEach(function (o) { window.removeEventListener(o, gonder, true); }); fetch(u, { keepalive: true, credentials: 'same-origin' }).catch(function () {}); }
+  olaylar.forEach(function (o) { window.addEventListener(o, gonder, { capture: true, passive: true }); });
+})();
+</script>
+@endif
 @endsection

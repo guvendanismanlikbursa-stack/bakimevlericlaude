@@ -35,11 +35,23 @@ class KurumMailTakipController extends Controller
         if (! $k || ! $k->facility) {
             return redirect('/');
         }
-        $k->tiklandi_at ??= now();
-        $k->tiklama_sayisi++;
-        $k->acildi_at ??= now(); // tıklayan maili açmıştır (görseller engelli olsa bile)
-        $k->save();
+        // 14 Aralık 2026 (kullanıcının talebi): Microsoft 365 gibi kurumsal e-posta güvenlik tarayıcıları bağlantıyı
+        // kendiliğinden açıp "tıkladı" saydırıyordu (Bilfen / Doğa kampüsleri). Tıklama artık burada değil, sahiplenme
+        // sayfasında GERÇEK bir hareket (kaydırma, dokunma, tıklama, tuş) olunca gercek() ile kaydedilir.
+        return redirect(brand_route('facility-claim.create', ['slug' => $k->facility->slug, 'mk' => $k->token]));
+    }
 
-        return redirect(brand_route('facility-claim.create', ['slug' => $k->facility->slug]));
+    /** Sahiplenme sayfasında ziyaretçinin ilk gerçek hareketinde çağrılır (bkz. facility-claim.blade.php). */
+    public function gercek(Request $request)
+    {
+        $k = KurumMailKaydi::where('token', (string) $request->route('token'))->first();
+        if ($k && ! preg_match('/(bot|crawl|spider|preview|scanner|headless)/i', (string) $request->userAgent())) {
+            $k->tiklandi_at ??= now();
+            $k->tiklama_sayisi++;
+            $k->acildi_at ??= now(); // tıklayan maili açmıştır (görseller engelli olsa bile)
+            $k->save();
+        }
+
+        return response()->noContent();
     }
 }
