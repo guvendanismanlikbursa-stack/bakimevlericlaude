@@ -62,6 +62,23 @@ class AylikYorumTuru extends Command
         return $n($yazar).'|'.mb_substr($n($metin), 0, 80);
     }
 
+    /**
+     * Yorumun gerçek bir yazısı var mı? Yazısız yorumlarda çekici bazen Google'ın etiket satırını alıyor
+     * ("11 ay önce düzenlendi", "Okul öncesi (3-5 yaş)") - bunlar yorum sayılmaz.
+     */
+    public static function gercekMetin(?string $metin): bool
+    {
+        $m = trim((string) $metin);
+        if (mb_strlen($m) < 5) {
+            return false;
+        }
+        if (mb_strlen($m) <= 40 && (preg_match('/düzenlendi$/u', $m) || preg_match('/\(\d+\s*-\s*\d+\s*yaş\)$/u', $m))) {
+            return false;
+        }
+
+        return true;
+    }
+
     private function icerAl(string $dosya): int
     {
         if (! $dosya || ! is_file($dosya)) {
@@ -83,7 +100,7 @@ class AylikYorumTuru extends Command
             $s['incelenen']++;
             // Yazısız (yalnız yıldız) yorumlar alınmaz: sitede boş kart olur, yazılı bir yorumu listeden düşürür (14 Aralık deneme bulgusu).
             $gelen = collect(array_slice($kayit['reviews'] ?? [], 0, self::EN_FAZLA))
-                ->filter(fn ($r) => mb_strlen(trim((string) ($r['body'] ?? ''))) >= 5)
+                ->filter(fn ($r) => self::gercekMetin($r['body'] ?? null))
                 ->map(fn ($r) => ['author_name' => (string) ($r['author_name'] ?? 'Google Kullanıcısı'), 'rating' => max(1, min(5, (int) ($r['rating'] ?? 0))),
                     'body' => filled($r['body'] ?? null) ? (string) $r['body'] : null, 'relative_time_text' => $r['relative_time_text'] ?? null]);
             // Haritalar bağlantısı yoksa doldurulur (gelecek ay doğrudan açılır). Model olayı/alan günlüğü tetiklenmesin diye doğrudan tablo.
