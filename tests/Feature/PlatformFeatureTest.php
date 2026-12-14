@@ -10479,13 +10479,20 @@ Metin {standart_fiyat}"])->assertRedirect();
         // Açılma (görünmez görsel) + tıklama + Genel Bakış raporu.
         $k = \App\Models\KurumMailKaydi::whereHas('facility', fn ($q) => $q->where('name', 'Parti Kurum 1'))->firstOrFail();
         $this->assertNotNull($k->gonderildi_at);
-        $this->withSession(['admin_id' => $this->admin->id])->get('/admin')->assertOk()->assertSee('Aylık Kurum Mailleri')->assertSee('Parti Kurum 1');
+        // 13 Aralık 2026: ana sayfada yalnız özet kutusu; kurum listesi ayrıntı sayfasında (bkz. KurumAileKarisikligiTest).
+        $this->withSession(['admin_id' => $this->admin->id])->get('/admin')->assertOk()->assertSee('Aylık Kurum Mailleri');
+        $this->withSession(['admin_id' => $this->admin->id])->get('/admin/kurum-mailleri?ay=2027-01')->assertOk()->assertSee('Parti Kurum 1');
         $this->get('/site/bakimevleri/kurum-mail/a/'.$k->token)->assertOk()->assertHeader('Content-Type', 'image/gif');
         $this->get('/site/bakimevleri/kurum-mail/t/'.$k->token)->assertRedirect();
         $k->refresh();
         $this->assertNotNull($k->acildi_at);
-        $this->assertNotNull($k->tiklandi_at);
-        $this->withSession(['admin_id' => $this->admin->id])->get('/admin')->assertOk()->assertSee('✓ Tıkladı', false);
+        // 14 Aralık 2026: yönlendirme tıklama saymaz (e-posta güvenlik tarayıcıları); sahiplenme sayfasındaki gerçek hareket sayar, bot sayılmaz.
+        $this->assertNull($k->tiklandi_at);
+        $this->withHeaders(['User-Agent' => 'Mozilla/5.0 (compatible; bingbot/2.0)'])->get('/site/bakimevleri/kurum-mail/g/'.$k->token)->assertNoContent();
+        $this->assertNull($k->fresh()->tiklandi_at);
+        $this->withHeaders(['User-Agent' => 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/131.0'])->get('/site/bakimevleri/kurum-mail/g/'.$k->token)->assertNoContent();
+        $this->assertNotNull($k->fresh()->tiklandi_at);
+        $this->withSession(['admin_id' => $this->admin->id])->get('/admin/kurum-mailleri?ay=2027-01')->assertOk()->assertSee('✓ Tıkladı', false);
     }
 
     public function test_aylik_sayac_sifirlanirken_gecen_ay_rakami_saklanir(): void
