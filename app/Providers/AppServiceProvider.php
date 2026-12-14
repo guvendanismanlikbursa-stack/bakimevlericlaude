@@ -25,6 +25,17 @@ class AppServiceProvider extends ServiceProvider
 
     public function boot(): void
     {
+        // 14 Aralık 2026 (kullanıcı onayı): teslim edilemeyecek ayrılmış alan adlarına (example.com, .test, .invalid, .example -
+        // RFC 2606; ayrıca sistemin kendi iç adresleri .internal / .local, ör. anlasmali-7078@panel.bakimevleri.internal,
+        // silinmiş hesaplar @silinmis.local) mail gönderilmez. Otomatik akış denetimleri canlıda @example.com ile kayıt açıyor;
+        // giden mail "Adres bulunamadı" olarak geri dönüyordu. Alıcıların hepsi böyleyse mail hiç gönderilmez.
+        \Illuminate\Support\Facades\Event::listen(\Illuminate\Mail\Events\MessageSending::class, function ($olay) {
+            $alicilar = array_merge($olay->message->getTo(), $olay->message->getCc(), $olay->message->getBcc());
+            $teslimEdilemez = fn ($a) => (bool) preg_match('/@(.+\.)?(example\.(com|org|net)|[^@]+\.(test|invalid|example|internal|local|localhost))$/i', $a->getAddress());
+            if ($alicilar && collect($alicilar)->every($teslimEdilemez)) {
+                return false;
+            }
+        });
         $this->registerRateLimiters();
         $this->registerTurkceArama();
 
