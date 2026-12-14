@@ -22,6 +22,12 @@ return [
             // 23 Kasım 2026 (SEO fırsatları): aileler 'huzurevi fiyatları' / 'yaşlı bakım evi fiyatları' diye arıyor; fiyat sayfası
             // başlığında 'Bakımevi Fiyatları' bu kelimeleri içermiyordu (ör. 'erzurum huzurevi fiyatları' 6. sıra, 31 gösterim, 0 tıklama).
             'fiyat_seo_title' => 'Huzurevi ve Yaşlı Bakımevi',
+            // 15 Aralık 2026 (SEO fırsatları, kullanıcı onayı): İstanbul'da il / huzurevi / yaşlı bakım evi fiyat sayfaları aynı
+            // açıklama ve büyük ölçüde aynı içerikle "huzurevi fiyatları" için birbiriyle yarışıyor, üçü de 11-13. sırada kalıyordu.
+            // Bu kategorilerin fiyat sayfaları il sayfasının kopyası sayılır (asıl adres il sayfası, site haritasında yok);
+            // il/ülke fiyat sayfası başlığı aranan kısa ifadeyle başlar (77 karakterlik başlık Google'da kesiliyordu).
+            'fiyat_kopya_kategoriler' => ['huzurevi', 'yasli-bakim-evi'],
+            'fiyat_kisa_baslik' => 'Huzurevi',
             'hero_title' => 'Bakımevi, huzurevi ve yaşlı bakım seçeneklerini güvenle karşılaştırın',
             'hero_subtitle' => 'Bakımevi, huzurevi, Alzheimer bakımı ve yaşlı yaşam merkezlerini tek ekranda inceleyin; aile ihtiyacınıza uygun kurumlardan teklif alın.',
             'search_label' => 'Bakımevi, huzurevi veya yaşlı bakım merkezi ara',
@@ -126,6 +132,11 @@ return [
             // 23 Kasım 2026 (SEO fırsatları): aileler "fizik tedavi fiyatları / ücretleri" diye arıyor; fiyat sayfalarında
             // konu adı "Rehabilitasyon Merkezi" yerine bu (yalnız fiyat rehberi; rehber/liste sayfaları değişmedi).
             'fiyat_seo_title' => 'Fizik Tedavi',
+            // 15 Aralık 2026 (SEO fırsatları): "istanbul fizik tedavi merkezleri" aramasında il rehber sayfası yerine genel kurum
+            // listesi 52. sırada çıkıyordu; il rehber sayfası "Rehabilitasyon Merkezleri" diyordu, ana kategorinin rehber sayfası
+            // da aynı konuyla onunla yarışıyordu. Rehber başlığı aranan ifadeyle, ana kategori rehber sayfası il sayfasının kopyası.
+            'rehber_seo_title' => 'Fizik Tedavi ve Rehabilitasyon',
+            'rehber_ana_kopya' => true,
             'ana_kategori' => 'fizik-tedavi-ve-rehabilitasyon',
             'hero_title' => 'Rehabilitasyon ve fizik tedavi merkezlerini karşılaştırın',
             'hero_subtitle' => 'Fizik tedavi, nörolojik rehabilitasyon, özel terapi ve bakım desteklerini şehir/kategori bazında bulun.',

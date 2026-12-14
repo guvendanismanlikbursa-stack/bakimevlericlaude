@@ -258,6 +258,31 @@ if (! function_exists('kurum_turu_cogul')) {
     }
 }
 
+if (! function_exists('fiyat_kategori_kopyasi')) {
+    /**
+     * 15 Aralık 2026: bu kategorinin fiyat sayfası, bölümün (il/ülke) fiyat sayfasının kopyası mı?
+     * Ana kategori (23 Kasım kuralı) + bölümün fiyat_kopya_kategoriler listesi (bkz. config/brands.php).
+     */
+    function fiyat_kategori_kopyasi(?array $section, ?string $categorySlug): bool
+    {
+        if (! $section || ! $categorySlug) {
+            return false;
+        }
+
+        return $categorySlug === ($section['ana_kategori'] ?? null)
+            || in_array($categorySlug, $section['fiyat_kopya_kategoriler'] ?? [], true);
+    }
+}
+
+if (! function_exists('rehber_kategori_kopyasi')) {
+    /** 15 Aralık 2026: ana kategorinin il/ilçe rehber sayfası bölüm rehber sayfasının kopyası mı (kreş: seo_scopes; rehabilitasyon: rehber_ana_kopya)? */
+    function rehber_kategori_kopyasi(?array $section, ?string $categorySlug): bool
+    {
+        return $section && $categorySlug && $categorySlug === ($section['ana_kategori'] ?? null)
+            && (isset($section['seo_scopes']) || ! empty($section['rehber_ana_kopya']));
+    }
+}
+
 if (! function_exists('bolum_sahibi_host')) {
     /** 9 Kasım 2026: bölümün sahibi sitenin alan adı (bkz. bolum_sahibi_url); bulunamazsa bu site. */
     function bolum_sahibi_host(?string $sectionSlug): string

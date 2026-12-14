@@ -9586,6 +9586,40 @@ Metin {standart_fiyat}"])->assertRedirect();
         $this->assertStringNotContainsString('/kategori/kres-ve-anaokulu', $harita);
     }
 
+    // 15 Aralık 2026 (SEO fırsatları): huzurevi / yaşlı bakım evi fiyat sayfaları il sayfasının kopyası; kısa başlık;
+    // rehabilitasyonda il rehber başlığı "Fizik Tedavi ve Rehabilitasyon Merkezleri", ana kategori rehber sayfası kopya.
+    public function test_huzurevi_fiyat_kopyalari_ve_fizik_tedavi_rehberi(): void
+    {
+        $sehir = $this->city;
+        $f = $this->facilityUser->facility;
+        $huzur = \App\Models\FacilityCategory::firstOrCreate(['slug' => 'huzurevi'], ['name' => 'Huzurevi', 'brand_scope' => 'yasli-bakim']);
+        $f->forceFill(['facility_category_id' => $huzur->id, 'city_id' => $sehir->id])->save();
+        \Illuminate\Support\Facades\Cache::flush();
+
+        $il = $this->get('/site/bakimevibul/fiyat-rehberi/yasli-bakim/'.$sehir->slug)->assertOk()->getContent();
+        $this->assertMatchesRegularExpression('/<title>'.preg_quote($sehir->name, '/').' Huzurevi Fiyatları \d{4}: /u', $il);
+        $this->get('/site/bakimevibul/fiyat-rehberi/yasli-bakim/'.$sehir->slug.'/kategori/huzurevi')->assertOk()
+            ->assertSee('<link rel="canonical" href="https://bakimevibul.com/fiyat-rehberi/yasli-bakim/'.$sehir->slug.'">', false);
+        $this->get('/site/bakimevibul/fiyat-rehberi/yasli-bakim/kategori/huzurevi')->assertOk()
+            ->assertSee('<link rel="canonical" href="https://bakimevibul.com/fiyat-rehberi/yasli-bakim">', false);
+        $this->get('/site/bakimevibul/fiyat-rehberi/yasli-bakim')->assertOk()->assertSee('<title>Huzurevi Fiyatları', false);
+        $harita = $this->get('http://bakimevibul.com/sitemap.xml')->assertOk()->getContent();
+        $this->assertStringContainsString('/fiyat-rehberi/yasli-bakim/'.$sehir->slug.'</loc>', $harita);
+        $this->assertStringNotContainsString('/fiyat-rehberi/yasli-bakim/'.$sehir->slug.'/kategori/huzurevi', $harita);
+        $this->assertStringNotContainsString('/fiyat-rehberi/yasli-bakim/kategori/huzurevi<', $harita);
+
+        $fzt = \App\Models\FacilityCategory::firstOrCreate(['slug' => 'fizik-tedavi-ve-rehabilitasyon'], ['name' => 'Fizik Tedavi ve Rehabilitasyon', 'brand_scope' => 'rehabilitasyon']);
+        $f->forceFill(['facility_category_id' => $fzt->id])->save();
+        \Illuminate\Support\Facades\Cache::flush();
+        $this->get('/site/bakimeviara/rehber/rehabilitasyon/'.$sehir->slug)->assertOk()
+            ->assertSee('<title>'.$sehir->name.' Fizik Tedavi ve Rehabilitasyon Merkezleri: Fiyatlar ve Yorumlar', false);
+        $this->get('/site/bakimeviara/rehber/rehabilitasyon/'.$sehir->slug.'/kategori/fizik-tedavi-ve-rehabilitasyon')->assertOk()
+            ->assertSee('<link rel="canonical" href="https://bakimeviara.com/rehber/rehabilitasyon/'.$sehir->slug.'">', false);
+        $harita = $this->get('http://bakimeviara.com/sitemap.xml')->assertOk()->getContent();
+        $this->assertStringContainsString('/rehber/rehabilitasyon/'.$sehir->slug.'</loc>', $harita);
+        $this->assertStringNotContainsString('/rehber/rehabilitasyon/'.$sehir->slug.'/kategori/fizik-tedavi-ve-rehabilitasyon', $harita);
+    }
+
     // 2 Aralık 2026 (URL denetimi): ilçe rehber sayfasında ilk 12 kartın dışındaki kurumlar da A-Z listede bağlantılı.
     public function test_ilce_rehberinde_tum_kurumlar_listesi(): void
     {
@@ -9697,7 +9731,7 @@ Metin {standart_fiyat}"])->assertRedirect();
         // 10 Aralık 2026: başlıkta ortalama yerine aranan ifadeler; ortalama sayfada, aralık açıklamada.
         $this->assertMatchesRegularExpression('/<title>[^<]*Kreş Fiyatları '.$yil.': 0-2 Yaş ve İlçe İlçe Ücretler/u', $il);
         $this->assertStringContainsString('Ortalama 24.500 TL', $il);
-        $this->assertMatchesRegularExpression('/<meta name="description" content="[^"]*ilçe ilçe; çoğu 20\.000 TL – 28\.000 TL arası\. 0-2 yaş bebek kreşi/u', $il);
+        $this->assertMatchesRegularExpression('/<meta name="description" content="[^"]*ilçe ilçe; çoğu 20\.000 TL – 28\.000 TL arası\. 0-2 ve 0-3 yaş kreş ücretleri/u', $il);
         $this->assertStringContainsString('Size En Yakın Kreşleri Gösterin', $il);
         $this->assertStringContainsString('20.000 TL – 28.000 TL', $il);
         $this->assertStringContainsString('40 özel okulun', $il);

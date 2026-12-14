@@ -8,7 +8,8 @@
   // secilmemisse baslik $section['title']'a ("Yasli Bakim" gibi) duserdu,
   // ama kimse bu sekilde aramiyor - gercek arama terimi icin bkz.
   // config/brands.php seo_title alani ("Bakimevi", "Kres" vb.).
-  $topicTitle = $category->name ?? $section['seo_title'] ?? $section['title'];
+  // 15 Aralık 2026: rehber sayfasına özel konu adı (bkz. config/brands.php rehber_seo_title).
+  $topicTitle = $category->name ?? $section['rehber_seo_title'] ?? $section['seo_title'] ?? $section['title'];
   // 9 Kasım 2026 (SEO denetimi, kullanıcı onayı): aileler "eskipazar kreş", "eskipazar kreş fiyatları"
   // diye arıyor; "… Kreş kurumları" yerine çoğul kategori adı + fiyat/yorum vurgusu.
   $topicPlural = kurum_turu_cogul($topicTitle);
@@ -33,7 +34,7 @@
 {{-- 23 Kasım 2026: ana kategori sayfası bölüm sayfasının kopyası (bkz. price-guide.blade.php aynı tarihli kural). --}}
 @php
   $__sahipUrl = bolum_sahibi_url($section['slug'] ?? null);
-  if (isset($section['seo_scopes']) && $category && $category->slug === ($section['ana_kategori'] ?? null)) {
+  if ($category && rehber_kategori_kopyasi($section, $category->slug)) {
       $__yol = parse_url(brand_route('location-guide.show', array_filter(['sectionSlug' => $section['slug'], 'citySlug' => $city->slug, 'districtSlug' => $districtName ? \Illuminate\Support\Str::slug($districtName) : null])), PHP_URL_PATH);
       $__yol = '/'.ltrim(preg_replace('#^/?site/[^/]+/?#', '', (string) $__yol), '/');
       $__sahipUrl = 'https://'.bolum_sahibi_host($section['slug'] ?? null).$__yol;

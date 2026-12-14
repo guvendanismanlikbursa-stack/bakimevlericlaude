@@ -65,7 +65,10 @@
   }
 @endphp
 {{-- 7 Aralık 2026 (SEO denetimi): "Huzurevi ve Yaşlı Bakımevi Fiyatları 2026: İllere Göre Ücretler ve Kurumlar" 78 karakterdi, Google kesiyordu. --}}
-@section('title', $konu.' Fiyatları '.$yil.($piyasaGenel ? ': İllere Göre Aylık Ücretler, Ort. '.$tl($piyasaGenel['ort']) : ': İllere Göre Ücretler'))
+{{-- 15 Aralık 2026: kısa başlık (bkz. config/brands.php fiyat_kisa_baslik). --}}
+@section('title', (! $category && ! $piyasaGenel && ($section['fiyat_kisa_baslik'] ?? null))
+  ? $section['fiyat_kisa_baslik'].' Fiyatları '.$yil.': İl İl Yaşlı Bakım Evi Ücretleri'
+  : $konu.' Fiyatları '.$yil.($piyasaGenel ? ': İllere Göre Aylık Ücretler, Ort. '.$tl($piyasaGenel['ort']) : ': İllere Göre Ücretler'))
 @section('og_title', $konu.' Fiyatları '.$yil.' – İllere Göre')
 @section('meta_description', ($piyasaGenel ? $konu.' fiyatları '.$yil.': aylık ortalama '.$tl($piyasaGenel['ort']).', çoğu '.$tl($piyasaGenel['alt']).' – '.$tl($piyasaGenel['ust']).' arası. ' : '').'Türkiye genelinde '.number_format($toplam, 0, ',', '.').' '.$konuKucuk.' kurumu: il il kurum sayısı, kurumların girdiği ücretler'.($resmiYasli ? ', resmi taban–tavan ücretler' : ($meb ? ', MEB desteği' : '')).' ve aile puanları. İlinizi seçin, ücretsiz fiyat isteyin.')
 @section('og_image', seo_og_image($section))
@@ -73,7 +76,7 @@
   // 2 Aralık 2026 (URL denetimi): ana kategorinin ülke sayfası ("Kreş ve Anaokulu Fiyatları") bölümün ülke sayfasının kopyası;
   // il sayfalarındaki 23 Kasım kuralının aynısı - asıl adres sahip sitedeki bölüm sayfası.
   $__sahipUrl = bolum_sahibi_url($section['slug'] ?? null);
-  if ($category && $category->slug === ($section['ana_kategori'] ?? null)) {
+  if ($category && fiyat_kategori_kopyasi($section, $category->slug)) {
       $__sahipUrl = 'https://'.bolum_sahibi_host($section['slug'] ?? null).'/fiyat-rehberi/'.$section['slug'];
   }
 @endphp

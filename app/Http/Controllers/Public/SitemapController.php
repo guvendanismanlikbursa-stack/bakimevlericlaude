@@ -100,7 +100,7 @@ class SitemapController extends Controller
             $urls->push($this->url($prefix.'/fiyat-rehberi/'.$section['slug'], 'weekly', '0.8'));
             foreach ($categories as $category) {
                 // 2 Aralık 2026: ana kategorinin fiyat sayfası bölüm sayfasının kopyası (asıl adresi bölüm sayfası) - haritada yok.
-                if ($category->slug === ($section['ana_kategori'] ?? null)) {
+                if (fiyat_kategori_kopyasi($section, $category->slug)) {
                     continue;
                 }
                 $urls->push($this->url($prefix.'/fiyat-rehberi/'.$section['slug'].'/kategori/'.$category->slug, 'weekly', '0.7'));
@@ -191,8 +191,9 @@ class SitemapController extends Controller
             // 2 Aralık 2026 (URL denetimi): 23 Kasım'dan beri ana kategorinin fiyat sayfası (her bölümde) ve kreşte şehir
             // rehberi sayfası, bölüm sayfasının kopyası olarak asıl adresi bölüm sayfasını gösteriyor (bkz. price-guide /
             // location-guide.blade.php). Harita bu ~900 kopyayı ayrı sayfa diye bildiriyordu - çelişkili sinyal, çıkarıldı.
-            $anaKategori = $category->slug === ($section['ana_kategori'] ?? null);
-            $rehberKopya = $anaKategori && isset($section['seo_scopes']);
+            // 15 Aralık 2026: yaşlı bakımda huzurevi / yaşlı bakım evi fiyat sayfaları ve rehabilitasyonda ana kategori rehber sayfası da kopya.
+            $anaKategori = fiyat_kategori_kopyasi($section, $category->slug);
+            $rehberKopya = rehber_kategori_kopyasi($section, $category->slug);
 
             foreach ($categoryCityCombos[$category->slug] ?? [] as $citySlug) {
                 if (! $rehberKopya) {

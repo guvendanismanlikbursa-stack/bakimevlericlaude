@@ -90,13 +90,18 @@
           .'. 0-2 ve 0-3 yaş kreş ücretleri, ücretsiz fiyat isteyin.';
   }
 @endphp
-@section('title', $yasBolumu ? $__kreBaslik : $placeTitle.' '.$topicTitle.' Fiyatları '.$fYil.($piyasa ? ': Aylık Ortalama '.$pTl($piyasa['ort']) : ($stats['total'] > 0 ? ': '.$fSayi.' Kurum, Ücretler ve Yorumlar' : '')))
-@section('og_title', $placeTitle.' '.$topicTitle.' Fiyatları '.$fYil)
 @php
   $__resmi = ($section['slug'] ?? null) === 'yasli-bakim' ? config('resmi_ucretler.yasli_bakim.'.$city->slug) : null;
+  // 15 Aralık 2026 (SEO fırsatları): bkz. config/brands.php fiyat_kisa_baslik - kategorisiz il/ilçe sayfasında kısa başlık.
+  $__kisa = ! $category ? ($section['fiyat_kisa_baslik'] ?? null) : null;
+  $__baslik = $__kisa
+      ? $placeTitle.' '.$__kisa.' Fiyatları '.$fYil.($__resmi ? ': Resmi Ücret ve '.$fSayi.' Kurum' : ($stats['total'] > 0 ? ': '.$fSayi.' Kurum ve Ücretler' : ''))
+      : $placeTitle.' '.$topicTitle.' Fiyatları '.$fYil.($piyasa ? ': Aylık Ortalama '.$pTl($piyasa['ort']) : ($stats['total'] > 0 ? ': '.$fSayi.' Kurum, Ücretler ve Yorumlar' : ''));
 @endphp
+@section('title', $yasBolumu ? $__kreBaslik : $__baslik)
+@section('og_title', $placeTitle.' '.$topicTitle.' Fiyatları '.$fYil)
 @section('meta_description', $yasBolumu ? $__kreAciklama : ($__resmi
-  ? $placeTitle.' huzurevi ve bakımevi fiyatları '.config('resmi_ucretler.yil').': resmi aylık ücret '.number_format($__resmi['taban'], 0, ',', '.').' – '.number_format($__resmi['tavan'], 0, ',', '.').' TL (KDV hariç). Kurumları karşılaştırın, ücretsiz fiyat isteyin.'
+  ? $placeTitle.' huzurevi fiyatları '.config('resmi_ucretler.yil').': resmi aylık ücret '.number_format($__resmi['taban'], 0, ',', '.').' – '.number_format($__resmi['tavan'], 0, ',', '.').' TL (KDV hariç). Huzur evi ve yaşlı bakım evi ücretleri'.($stats['total'] > 0 ? ', '.$fSayi.' kurum' : '').'; ücretsiz fiyat isteyin.'
   : $placeTitle.' '.mb_strtolower($topicTitle).' fiyatları '.$fYil.': '
     .($piyasa ? 'aylık ortalama '.$pTl($piyasa['ort']).', çoğu '.$pTl($piyasa['alt']).' – '.$pTl($piyasa['ust']).' arası. ' : '')
     .$fSayi.' kurum'
@@ -108,7 +113,7 @@
 {{-- 23 Kasım 2026: bölümün ana kategorisinin sayfası, bölüm sayfasının kopyası - asıl adres bölüm sayfası
      (sahibi başka siteyse o sitedeki bölüm sayfası; zincir canonical olmasın). bkz. config/brands.php ana_kategori. --}}
 @php
-  $__anaKopya = $category && $category->slug === ($section['ana_kategori'] ?? null);
+  $__anaKopya = $category && fiyat_kategori_kopyasi($section, $category->slug);
   $__sahipUrl = bolum_sahibi_url($section['slug'] ?? null);
   if ($__anaKopya) {
       $__yol = parse_url(brand_route('price-guide.show', array_filter(['sectionSlug' => $section['slug'], 'citySlug' => $city->slug, 'districtSlug' => ($districtName ?? null) ? \Illuminate\Support\Str::slug($districtName) : null])), PHP_URL_PATH);
