@@ -9,7 +9,9 @@
   // bağırıyormuş gibi görünüyor; yalnızca başlık/açıklamada Türkçe kurallara
   // uygun düzgün yazıma çevrilir (veritabanındaki ad değişmez).
   $seoAd = $facility->name;
-  if (preg_match('/\p{Lu}{3}/u', $seoAd) && $seoAd === mb_strtoupper(str_replace(['i', 'ı'], ['İ', 'I'], $seoAd), 'UTF-8')) {
+  // 15 Aralık 2026 (SEO fırsatları): tamamı küçük harfle kayıtlı adlar ("gülen gözler kreş") da aynı şekilde düzeltilir.
+  $__tumKucuk = preg_match('/\p{Ll}{3}/u', $seoAd) && ! preg_match('/\p{Lu}/u', $seoAd);
+  if ($__tumKucuk || (preg_match('/\p{Lu}{3}/u', $seoAd) && $seoAd === mb_strtoupper(str_replace(['i', 'ı'], ['İ', 'I'], $seoAd), 'UTF-8'))) {
     $kucuk = mb_strtolower(str_replace(['I', 'İ'], ['ı', 'i'], $seoAd), 'UTF-8');
     $seoAd = preg_replace_callback('/(?<!\p{L})\p{L}/u', fn ($m) => $m[0] === 'i' ? 'İ' : ($m[0] === 'ı' ? 'I' : mb_strtoupper($m[0], 'UTF-8')), $kucuk);
     $seoAd = preg_replace_callback('/(?<=\s)(Ve|İle|De|Da)(?=\s)/u', fn ($m) => ['Ve' => 've', 'İle' => 'ile', 'De' => 'de', 'Da' => 'da'][$m[1]], $seoAd);
@@ -30,8 +32,18 @@
   // denenir (sayfadaki ad ve açıklama değişmez).
   $__ekler = $seoPuan ? [': Yorum, Fiyat, Telefon', ': Yorum ve Fiyat', ': Yorumlar'] : [': Fiyat ve Telefon', ': Fiyat'];
   $__kisaAd = trim(preg_replace('/\s*\([^)]*\)\s*/u', ' ', $seoAd));
+  // 15 Aralık 2026 (SEO fırsatları): ilçeyle hiçbir ek sığmıyorsa ilçesiz denenir - bu kurumlar adıyla aranıyor,
+  // "Yorumlar/Fiyat" eki tıklamayı ilçeden daha çok getirir (ör. Cebeci Özel Eğitim... 150 gösterim / 0 tıklama).
+  $__adaylar = [];
   foreach (array_unique(array_filter([$seoAd, $__kisaAd])) as $__ad) {
-      $__aday = $__ad.($seoKisaYer ? ' – '.$seoKisaYer : '');
+      $__adaylar[] = $__ad.($seoKisaYer ? ' – '.$seoKisaYer : '');
+  }
+  if ($seoKisaYer) {
+      foreach (array_unique(array_filter([$seoAd, $__kisaAd])) as $__ad) {
+          $__adaylar[] = $__ad;
+      }
+  }
+  foreach ($__adaylar as $__aday) {
       foreach ($__ekler as $__ek) {
           if (mb_strlen($__aday.$__ek) <= 60) {
               $seoBaslik = $__aday.$__ek;
@@ -42,10 +54,12 @@
   // Açıklama: her kurumda aynı olan genel cümle yerine kuruma özgü gerçek bilgi (puan, çalışma saatleri).
   $seoSaatOzet = method_exists($facility, 'openingHoursSummary') ? $facility->openingHoursSummary(3) : null;
   $seoSaatOzet = $seoSaatOzet ? preg_replace('/\s*…$/u', '', $seoSaatOzet) : null;   // kısaltılmış özetin '…' sonu nokta ile çakışmasın
+  // 15 Aralık 2026 (SEO fırsatları): saatler açıklamanın başında yer kaplıyor, Google ~155 karakterden sonrasını kesince
+  // "fiyat teklifi" görünmüyordu. Fiyat/telefon/yorum bilgisi öne, saatler sona alındı.
   $seoAciklama = $seoAd.($seoYer ? ', '.$seoYer.'.' : '.')
     .($seoPuan ? ' ★ '.$seoPuan.' aile puanı.' : '')
-    .($seoSaatOzet ? ' Çalışma saatleri: '.$seoSaatOzet.'.' : '')
-    .' '.($facility->phone ? 'Telefon, adres, ' : 'Adres, ').'fotoğraflar ve yorumlar; ücretsiz fiyat teklifi alın.';
+    .' '.now()->year.' fiyatları, '.($facility->phone ? 'telefon, ' : '').'adres, fotoğraflar ve yorumlar; ücretsiz fiyat teklifi alın.'
+    .($seoSaatOzet ? ' Çalışma saatleri: '.$seoSaatOzet.'.' : '');
 @endphp
 @section('title', $seoBaslik)
 {{-- 8 Aralık 2026 (SEO fırsatları, kullanıcı onayı): " · bakimevleri.com" eki başlığı 65 karaktere taşıyıp Google'da sondaki

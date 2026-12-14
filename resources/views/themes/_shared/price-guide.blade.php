@@ -86,7 +86,8 @@
       // Şablon açıklamayı 158 karakterde keser: önemli bilgi başta.
       $__kreAciklama = $placeTitle.' '.mb_strtolower($topicTitle).' fiyatları '.$fYil.': '.$fSayi.' kurumun aylık ücreti'.($__ilce ? '' : ' ilçe ilçe')
           .($piyasa ? '; çoğu '.$pTl($piyasa['alt']).' – '.$pTl($piyasa['ust']).' arası' : '')
-          .'. 0-2 yaş bebek kreşi ücretleri, ücretsiz fiyat isteyin.';
+          // 15 Aralık 2026 (SEO fırsatları): "kreş ücretleri" ve "0-3 yaş kreş fiyatları" aramaları da karşılansın.
+          .'. 0-2 ve 0-3 yaş kreş ücretleri, ücretsiz fiyat isteyin.';
   }
 @endphp
 @section('title', $yasBolumu ? $__kreBaslik : $placeTitle.' '.$topicTitle.' Fiyatları '.$fYil.($piyasa ? ': Aylık Ortalama '.$pTl($piyasa['ort']) : ($stats['total'] > 0 ? ': '.$fSayi.' Kurum, Ücretler ve Yorumlar' : '')))

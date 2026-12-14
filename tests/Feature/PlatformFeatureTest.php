@@ -9565,6 +9565,15 @@ Metin {standart_fiyat}"])->assertRedirect();
         $site = ['cocuk' => 'bakimevleri', 'yasli-bakim' => 'bakimevibul', 'rehabilitasyon' => 'bakimeviara'][service_section_for_scope($f->category->brand_scope)['slug']];
         $html = $this->get("/site/{$site}/kurumlar/".$f->slug)->assertOk()->getContent();
         $this->assertMatchesRegularExpression('/<title>Mini Mavi Akademi – Kartal: Yorum, Fiyat, Telefon/u', $html);
+        // 15 Aralık 2026: ilçeyle ek sığmazsa ilçesiz + ek; küçük harfli ad düzeltilir; açıklamada fiyat bilgisi önde
+        $f->forceFill(['name' => 'Cebeci Özel Eğitim ve Rehabilitasyon Merkezi', 'district' => 'Sultangazi', 'rating' => 4.2])->save();
+        $html = $this->get("/site/{$site}/kurumlar/".$f->slug)->assertOk()->getContent();
+        $this->assertMatchesRegularExpression('/<title>Cebeci Özel Eğitim ve Rehabilitasyon Merkezi: Yorum ve Fiyat<\/title>/u', $html);
+        $f->forceFill(['name' => 'gülen gözler kreş', 'district' => 'Çankaya', 'rating' => 2.3])->save();
+        $html = $this->get("/site/{$site}/kurumlar/".$f->slug)->assertOk()->getContent();
+        $this->assertMatchesRegularExpression('/<title>Gülen Gözler Kreş – Çankaya: Yorum, Fiyat, Telefon/u', $html);
+        $this->assertMatchesRegularExpression('/<meta name="description" content="Gülen Gözler Kreş, Çankaya\/[^"]*aile puanı\. \d{4} fiyatları, /u', $html);
+        $this->assertStringContainsString('0-2 ve 0-3 yaş kreş ücretleri', $il);
 
         // Ana kategori (kreş ve anaokulu) kopyaları: ülke sayfasının asıl adresi bölüm sayfası; haritada hiçbir kopya yok
         $kres = \App\Models\FacilityCategory::firstOrCreate(['slug' => 'kres-ve-anaokulu'], ['name' => 'Kreş ve Anaokulu', 'brand_scope' => 'cocuk-bakim']);
