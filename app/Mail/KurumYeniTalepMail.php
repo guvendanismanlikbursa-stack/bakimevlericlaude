@@ -19,7 +19,7 @@ class KurumYeniTalepMail extends Mailable
 
     public function build()
     {
-        return $this->subject("Yeni aile talebi: {$this->lead->kisaAd()} - {$this->facility->adSubeli()}")
+        return $this->subject("Yeni aile talebi: {$this->lead->full_name} - {$this->facility->adSubeli()}")
             ->view('emails.kurum-yeni-talep');
     }
 }

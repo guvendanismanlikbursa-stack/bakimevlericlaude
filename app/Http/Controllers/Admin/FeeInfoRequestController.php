@@ -370,9 +370,23 @@ class FeeInfoRequestController extends Controller
             'Ad Soyad: '.$model->full_name,
             'Telefon: '.$model->phone,
         ];
+        // 14 Aralık 2026 (kullanıcı kararı): formda alınan tüm bilgiler kuruma iletilir.
+        if ($model->email) {
+            $satirlar[] = 'E-posta: '.$model->email;
+        }
+        foreach (['care_for' => 'Kimin için', 'patient_name' => 'Bakım alacak kişi', 'patient_age' => 'Yaşı', 'needed_from' => 'Ne zaman'] as $alan => $etiket) {
+            if (filled($model->{$alan} ?? null)) {
+                $deger = $model->{$alan} instanceof \DateTimeInterface ? $model->{$alan}->format('d.m.Y') : $model->{$alan};
+                $satirlar[] = $etiket.': '.$deger;
+            }
+        }
+        if (($model->budget_min ?? null) || ($model->budget_max ?? null)) {
+            $satirlar[] = 'Bütçe: '.trim(($model->budget_min ? number_format((float) $model->budget_min, 0, ',', '.').' ₺' : '').(($model->budget_max ?? null) ? ' - '.number_format((float) $model->budget_max, 0, ',', '.').' ₺' : ''), ' -');
+        }
         if ($model->message) {
             $satirlar[] = 'Mesaj: '.$model->message;
         }
+        $satirlar[] = 'Talep tarihi: '.$model->created_at?->format('d.m.Y H:i');
 
         return implode("\n", $satirlar);
     }

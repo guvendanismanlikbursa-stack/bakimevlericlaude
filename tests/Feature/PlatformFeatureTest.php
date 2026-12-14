@@ -10132,6 +10132,8 @@ Metin {standart_fiyat}"])->assertRedirect();
     // 6 Aralık 2026 (deneme planı 5. adım): "2 gün kaldı" ve "deneme bitti" birer kez; sınıra takılan talepler ertesi sabah özetle.
     public function test_deneme_gorevleri_hatirlatma_bitti_ve_ozet_maili(): void
     {
+        // 14 Aralık 2026: haftalık kilitli talep maili yalnız pazartesi çalışır; test pazartesi günü fazladan mail sayıyordu.
+        $this->travelTo(now()->next(\Carbon\CarbonInterface::WEDNESDAY)->setTime(10, 0));
         Mail::fake();
         $kaldi = $this->rehabFacility;
         $bitti = $this->facility('Deneme Bitti Kurum', $this->rehabCategory, false);
@@ -10294,17 +10296,20 @@ Metin {standart_fiyat}"])->assertRedirect();
         $this->artisan('kurum:deneme-gorevleri')->assertSuccessful();
         \Illuminate\Support\Facades\Mail::assertSent(\App\Mail\KurumKilitliTalepMail::class, 1);
 
+        // 14 Aralık 2026 (kullanıcı kararı): kuruma giden WhatsApp'ta talebin TÜM bilgileri (ad, telefon, gizlenmemiş not).
         $metin = \App\Support\KurumTalepBildirimi::whatsappMetni($lead, 'https://ornek.test/baglanti');
-        $this->assertStringContainsString('"3 yaş için servis var mı? Numaram [telefon gizlendi]"', $metin);
-        $this->assertStringNotContainsString('Gizli Veli', $metin);
-        $this->assertStringNotContainsString('0532', $metin);
+        $this->assertStringContainsString('Ad Soyad: Gizli Veli', $metin);
+        $this->assertStringContainsString('Telefon: 05001112233', $metin);
+        $this->assertStringContainsString('3 yaş için servis var mı?', $metin);
+        $this->assertStringNotContainsString('gizlendi', $metin);
 
         // Panel hesabı olmayan, sahiplenilmemiş kuruma "Sahiplen / Üye Ol" bağlantısı eklenir.
         $diger = \App\Models\FacilityInterestLead::create([
             'facility_id' => $this->rehabFacility->id, 'brand' => 'bakimevleri', 'full_name' => 'X', 'phone' => '05001112244', 'source' => 'form', 'message' => '',
         ]);
         $metin2 = \App\Support\KurumTalepBildirimi::whatsappMetni($diger, 'https://ornek.test/b');
-        $this->assertStringContainsString('bilgi ve fiyat talebinde bulundu', $metin2);
+        $this->assertStringContainsString('yeni bir aile talebi var', $metin2);
+        $this->assertStringContainsString('Telefon: 05001112244', $metin2);
         $this->assertStringContainsString('Sahiplen / Üye Ol', $metin2);
         $this->assertStringContainsString('/kurumlar/'.$this->rehabFacility->slug.'/sahiplen', $metin2);
 

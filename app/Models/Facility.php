@@ -172,6 +172,11 @@ class Facility extends Model
         if ($this->is_broker_managed) {
             return true;
         }
+        // 14 Aralık 2026 (kullanıcı kararı "B"): yöneticinin WhatsApp / mail ile kuruma (adı ve telefonuyla) gönderdiği talep
+        // panelde de açıktır - mailde açık, panelde kilitli çelişkisi olmasın. Gönderilmeyenler eski kurala göre kilitli kalır.
+        if ($lead->kurum_mail_at || $lead->admin_whatsapp_at || $lead->sent_to_facility_at) {
+            return true;
+        }
         $t = $lead->created_at;
         if ($this->trial_started_at && $this->trial_ends_at && $t >= $this->trial_started_at->copy()->subDays(7) && $t <= $this->trial_ends_at) {
             return true;

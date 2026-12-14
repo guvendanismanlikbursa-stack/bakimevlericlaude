@@ -84,7 +84,7 @@
       <option value="">Hangi şehirdesiniz?</option>
       @foreach($chatIller as $il)<option value="{{ $il }}">{{ $il }}</option>@endforeach
     </select>
-    <p style="font-size:11px;color:#6b7280;line-height:1.35;margin:0;">Numaranız yalnızca size dönüş yapmak için kullanılır, kimseyle paylaşılmaz.</p>
+    <p style="font-size:11px;color:#6b7280;line-height:1.35;margin:0;">Talebiniz ve iletişim bilgileriniz, size dönüş yapabilmeleri için ilgilendiğiniz kuruma ve bölgenizdeki uygun kurumlara iletilir.</p>
     <div id="js-chat-identity-error" class="hidden text-xs text-red-600"></div>
     <button type="button" id="js-chat-identity-continue" class="w-full rounded-lg py-2.5 text-sm font-bold text-white" style="background: {{ $brand['primary_color'] }};">Devam Et</button>
   </div>

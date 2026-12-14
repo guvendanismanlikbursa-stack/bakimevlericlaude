@@ -72,28 +72,28 @@ class KurumTalepBildirimi
      */
     public static function whatsappMetni(FacilityInterestLead $lead, string $baglanti): string
     {
+        // 14 Aralık 2026 (kullanıcı kararı): talebin tüm bilgileri (ad soyad, telefon, e-posta, not, tarih) - kurum aileyi hemen
+        // arayıp gerçek talep olduğunu görebilsin. "Sadece talep var" demek teşvik edici değildi.
         $f = $lead->facility;
-        $yer = trim(($f->district ? $f->district.', ' : '').($f->city->name ?? ''), ', ');
         $site = $lead->brand.'.com';
-        $metin = static::talepMetni($lead);
-
-        $giris = "Merhaba, {$f->name} yetkilisine yazıyoruz. Sitemizde ({$site}) {$yer} bölgesinden bir aile kurumunuz için ";
-        $govde = $metin !== null
-            ? $giris."şu talebi bıraktı:
-
-\"{$metin}\"
-
-Talebi görmek ve aileye cevap vermek için: {$baglanti}"
-            : $giris."bilgi ve fiyat talebinde bulundu. Talebi görmek ve aileye cevap vermek için: {$baglanti}";
-
+        $satir = ["Merhaba, {$f->name} yetkilisine yazıyoruz. Sitemizde ({$site}) kurumunuz için yeni bir aile talebi var:", ''];
+        $satir[] = 'Ad Soyad: '.($lead->full_name ?: '-');
+        $satir[] = 'Telefon: '.($lead->phone ?: '-');
+        if ($lead->email) {
+            $satir[] = 'E-posta: '.$lead->email;
+        }
+        $satir[] = 'Talep tarihi: '.$lead->created_at?->locale('tr')->translatedFormat('j F Y H:i');
+        if ($not = $lead->tamNot()) {
+            $satir[] = 'Notu: "'.str_replace('"', "'", preg_replace('/\s+/u', ' ', $not)).'"';
+        }
+        $satir[] = '';
+        $satir[] = 'Aileyi hemen arayabilirsiniz. Talepleri panelinizden takip etmek ve yenilerini kaçırmamak için: '.$baglanti;
         if (! static::panelHesabi($f) && ! $f->is_claimed) {
-            $govde .= "
-
-Bu tür taleplerin size düzenli gelmesi için aşağıdaki bağlantıdan ya da {$site} sitesinden kurumunuzu bulup "
-                ."\"Sahiplen / Üye Ol\" diyebilirsiniz: ".static::adres($lead, '/kurumlar/'.$f->slug.'/sahiplen');
+            $satir[] = '';
+            $satir[] = "Bu tür taleplerin size düzenli gelmesi için kurumunuzu bulup \"Sahiplen / Üye Ol\" diyebilirsiniz: ".static::adres($lead, '/kurumlar/'.$f->slug.'/sahiplen');
         }
 
-        return $govde;
+        return implode("\n", $satir);
     }
 
     /** WhatsApp'a konacak talep metni: boşsa / uygunsuzsa null; içindeki telefon numaraları gizlenir, çok uzunsa kısaltılır. */

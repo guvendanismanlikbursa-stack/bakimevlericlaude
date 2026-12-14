@@ -36,6 +36,17 @@ class FacilityInterestLead extends Model
         return preg_replace('/(\+?\d[\d\s().\-]{7,}\d)/u', '[telefon gizli]', $m);
     }
 
+    /** 14 Aralık 2026: kuruma giden bildirimlerdeki not - gizleme yok; yalnız uygunsuz/küfürlü mesaj gönderilmez. */
+    public function tamNot(): ?string
+    {
+        $m = trim((string) $this->message);
+        if ($m === '' || \App\Support\KurumTalepBildirimi::uygunsuzMesajMi($m)) {
+            return null;
+        }
+
+        return mb_strlen($m) > 1500 ? rtrim(mb_substr($m, 0, 1500)).'…' : $m;
+    }
+
     /** Aileye görünmeyen, kuruma gösterilen ad: yalnız ilk ad + soyadın baş harfi. */
     public function kisaAd(): string
     {

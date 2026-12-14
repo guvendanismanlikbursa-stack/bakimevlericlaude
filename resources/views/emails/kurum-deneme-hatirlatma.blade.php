@@ -17,7 +17,7 @@
     @if($acikTalep > 0)
       <p>Şu ana kadar <strong>{{ $acikTalep }} aile talebi</strong> paneliniz üzerinden size ulaştı.</p>
     @endif
-    <p>Üye olursanız yeni aile talepleri ailenin adı ve telefonuyla açık gelmeye devam eder.</p>
+    <p>Üye olursanız yeni aile talepleri ailenin adı ve telefonuyla size hemen gelmeye devam eder.</p>
   @endif
   <p style="margin:22px 0;">
     <a href="{{ $paketBaglantisi }}" style="background:#1e6f5c;color:#fff;padding:12px 20px;border-radius:8px;text-decoration:none;font-weight:bold;">Üyelik Paketlerini Gör</a>
