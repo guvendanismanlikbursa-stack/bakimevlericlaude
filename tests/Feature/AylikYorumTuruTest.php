@@ -74,4 +74,11 @@ class AylikYorumTuruTest extends TestCase
         $this->icerAl([['facility_id' => $f->id, 'reviews' => [['author_name' => 'Ali', 'rating' => 3, 'body' => 'Fena değil'], ['author_name' => 'Can', 'rating' => 2, 'body' => 'Olmadı']]]]);
         $this->assertSame(['Ali'], FacilityGoogleReview::where('facility_id', $f->id)->pluck('author_name')->all());
     }
+
+    public function test_yazisiz_yorum_alinmaz(): void
+    {
+        $f = $this->kurum('Yıldız Huzurevi');
+        $this->icerAl([['facility_id' => $f->id, 'reviews' => [['author_name' => 'Boş', 'rating' => 5, 'body' => ''], ['author_name' => 'Kısa', 'rating' => 5, 'body' => ' iyi '], ['author_name' => 'Dolu', 'rating' => 5, 'body' => 'Çok temiz bir yer']]]]);
+        $this->assertSame(['Dolu'], FacilityGoogleReview::where('facility_id', $f->id)->pluck('author_name')->all());
+    }
 }

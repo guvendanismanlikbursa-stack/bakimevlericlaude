@@ -12,7 +12,7 @@ use Illuminate\Support\Facades\DB;
  * 1'inde bu komutla kurum listesini alır, Google'dan son yorumları okur, sonucu bu komutla içeri verir.
  *  - hedefler: yayındaki tüm kurumlar, en çok görüntülenen önce (id|ad|adres|il|ilçe|google_maps_url).
  *  - icer-al --dosya=...: yeni yorumu olmayan kuruma HİÇ dokunulmaz (açıklama da değişmez). Yeni yorum varsa yalnız olumlular
- *    eklenir: 4-5 yıldız; kurumun Google'da gösterilen yorumlarında hiç 4-5 yıldız yoksa 3 yıldız. 1-2 yıldız asla.
+ *    eklenir (yazısız yalnız-yıldız yorumlar hariç): 4-5 yıldız; kurumun Google'da gösterilen yorumlarında hiç 4-5 yıldız yoksa 3 yıldız. 1-2 yıldız asla.
  *    Eski olumlu (3+) yorumlar korunur, yeniler başa gelir, en fazla 5. Açıklama gece platform:generate-descriptions-from-reviews
  *    ile (en iyi yorum değiştiyse) kendiliğinden güncellenir.
  */
@@ -81,7 +81,9 @@ class AylikYorumTuru extends Command
                 continue;
             }
             $s['incelenen']++;
+            // Yazısız (yalnız yıldız) yorumlar alınmaz: sitede boş kart olur, yazılı bir yorumu listeden düşürür (14 Aralık deneme bulgusu).
             $gelen = collect(array_slice($kayit['reviews'] ?? [], 0, self::EN_FAZLA))
+                ->filter(fn ($r) => mb_strlen(trim((string) ($r['body'] ?? ''))) >= 5)
                 ->map(fn ($r) => ['author_name' => (string) ($r['author_name'] ?? 'Google Kullanıcısı'), 'rating' => max(1, min(5, (int) ($r['rating'] ?? 0))),
                     'body' => filled($r['body'] ?? null) ? (string) $r['body'] : null, 'relative_time_text' => $r['relative_time_text'] ?? null]);
             // Haritalar bağlantısı yoksa doldurulur (gelecek ay doğrudan açılır). Model olayı/alan günlüğü tetiklenmesin diye doğrudan tablo.
