@@ -23,13 +23,13 @@ class KurumMailController extends Controller
 
     public function index(Request $request)
     {
-        $aylar = KurumMailKaydi::query()->select('ay')->distinct()->orderByDesc('ay')->pluck('ay');
+        $aylar = KurumMailKaydi::aylik()->select('ay')->distinct()->orderByDesc('ay')->pluck('ay');
         $ay = $aylar->contains($request->query('ay')) ? $request->query('ay') : $aylar->first();
         $filtre = array_key_exists($request->query('filtre'), self::FILTRELER) ? $request->query('filtre') : 'gonderilen';
         $q = trim((string) $request->query('q'));
 
         $basvuranIdleri = $ay ? self::basvuranKurumlar($ay) : [];
-        $sorgu = fn () => KurumMailKaydi::query()->where('ay', $ay);
+        $sorgu = fn () => KurumMailKaydi::aylik()->where('ay', $ay);
         $uygula = function ($s, string $f) use ($basvuranIdleri) {
             return match ($f) {
                 'acan' => $s->whereNotNull('gonderildi_at')->whereNotNull('acildi_at'),
@@ -58,7 +58,7 @@ class KurumMailController extends Controller
     /** Ayın mailinden SONRA sahiplenme başvurusu yapan ya da sahiplenen kurumların kimlikleri (ana sayfa kartıyla aynı kural). */
     public static function basvuranKurumlar(string $ay): array
     {
-        $gonderilen = KurumMailKaydi::where('ay', $ay)->whereNotNull('gonderildi_at')
+        $gonderilen = KurumMailKaydi::aylik()->where('ay', $ay)->whereNotNull('gonderildi_at')
             ->with('facility:id,is_claimed,claimed_at')->get(['id', 'facility_id', 'gonderildi_at']);
         if ($gonderilen->isEmpty()) {
             return [];

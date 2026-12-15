@@ -18,9 +18,10 @@ use Illuminate\Support\Facades\Mail;
 
 class AuthController extends Controller
 {
-    public function showRegister()
+    public function showRegister(Request $request)
     {
         $brand = app('currentBrand');
+        $this->donusAdresiniHatirla($request);
 
         return view("themes.{$brand['theme']}.family.register");
     }
@@ -124,9 +125,10 @@ class AuthController extends Controller
         return view("themes.{$brand['theme']}.family.kurum-hesabi", ['kurum' => $kurum]);
     }
 
-    public function showLogin()
+    public function showLogin(Request $request)
     {
         $brand = app('currentBrand');
+        $this->donusAdresiniHatirla($request);
 
         return view("themes.{$brand['theme']}.family.login");
     }
@@ -165,6 +167,19 @@ class AuthController extends Controller
         session(['family_user_id' => $family->id, 'family_user_name' => $family->name]);
 
         return $this->afterLogin($brand);
+    }
+
+    /**
+     * 15 Aralık 2026: kurum sayfasındaki "yorum yazmak için hesap açın / giriş yapın" bağlantısı ?donus=/kurumlar/x#yorumlar
+     * taşır; giriş/kayıttan sonra aile aynı sayfaya döner (afterLogin, intended_url). Yalnız site içi yol kabul edilir.
+     */
+    private function donusAdresiniHatirla(Request $request): void
+    {
+        $donus = (string) $request->query('donus', '');
+        if ($donus !== '' && str_starts_with($donus, '/') && ! str_starts_with($donus, '//') && ! str_contains($donus, '\\')
+            && strlen($donus) <= 300) {
+            session(['intended_url' => $donus]);
+        }
     }
 
     public function logout(Request $request)

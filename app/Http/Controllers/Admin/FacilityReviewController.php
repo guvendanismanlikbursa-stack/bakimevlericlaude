@@ -88,6 +88,10 @@ class FacilityReviewController extends Controller
             $facilityName = $review->facility->name ?? 'kurum';
             if ($validated['status'] === 'approved') {
                 notify_user($review->familyUser, 'review_approved', 'Yorumunuz yayınlandı', "\"{$facilityName}\" için yazdığınız yorum onaylanıp yayına alındı.");
+                // 15 Aralık 2026 (kullanıcı kararı): ön kayıtlı kuruma "sayfanıza değerlendirme eklendi, cevap için sahiplenin" maili.
+                if ($review->family_user_id) {
+                    \App\Support\KurumYorumBildirimi::gonder($review);
+                }
             } elseif ($validated['status'] === 'rejected') {
                 notify_user($review->familyUser, 'review_rejected', 'Yorumunuz yayınlanmadı', "\"{$facilityName}\" için yazdığınız yorum inceleme sonucunda yayınlanmadı.");
             }

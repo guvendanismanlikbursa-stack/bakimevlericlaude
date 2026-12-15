@@ -14,6 +14,14 @@ class KurumMailKaydi extends Model
 
     protected $casts = ['gonderildi_at' => 'datetime', 'acildi_at' => 'datetime', 'tiklandi_at' => 'datetime'];
 
+    /** Aylık ilgi/ziyaret mailleri. 15 Aralık 2026: aynı tabloya "aile_yorumu" mailleri de yazılıyor; aylık sayımlar yalnız bunları sayar. */
+    public const AYLIK_TURLER = ['aylik_ilgi', 'aylik_ziyaret'];
+
+    public function scopeAylik($query)
+    {
+        return $query->whereIn('tur', self::AYLIK_TURLER);
+    }
+
     public function facility()
     {
         return $this->belongsTo(Facility::class);

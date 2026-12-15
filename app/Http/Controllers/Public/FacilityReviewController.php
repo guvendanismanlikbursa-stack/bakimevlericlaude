@@ -9,10 +9,11 @@ use App\Models\FamilyUser;
 use App\Models\OfferRequest;
 use Illuminate\Http\Request;
 
-// Yorum yalnizca, bu kurumdan daha once ucret/teklif bilgisi istemis (yani
-// OfferRequest gondermis) giris yapmis bir aile hesabi tarafindan birakilabilir.
-// Boylece hem sahiplenilmemis kurumlar hem de hic iletisime gecmemis ziyaretciler
-// yorum yazamaz; ad/telefon da aile hesabindan gelir, serbest metinle uydurulamaz.
+// Sahipli/anlaşmalı kurum: yorum yalnizca bu kurumdan daha once ucret/teklif bilgisi istemis (OfferRequest
+// gondermis) giris yapmis bir aile hesabi tarafindan birakilabilir.
+// 15 Aralık 2026 (kullanıcı kararı): ön kayıtlı kurum: giriş yapmış ve e-postası doğrulanmış her aile hesabı yorum
+// yazabilir (kuruma teklif isteme yolu olmadığı için o şart aranmaz). Her durumda kurum başına hesap başı tek yorum,
+// admin onayı ve sağlık kuruluşu yasağı geçerli; ad/telefon aile hesabından gelir, serbest metinle uydurulamaz.
 class FacilityReviewController extends Controller
 {
     public function store(Request $request)
@@ -24,20 +25,26 @@ class FacilityReviewController extends Controller
         // gibi SADECE is_claimed kalirsa, o kurumdan gercekten teklif
         // istemis bir aile yorum birakamaz, 404 alir.
         $facility = Facility::published()->forBrand($brand['category_scope'])
-            ->acceptsFamilyRequests()
             ->where('slug', $request->route('slug'))
             ->firstOrFail();
+        $sahipli = $facility->is_claimed || $facility->is_broker_managed;
         // 28 Ekim 2026: TTB kılavuzu - sağlık kuruluşlarına hasta değerlendirmesi alınmaz.
         abort_if($facility->hidesPatientReviews(), 404);
 
         $familyId = session('family_user_id');
         if (! $familyId) {
-            return back()->withErrors(['review' => 'Yorum yapabilmek için önce aile hesabınızla giriş yapıp bu kurumdan ücret/teklif bilgisi istemelisiniz.']);
+            return back()->withErrors(['review' => $sahipli
+                ? 'Yorum yapabilmek için önce aile hesabınızla giriş yapıp bu kurumdan ücret/teklif bilgisi istemelisiniz.'
+                : 'Yorum yazmak için ücretsiz aile hesabı açın ya da giriş yapın.']);
         }
 
-        $hasOfferRequest = OfferRequest::where('family_user_id', $familyId)->where('facility_id', $facility->id)->exists();
-        if (! $hasOfferRequest) {
-            return back()->withErrors(['review' => 'Yorum yapabilmek için önce bu kurumdan ücret/teklif bilgisi istemelisiniz.']);
+        if ($sahipli) {
+            $hasOfferRequest = OfferRequest::where('family_user_id', $familyId)->where('facility_id', $facility->id)->exists();
+            if (! $hasOfferRequest) {
+                return back()->withErrors(['review' => 'Yorum yapabilmek için önce bu kurumdan ücret/teklif bilgisi istemelisiniz.']);
+            }
+        } elseif (! FamilyUser::find($familyId)?->hasVerifiedEmail()) {
+            return back()->withErrors(['review' => 'Yorum yazabilmek için önce e-posta adresinizi doğrulayın. Doğrulama bağlantısı kayıt olduğunuzda e-postanıza gönderildi.']);
         }
 
         // 15 Agustos 2026: kullanicinin "asla hata kalmamali" talebi uzerine

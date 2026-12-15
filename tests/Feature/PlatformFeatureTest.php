@@ -545,11 +545,13 @@ class PlatformFeatureTest extends TestCase
             'phone' => '05555555557',
         ])->assertNotFound();
 
+        // 15 Aralık 2026 (kullanıcı kararı): ön kayıtlı kuruma yorum artık açık, ama e-postası doğrulanmamış hesap yazamaz.
+        $this->family->update(['email_verified_at' => null]);
         $this->withSession(['family_user_id' => $this->family->id])
             ->post('/site/bakimevleri/kurumlar/'.$this->rehabFacility->slug.'/yorum', [
                 'rating' => 5,
                 'body' => 'Yorum.',
-            ])->assertNotFound();
+            ])->assertSessionHasErrors('review');
 
         $this->assertSame(0, VisitRequest::count());
         $this->assertSame(0, FacilityReview::count());

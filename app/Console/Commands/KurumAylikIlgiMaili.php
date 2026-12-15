@@ -75,7 +75,7 @@ class KurumAylikIlgiMaili extends Command
     private function adaylar(Carbon $bas, Carbon $son, string $ay): Collection
     {
         $talepler = FacilityInterestLead::whereBetween('created_at', [$bas, $son])->get()->groupBy('facility_id');
-        $gidenler = KurumMailKaydi::where('ay', $ay)->pluck('facility_id')->flip();
+        $gidenler = KurumMailKaydi::aylik()->where('ay', $ay)->pluck('facility_id')->flip();
         $hesapli = \App\Models\FacilityUser::where('status', 'active')->pluck('facility_id')->flip();
 
         return Facility::published()->with('city', 'category')

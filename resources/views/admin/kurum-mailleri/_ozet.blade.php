@@ -3,7 +3,7 @@
      görselleri engelleyen e-posta uygulamalarında "açılmadı" görünebilir (tıklayan kurum her zaman "açtı" sayılır).
      Sınıflar yerine inline stil: Tailwind FTP'de derlenmiyor. Yatay kaydırma yok (satırlar alt alta kırılır). --}}
 @php
-  $aylar = \App\Models\KurumMailKaydi::query()->select('ay')->distinct()->orderByDesc('ay')->limit(6)->pluck('ay');
+  $aylar = \App\Models\KurumMailKaydi::aylik()->select('ay')->distinct()->orderByDesc('ay')->limit(6)->pluck('ay');
   $turAdi = ['aylik_ilgi' => 'Talep özeti', 'aylik_ziyaret' => 'Ziyaret özeti'];
   $kutu = 'border-radius:12px;padding:10px 12px;border:1.5px solid #e5e7eb;background:#fff;';
   $sayi = 'display:block;font-size:22px;font-weight:900;line-height:1.1;';
@@ -15,7 +15,7 @@
   @forelse($aylar as $i => $ay)
     @php
       // 14 Aralık 2026 (kullanıcının talebi): kutular tıklanınca o kurumların ayrıntılı listesi açılır (25'li sayfa); uzun liste ana sayfadan kaldırıldı.
-      $kayitlar = \App\Models\KurumMailKaydi::where('ay', $ay)->get(['id', 'facility_id', 'gonderildi_at', 'acildi_at', 'tiklandi_at', 'hata']);
+      $kayitlar = \App\Models\KurumMailKaydi::aylik()->where('ay', $ay)->get(['id', 'facility_id', 'gonderildi_at', 'acildi_at', 'tiklandi_at', 'hata']);
       $gonderilen = $kayitlar->whereNotNull('gonderildi_at');
       $kutular = [
         'gonderilen' => [$gonderilen->count(), '#0d6e6a'],

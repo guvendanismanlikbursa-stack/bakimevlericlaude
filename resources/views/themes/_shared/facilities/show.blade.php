@@ -876,13 +876,16 @@
       // (is_broker_managed) bir kurumdan gercekten teklif istemis bir
       // aile bile (bkz. FacilityReviewController, ayni tarihli fix) bu
       // kontrol hala SADECE is_claimed oldugu icin yorum birakamiyordu.
+      // 15 Aralık 2026 (kullanıcı kararı): ön kayıtlı kurumda giriş yapmış ve e-postası doğrulanmış aile yorum yazabilir.
+      $yorumAilesi = session('family_user_id') ? \App\Models\FamilyUser::find(session('family_user_id')) : null;
       $canReview = $acceptsFamilyRequests
-        && session('family_user_id')
-        && \App\Models\OfferRequest::where('family_user_id', session('family_user_id'))->where('facility_id', $facility->id)->exists();
+        ? ($yorumAilesi && \App\Models\OfferRequest::where('family_user_id', $yorumAilesi->id)->where('facility_id', $facility->id)->exists())
+        : ($yorumAilesi && $yorumAilesi->hasVerifiedEmail());
+      $yorumDonus = '/'.ltrim(request()->path(), '/').'#yorumlar';
     @endphp
     {{-- 28 Ekim 2026: TTB kılavuzu - sağlık kuruluşlarında aile yorumları ve yorum formu yok. --}}
     @unless($facility->hidesPatientReviews())
-    <section class="mt-10 grid lg:grid-cols-[1fr_360px] gap-6">
+    <section id="yorumlar" class="mt-10 grid lg:grid-cols-[1fr_360px] gap-6" style="scroll-margin-top: 90px;">
       <div class="bg-white border border-gray-100 rounded-xl p-5 shadow-sm">
         <h2 class="text-xl font-black text-gray-950 mb-4">Sitemizdeki Aile Yorumları</h2>
         <div class="space-y-3">
@@ -910,6 +913,9 @@
       </div>
       <div class="bg-white border border-gray-100 rounded-xl p-5 shadow-sm h-fit">
         <h3 class="font-black text-gray-950 mb-3">Yorum bırak</h3>
+        @error('review')
+          <p class="text-sm font-bold text-red-700 bg-red-50 border border-red-100 rounded-lg px-3 py-2 mb-3">{{ $message }}</p>
+        @enderror
         @if($canReview)
           <form method="POST" action="{{ brand_route('reviews.store', ['slug' => $facility->slug]) }}" class="space-y-3">
             @csrf
@@ -918,11 +924,12 @@
             <button class="btn-primary w-full rounded-lg py-2 font-black">Yorumu Gönder</button>
             <p class="text-xs text-gray-400">Yorumlar admin onayından sonra yayınlanır.</p>
           </form>
+        @elseif(! $acceptsFamilyRequests && ! $yorumAilesi)
+          <p class="text-sm text-gray-500 mb-3">Bu kurumla ilgili deneyiminizi diğer ailelerle paylaşın. Yorum yazmak için ücretsiz aile hesabı açın ya da giriş yapın.</p>
+          <a href="{{ brand_route('family.register', ['donus' => $yorumDonus]) }}" class="btn-primary block text-center w-full rounded-lg py-2 font-black">Ücretsiz Hesap Aç</a>
+          <a href="{{ brand_route('family.login', ['donus' => $yorumDonus]) }}" class="block text-center mt-2 text-sm font-black text-primary hover:underline">Hesabım var, giriş yap</a>
         @elseif(! $acceptsFamilyRequests)
-          {{-- 20 Eylul 2026: kullanicinin talebi - "henuz sahiplenilmedi"
-               ifadesi kaldirildi, formu isaret eden ayni yumusak yonlendirme
-               (asagidaki @else dalindaki AYNI desen) kullanildi. --}}
-          <p class="text-sm text-gray-500">Yorum yapabilmek için önce bu kurumdan <a href="#teklif-talebi" class="font-black text-primary underline">bilgi/fiyat talebi</a> göndermelisiniz.</p>
+          <p class="text-sm text-gray-500">Yorum yazabilmek için e-posta adresinizi doğrulayın. Doğrulama bağlantısı kayıt olduğunuzda e-postanıza gönderildi; gelmediyse <a href="{{ brand_route('family.verify-email.notice') }}" class="font-black text-primary underline">buradan tekrar isteyin</a>.</p>
         @else
           <p class="text-sm text-gray-500">Yorum yapabilmek için önce bu kurumdan <a href="#teklif-talebi" class="font-black text-primary underline">ücret/teklif bilgisi</a> istemelisiniz.</p>
         @endif
