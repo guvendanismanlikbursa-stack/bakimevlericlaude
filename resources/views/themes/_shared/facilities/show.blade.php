@@ -801,6 +801,73 @@
     </div>
     @endif
 
+    {{-- 15 Aralık 2026 (kullanıcının talebi): sitemizdeki aile yorumları Google yorumlarının üstünde. --}}
+    @php
+      // 1 Eylul 2026: kullanicinin bildirdigi gercek hata - anlasmali
+      // (is_broker_managed) bir kurumdan gercekten teklif istemis bir
+      // aile bile (bkz. FacilityReviewController, ayni tarihli fix) bu
+      // kontrol hala SADECE is_claimed oldugu icin yorum birakamiyordu.
+      // 15 Aralık 2026 (kullanıcı kararı): ön kayıtlı kurumda giriş yapmış ve e-postası doğrulanmış aile yorum yazabilir.
+      $yorumAilesi = session('family_user_id') ? \App\Models\FamilyUser::find(session('family_user_id')) : null;
+      $canReview = $acceptsFamilyRequests
+        ? ($yorumAilesi && \App\Models\OfferRequest::where('family_user_id', $yorumAilesi->id)->where('facility_id', $facility->id)->exists())
+        : ($yorumAilesi && $yorumAilesi->hasVerifiedEmail());
+      $yorumDonus = '/'.ltrim(request()->path(), '/').'#yorumlar';
+    @endphp
+    {{-- 28 Ekim 2026: TTB kılavuzu - sağlık kuruluşlarında aile yorumları ve yorum formu yok. --}}
+    @unless($facility->hidesPatientReviews())
+    <section id="yorumlar" class="mt-10 grid lg:grid-cols-[1fr_360px] gap-6" style="scroll-margin-top: 90px;">
+      <div class="bg-white border border-gray-100 rounded-xl p-5 shadow-sm">
+        <h2 class="text-xl font-black text-gray-950 mb-4">Sitemizdeki Aile Yorumları</h2>
+        <div class="space-y-3">
+          @forelse(($facility->approvedReviews ?? collect()) as $review)
+            <div class="rounded-lg bg-gray-50 border border-gray-100 p-4">
+              <div class="flex items-center justify-between"><div class="font-black text-gray-950">{{ $review->reviewer_name }}</div><div class="text-amber-700 font-black">★ {{ $review->rating }}</div></div>
+              <p class="text-sm text-gray-600 mt-2">{{ $review->body }}</p>
+              @if($review->facility_reply)
+                <div class="mt-3 rounded-lg bg-white border border-gray-200 p-3">
+                  <div class="text-xs font-black" style="color: {{ $colors['primary'] }};">Kurum Yanıtı</div>
+                  <p class="text-sm text-gray-600 mt-1">{{ $review->facility_reply }}</p>
+                </div>
+              @endif
+            </div>
+          @empty
+            <div class="text-sm text-gray-500">
+              {{-- 20 Eylul 2026: kullanicinin bildirdigi gercek mantik hatasi
+                   - bu yazinin hemen ustunde Google yorumlari gorunuyor
+                   olabilir, "hic yorum yok" ifadesi kafa karistiriyordu.
+                   Artik acikca SITEMIZ UZERINDEN diye belirtiliyor. --}}
+              <span>Sitemiz üzerinden henüz yorum yapılmamıştır — ilk yorumu bırakan siz olabilirsiniz.</span>
+            </div>
+          @endforelse
+        </div>
+      </div>
+      <div class="bg-white border border-gray-100 rounded-xl p-5 shadow-sm h-fit">
+        <h3 class="font-black text-gray-950 mb-3">Yorum bırak</h3>
+        @error('review')
+          <p class="text-sm font-bold text-red-700 bg-red-50 border border-red-100 rounded-lg px-3 py-2 mb-3">{{ $message }}</p>
+        @enderror
+        @if($canReview)
+          <form method="POST" action="{{ brand_route('reviews.store', ['slug' => $facility->slug]) }}" class="space-y-3">
+            @csrf
+            <select name="rating" required class="border rounded-lg px-3 py-2 w-full bg-white"><option value="">Puan seçin</option><option value="5" @selected(old('rating')=='5')>5 - Çok iyi</option><option value="4" @selected(old('rating')=='4')>4 - İyi</option><option value="3" @selected(old('rating')=='3')>3 - Orta</option><option value="2" @selected(old('rating')=='2')>2 - Zayıf</option><option value="1" @selected(old('rating')=='1')>1 - Kötü</option></select>
+            <textarea name="body" placeholder="Deneyiminizi veya görüşme notunuzu yazın" rows="4" class="border rounded-lg px-3 py-2 w-full">{{ old('body') }}</textarea>
+            <button class="btn-primary w-full rounded-lg py-2 font-black">Yorumu Gönder</button>
+            <p class="text-xs text-gray-400">Yorumlar admin onayından sonra yayınlanır.</p>
+          </form>
+        @elseif(! $acceptsFamilyRequests && ! $yorumAilesi)
+          <p class="text-sm text-gray-500 mb-3">Bu kurumla ilgili deneyiminizi diğer ailelerle paylaşın. Yorum yazmak için ücretsiz aile hesabı açın ya da giriş yapın.</p>
+          <a href="{{ brand_route('family.register', ['donus' => $yorumDonus]) }}" class="btn-primary block text-center w-full rounded-lg py-2 font-black">Ücretsiz Hesap Aç</a>
+          <a href="{{ brand_route('family.login', ['donus' => $yorumDonus]) }}" class="block text-center mt-2 text-sm font-black text-primary hover:underline">Hesabım var, giriş yap</a>
+        @elseif(! $acceptsFamilyRequests)
+          <p class="text-sm text-gray-500">Yorum yazabilmek için e-posta adresinizi doğrulayın. Doğrulama bağlantısı kayıt olduğunuzda e-postanıza gönderildi; gelmediyse <a href="{{ brand_route('family.verify-email.notice') }}" class="font-black text-primary underline">buradan tekrar isteyin</a>.</p>
+        @else
+          <p class="text-sm text-gray-500">Yorum yapabilmek için önce bu kurumdan <a href="#teklif-talebi" class="font-black text-primary underline">ücret/teklif bilgisi</a> istemelisiniz.</p>
+        @endif
+      </div>
+    </section>
+    @endunless
+
     {{-- 20 Eylul 2026: kullanicinin talebi - Google Haritalar'da kuruma
          yapilan son yorumlar. Veri cekici (Playwright tabanli tarayici
          otomasyonu) ile toplanir - resmi/ucretli Google API DEGIL, bkz.
@@ -886,71 +953,6 @@
       </section>
     @endif
 
-    @php
-      // 1 Eylul 2026: kullanicinin bildirdigi gercek hata - anlasmali
-      // (is_broker_managed) bir kurumdan gercekten teklif istemis bir
-      // aile bile (bkz. FacilityReviewController, ayni tarihli fix) bu
-      // kontrol hala SADECE is_claimed oldugu icin yorum birakamiyordu.
-      // 15 Aralık 2026 (kullanıcı kararı): ön kayıtlı kurumda giriş yapmış ve e-postası doğrulanmış aile yorum yazabilir.
-      $yorumAilesi = session('family_user_id') ? \App\Models\FamilyUser::find(session('family_user_id')) : null;
-      $canReview = $acceptsFamilyRequests
-        ? ($yorumAilesi && \App\Models\OfferRequest::where('family_user_id', $yorumAilesi->id)->where('facility_id', $facility->id)->exists())
-        : ($yorumAilesi && $yorumAilesi->hasVerifiedEmail());
-      $yorumDonus = '/'.ltrim(request()->path(), '/').'#yorumlar';
-    @endphp
-    {{-- 28 Ekim 2026: TTB kılavuzu - sağlık kuruluşlarında aile yorumları ve yorum formu yok. --}}
-    @unless($facility->hidesPatientReviews())
-    <section id="yorumlar" class="mt-10 grid lg:grid-cols-[1fr_360px] gap-6" style="scroll-margin-top: 90px;">
-      <div class="bg-white border border-gray-100 rounded-xl p-5 shadow-sm">
-        <h2 class="text-xl font-black text-gray-950 mb-4">Sitemizdeki Aile Yorumları</h2>
-        <div class="space-y-3">
-          @forelse(($facility->approvedReviews ?? collect()) as $review)
-            <div class="rounded-lg bg-gray-50 border border-gray-100 p-4">
-              <div class="flex items-center justify-between"><div class="font-black text-gray-950">{{ $review->reviewer_name }}</div><div class="text-amber-700 font-black">★ {{ $review->rating }}</div></div>
-              <p class="text-sm text-gray-600 mt-2">{{ $review->body }}</p>
-              @if($review->facility_reply)
-                <div class="mt-3 rounded-lg bg-white border border-gray-200 p-3">
-                  <div class="text-xs font-black" style="color: {{ $colors['primary'] }};">Kurum Yanıtı</div>
-                  <p class="text-sm text-gray-600 mt-1">{{ $review->facility_reply }}</p>
-                </div>
-              @endif
-            </div>
-          @empty
-            <div class="text-sm text-gray-500">
-              {{-- 20 Eylul 2026: kullanicinin bildirdigi gercek mantik hatasi
-                   - bu yazinin hemen ustunde Google yorumlari gorunuyor
-                   olabilir, "hic yorum yok" ifadesi kafa karistiriyordu.
-                   Artik acikca SITEMIZ UZERINDEN diye belirtiliyor. --}}
-              <span>Sitemiz üzerinden henüz yorum yapılmamıştır — ilk yorumu bırakan siz olabilirsiniz.</span>
-            </div>
-          @endforelse
-        </div>
-      </div>
-      <div class="bg-white border border-gray-100 rounded-xl p-5 shadow-sm h-fit">
-        <h3 class="font-black text-gray-950 mb-3">Yorum bırak</h3>
-        @error('review')
-          <p class="text-sm font-bold text-red-700 bg-red-50 border border-red-100 rounded-lg px-3 py-2 mb-3">{{ $message }}</p>
-        @enderror
-        @if($canReview)
-          <form method="POST" action="{{ brand_route('reviews.store', ['slug' => $facility->slug]) }}" class="space-y-3">
-            @csrf
-            <select name="rating" required class="border rounded-lg px-3 py-2 w-full bg-white"><option value="">Puan seçin</option><option value="5" @selected(old('rating')=='5')>5 - Çok iyi</option><option value="4" @selected(old('rating')=='4')>4 - İyi</option><option value="3" @selected(old('rating')=='3')>3 - Orta</option><option value="2" @selected(old('rating')=='2')>2 - Zayıf</option><option value="1" @selected(old('rating')=='1')>1 - Kötü</option></select>
-            <textarea name="body" placeholder="Deneyiminizi veya görüşme notunuzu yazın" rows="4" class="border rounded-lg px-3 py-2 w-full">{{ old('body') }}</textarea>
-            <button class="btn-primary w-full rounded-lg py-2 font-black">Yorumu Gönder</button>
-            <p class="text-xs text-gray-400">Yorumlar admin onayından sonra yayınlanır.</p>
-          </form>
-        @elseif(! $acceptsFamilyRequests && ! $yorumAilesi)
-          <p class="text-sm text-gray-500 mb-3">Bu kurumla ilgili deneyiminizi diğer ailelerle paylaşın. Yorum yazmak için ücretsiz aile hesabı açın ya da giriş yapın.</p>
-          <a href="{{ brand_route('family.register', ['donus' => $yorumDonus]) }}" class="btn-primary block text-center w-full rounded-lg py-2 font-black">Ücretsiz Hesap Aç</a>
-          <a href="{{ brand_route('family.login', ['donus' => $yorumDonus]) }}" class="block text-center mt-2 text-sm font-black text-primary hover:underline">Hesabım var, giriş yap</a>
-        @elseif(! $acceptsFamilyRequests)
-          <p class="text-sm text-gray-500">Yorum yazabilmek için e-posta adresinizi doğrulayın. Doğrulama bağlantısı kayıt olduğunuzda e-postanıza gönderildi; gelmediyse <a href="{{ brand_route('family.verify-email.notice') }}" class="font-black text-primary underline">buradan tekrar isteyin</a>.</p>
-        @else
-          <p class="text-sm text-gray-500">Yorum yapabilmek için önce bu kurumdan <a href="#teklif-talebi" class="font-black text-primary underline">ücret/teklif bilgisi</a> istemelisiniz.</p>
-        @endif
-      </div>
-    </section>
-    @endunless
 
     {{-- 15 Aralık 2026: soru her kurumda (ön kayıtlı dahil) sorulabilir; aile hesabıyla giriş şart.
          Soru yöneticiye "İlgi ve Ücret Talepleri"nde de düşer (bkz. Public\FacilityQuestionController). --}}
