@@ -59,6 +59,7 @@ class BackupFilesDaily extends Command
             $zip->addFile($envPath, '.env');
         }
 
+        // public/sanal-tur (360° turlar) bilerek yedeğe alınmaz: dosyalar çok büyük, aslı bilgisayarda duruyor.
         $sources = [
             'uploads/facilities' => storage_path('app/public/facilities'),
             'uploads/claims' => storage_path('app/private/claims'),

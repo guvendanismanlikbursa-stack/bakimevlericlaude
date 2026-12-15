@@ -581,7 +581,8 @@ class Facility extends Model
     // yorumlari, platformun kendi aile yorumlarindan (yukarida) AYRI.
     public function googleReviews()
     {
-        return $this->hasMany(FacilityGoogleReview::class)->orderBy('position');
+        // 15 Aralık 2026 (kullanıcının talebi): yorumlar yüksek puandan düşüğe sıralanır; aynı puanda Google'daki sıra korunur.
+        return $this->hasMany(FacilityGoogleReview::class)->orderByDesc('rating')->orderBy('position');
     }
 
     /**

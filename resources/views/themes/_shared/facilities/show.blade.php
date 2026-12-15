@@ -184,6 +184,21 @@
       @include('themes._shared.facilities.partials.ust-bilgi', ['koyu' => false])
     @endif
 
+    {{-- 15 Aralık 2026 (kullanıcının talebi): kurumun 360° sanal turu varsa sayfanın üstünde büyük bir düğme.
+         Tur dosyaları public/sanal-tur/{slug}/ klasöründedir (gece yedeğine bilerek alınmaz); klasör yoksa hiçbir şey görünmez.
+         Biçimler inline style ile verildi, Tailwind derlemesine girmeyen sınıf riski olmasın. --}}
+    @if(is_file(public_path('sanal-tur/'.$facility->slug.'/index.html')))
+      <a href="/sanal-tur/{{ $facility->slug }}/" target="_blank" rel="noopener"
+         style="display:flex;align-items:center;gap:14px;margin-top:18px;padding:14px 18px;border-radius:16px;text-decoration:none;color:#fff;background:linear-gradient(135deg,{{ $colors['primary'] }},#0f172a);box-shadow:0 6px 18px rgba(15,23,42,.18);">
+        <span style="flex:none;display:flex;align-items:center;justify-content:center;width:52px;height:52px;border-radius:50%;background:rgba(255,255,255,.16);font-weight:900;font-size:15px;">360°</span>
+        <span style="flex:1;min-width:0;">
+          <span style="display:block;font-weight:900;font-size:17px;">360° Sanal Tur</span>
+          <span style="display:block;font-size:13px;opacity:.85;">Kurumu odaları, koridorları ve ortak alanlarıyla gezer gibi görün</span>
+        </span>
+        <span style="flex:none;padding:8px 14px;border-radius:999px;background:#fff;color:#0f172a;font-weight:800;font-size:13px;">Turu Başlat ›</span>
+      </a>
+    @endif
+
     {{-- 11 Ekim 2026: kullanicinin talebi - okul.com.tr analizinden sonra
          "hizli bakis" (yas araligi/calisma saatleri/yaz okulu gibi) bilgiler
          sayfanin en ustunde, aile scroll etmeden gorsun istendi. Alt
@@ -801,7 +816,7 @@
     @elseif($facility->googleReviews->filter(fn ($r) => filled(trim((string) $r->body)))->isNotEmpty())
       <section id="yorumlar" class="mt-10 bg-white border border-gray-100 rounded-xl p-5 shadow-sm">
         <div class="flex items-center justify-between mb-4 flex-wrap gap-2">
-          <h2 class="text-xl font-black text-gray-950">🅖 Google'da Yapılan Son Yorumlar</h2>
+          <h2 class="text-xl font-black text-gray-950">🅖 Google Yorumları</h2>
           <span class="text-xs text-gray-400">Google'dan alınmıştır</span>
         </div>
         <div class="space-y-3">

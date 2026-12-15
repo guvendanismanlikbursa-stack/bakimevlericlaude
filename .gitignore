@@ -56,3 +56,6 @@ route-list.txt
 /deploy/.env.deploy
 /deploy/__pycache__/
 log_output.txt
+
+# 360° sanal turlar: büyük resim parçaları, aslı bilgisayarda (C:\SanalTurKaynak); git ve gece yedeğine girmez.
+/public/sanal-tur/
