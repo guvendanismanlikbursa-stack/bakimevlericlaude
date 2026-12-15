@@ -16,7 +16,7 @@
           <div class="py-2 flex items-center justify-between gap-2 flex-wrap text-sm">
             <div class="min-w-0">
               <a href="{{ route('admin.facilities.edit', $dk) }}" class="font-semibold hover:underline" style="color:#0b5d8c;">{{ $dk->name }}</a>
-              <span class="text-xs text-gray-500">({{ $dk->city?->name }}) · deneme {{ $dk->trial_started_at->format('d.m') }}–{{ $dk->trial_ends_at?->format('d.m') }}</span>
+              <span class="text-xs text-gray-500">({{ $dk->city?->name }}) · deneme {{ $dk->trial_started_at->format('d.m') }}–{{ $dk->denemeIlkTalebiBekliyor() ? 'ilk talebe kadar' : $dk->trial_ends_at?->format('d.m') }}</span>
               @if($dk->isActiveSubscriber())
                 <span style="font-size:11px;font-weight:800;border-radius:999px;padding:2px 8px;background:#d1fae5;color:#065f46;">★ Üye ({{ $dk->subscription_paid_until?->format('d.m.Y') }}'e kadar)</span>
               @elseif($dk->isTrialActive())

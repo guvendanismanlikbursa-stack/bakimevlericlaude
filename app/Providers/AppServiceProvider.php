@@ -25,6 +25,12 @@ class AppServiceProvider extends ServiceProvider
 
     public function boot(): void
     {
+        // 15 Aralık 2026 (kullanıcı kararı): ilk talebi bekleyen (denemesi uzatılmış) kuruma aile talebi / sorusu / yorumu
+        // geldiğinde deneme 5 gün sonra bitecek şekilde ayarlanır (bkz. App\Support\DenemeUzatma).
+        foreach (\App\Support\DenemeUzatma::MODELLER as $model) {
+            $model::created(fn ($kayit) => \App\Support\DenemeUzatma::talepGeldi($kayit->facility_id));
+        }
+
         // 14 Aralık 2026 (kullanıcı onayı): teslim edilemeyecek ayrılmış alan adlarına (example.com, .test, .invalid, .example -
         // RFC 2606; ayrıca sistemin kendi iç adresleri .internal / .local, ör. anlasmali-7078@panel.bakimevleri.internal,
         // silinmiş hesaplar @silinmis.local) mail gönderilmez. Otomatik akış denetimleri canlıda @example.com ile kayıt açıyor;

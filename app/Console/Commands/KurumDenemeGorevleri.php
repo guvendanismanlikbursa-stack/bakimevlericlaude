@@ -28,7 +28,17 @@ class KurumDenemeGorevleri extends Command
 
     public function handle(): int
     {
-        $kaldi = $bitti = $ozet = 0;
+        $kaldi = $bitti = $ozet = $uzatilan = 0;
+
+        // 0) 15 Aralık 2026: denemesi 2,5 gün içinde bitecek (ya da bitmiş) ve denemede hiç aile talebi / sorusu / yorumu
+        //    almamış kurumun denemesi ilk talebe kadar uzar (bkz. App\Support\DenemeUzatma). "2 gün kaldı" maili bunlara gitmez.
+        Facility::whereNotNull('trial_started_at')->whereNull('deneme_uzatma_at')
+            ->where('trial_ends_at', '<=', now()->addHours(60))
+            ->each(function (Facility $f) use (&$uzatilan) {
+                if (\App\Support\DenemeUzatma::uzat($f)) {
+                    $uzatilan++;
+                }
+            });
 
         // 1) 2 gün kaldı (bitişe 36-60 saat; komut günde bir kez çalışır)
         Facility::whereNotNull('trial_started_at')->whereNull('deneme_hatirlatma_at')->whereNull('talep_bildirim_iptal_at')
@@ -99,7 +109,7 @@ class KurumDenemeGorevleri extends Command
                 });
         }
 
-        $this->info("2 gün kaldı: {$kaldi}, deneme bitti: {$bitti}, özet: {$ozet}, kilitli talep: {$kilitli}");
+        $this->info("ilk talebe kadar uzatılan: {$uzatilan}, 2 gün kaldı: {$kaldi}, deneme bitti: {$bitti}, özet: {$ozet}, kilitli talep: {$kilitli}");
 
         return self::SUCCESS;
     }
@@ -111,13 +121,14 @@ class KurumDenemeGorevleri extends Command
         }
         $hesap = KurumTalepBildirimi::panelHesabi($f);
         $lead = FacilityInterestLead::where('facility_id', $f->id)->latest()->first();
-        if (! $hesap || ! $lead) {
+        if (! $hesap || (! $lead && ! $f->deneme_ilk_talep_at)) {
             return false;
         }
         $acik = FacilityInterestLead::where('facility_id', $f->id)->latest()->limit(200)->get()->filter(fn ($l) => $f->talepAcikMi($l))->count();
         try {
             Mail::to($hesap->email)->sendNow(new KurumDenemeHatirlatmaMail($f, $tur,
-                KurumTalepBildirimi::adres($lead, '/kurum-panel/talepler'), KurumTalepBildirimi::adres($lead, '/kurum-panel/paketler'), $acik));
+                $lead ? KurumTalepBildirimi::adres($lead, '/kurum-panel/talepler') : \App\Support\DenemeUzatma::adres($f, '/kurum-panel/talepler'),
+                $lead ? KurumTalepBildirimi::adres($lead, '/kurum-panel/paketler') : \App\Support\DenemeUzatma::adres($f, '/kurum-panel/paketler'), $acik));
 
             return true;
         } catch (\Throwable $e) {

@@ -118,7 +118,7 @@
               @elseif($l->kurum_mail_hata)<span style="{{ $cip }}background:#fee2e2;color:#991b1b;">✉ Mail gitmedi: {{ $l->kurum_mail_hata }}</span>
               @elseif($r['kurum_durumu'] === 'on_kayitli')<span style="{{ $cip }}background:#f3f4f6;color:#6b7280;">✉ Kuruma mail gitmedi{{ filled($f->email) ? '' : ' (kurumun maili yok)' }}</span>@endif
               @if($f->isActiveSubscriber())<span style="{{ $cip }}background:#d1fae5;color:#065f46;">★ Üye</span>
-              @elseif($f->trial_started_at)<span style="{{ $cip }}background:#fef3c7;color:#92400e;">⏳ Deneme {{ $f->isTrialActive() ? 'sürüyor ('.$f->trial_ends_at->format('d.m').' bitiyor)' : 'bitti' }}</span>@endif
+              @elseif($f->trial_started_at)<span style="{{ $cip }}background:#fef3c7;color:#92400e;">⏳ Deneme {{ $f->denemeIlkTalebiBekliyor() ? 'sürüyor (ilk talebe kadar uzatıldı)' : ($f->isTrialActive() ? 'sürüyor ('.$f->trial_ends_at->format('d.m').' bitiyor)' : 'bitti') }}</span>@endif
               @if($l->kurum_goruldu_at)<span style="{{ $cip }}background:#f3f4f6;color:#374151;">👁 Kurum panelde gördü</span>@endif
             </div>
           @endif

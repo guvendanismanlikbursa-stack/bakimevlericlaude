@@ -24,7 +24,7 @@ class Facility extends Model
         'vacancy_male', 'vacancy_female', 'vacancy_general', 'vacancy_updated_at',
         'site_visited_at', 'google_maps_url', 'google_reviews_fetched_at',
         'is_subscribed', 'subscription_plan', 'subscription_started_at', 'subscription_paid_until', 'subscription_amount',
-        'trial_started_at', 'trial_ends_at', 'talep_bildirim_iptal_at', 'deneme_hatirlatma_at', 'deneme_bitti_mail_at',
+        'trial_started_at', 'trial_ends_at', 'talep_bildirim_iptal_at', 'deneme_hatirlatma_at', 'deneme_bitti_mail_at', 'deneme_uzatma_at', 'deneme_ilk_talep_at',
         'subscription_package_id', 'offer_token', 'offer_link_opened_at', 'offer_link_open_count',
         'marketing_status', 'marketing_status_at', 'marketing_brochure_requested', 'marketing_callback_at',
         'website_status', 'website_url', 'website_source', 'website_checked_at',
@@ -94,6 +94,8 @@ class Facility extends Model
             'trial_started_at' => 'datetime',
             'deneme_hatirlatma_at' => 'datetime',
             'deneme_bitti_mail_at' => 'datetime',
+            'deneme_uzatma_at' => 'datetime',
+            'deneme_ilk_talep_at' => 'datetime',
             'trial_ends_at' => 'datetime',
             'talep_bildirim_iptal_at' => 'datetime',
             'subscription_paid_until' => 'date',
@@ -164,6 +166,12 @@ class Facility extends Model
     public function isTrialActive(): bool
     {
         return $this->trial_started_at && $this->trial_ends_at && $this->trial_ends_at->isFuture();
+    }
+
+    /** 15 Aralık 2026: deneme, ilk aile talebi / sorusu / yorumu gelene kadar uzatılmış durumda mı (bkz. App\Support\DenemeUzatma). */
+    public function denemeIlkTalebiBekliyor(): bool
+    {
+        return $this->deneme_uzatma_at && ! $this->deneme_ilk_talep_at && $this->isTrialActive();
     }
 
     /** Talebin içeriğini görebilir mi: denemeden önceki 7 gün + deneme süresinde gelenler, üyeyse üyelikten 7 gün öncesinden beri gelenler; anlaşmalı hepsi. */

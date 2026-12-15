@@ -8,7 +8,13 @@
   @if(session('success'))<div class="mb-4 rounded-lg bg-green-50 text-green-800 text-sm p-3">{{ session('success') }}</div>@endif
 
   @php $uye = $facility->is_broker_managed || $facility->isActiveSubscriber(); @endphp
-  @if($facility->isTrialActive() && !$uye)
+  @if($facility->denemeIlkTalebiBekliyor() && !$uye)
+    {{-- 15 Aralık 2026: denemede talep gelmedi, deneme ilk aile talebi / sorusu / yorumuna kadar uzatıldı. --}}
+    <div class="mb-5 rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">
+      Ücretsiz denemeniz <strong>ilk aile talebi gelene kadar</strong> uzatıldı. İlk talep, soru ya da yorum geldiğinde denemeniz 5 gün daha sürer.
+      <a href="{{ brand_route('facility.packages.index') }}" class="font-black underline">Üyelik paketleri</a>
+    </div>
+  @elseif($facility->isTrialActive() && !$uye)
     <div class="mb-5 rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">
       Ücretsiz denemeniz <strong>{{ $facility->trial_ends_at->locale('tr')->translatedFormat('j F Y') }}</strong> tarihinde bitiyor
       ({{ max(1, (int) ceil(now()->diffInHours($facility->trial_ends_at) / 24)) }} gün kaldı). Üye olursanız yeni aile talepleri açık gelmeye devam eder.
