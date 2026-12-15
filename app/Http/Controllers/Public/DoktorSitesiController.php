@@ -27,7 +27,7 @@ class DoktorSitesiController extends Controller
             return redirect()->away($site->publicUrl(), 301);
         }
 
-        return $this->render($site, ! $site->isLive(), route('doktor-sitesi.iletisim', ['slug' => $site->slug], false), $preview ? (string) $request->query('tasarim') : '');
+        return $this->render($site, ! $site->isLive(), route('doktor-sitesi.iletisim', ['slug' => $site->slug], false), $preview ? (string) $request->query('tasarim') : '', $preview ? (string) $request->query('renk') : '');
     }
 
     public function showForDomain(ExpertWebsite $site)
@@ -92,7 +92,7 @@ class DoktorSitesiController extends Controller
         return $site;
     }
 
-    private function render(ExpertWebsite $site, bool $isPreview, string $formAction, string $tasarim = '')
+    private function render(ExpertWebsite $site, bool $isPreview, string $formAction, string $tasarim = '', string $renk = '')
     {
         $expert = $site->expert->load('city');
         // Ziyaret sayacı: yayındaki site, admin ve botlar hariç.
@@ -102,11 +102,23 @@ class DoktorSitesiController extends Controller
         view()->share('olayAdresi', str_starts_with($formAction, '/dr/') ? '/dr/'.$site->slug.'/olay' : '/olay');
         // 25 Ekim 2026: Profesyonel Site paketi etkinse premium şablon; admin
         // önizlemede ?tasarim=pro / ?tasarim=standart ile ikisini de görebilir.
-        $onizlemePro = in_array($tasarim, ['pro', 'klasik', 'hareketli'], true);
+        $onizlemePro = in_array($tasarim, ['pro', 'klasik', 'hareketli', 'sicak'], true);
         $demoPro = $onizlemePro && ! $site->isPro();
         $pro = ($site->isPro() && $tasarim !== 'standart') || $onizlemePro;
         // 25 Ekim 2026: admin'in seçtiği Profesyonel tasarım (Klasik / Hareketli).
         $hareketli = $pro && ($tasarim === 'hareketli' || ($site->pro_tasarim === 'hareketli' && $tasarim !== 'klasik'));
+        // 15 Aralık 2026: Sıcak Yuva - admin seçtiyse yayında, önizlemede ?tasarim=sicak (&renk=) ile.
+        $sicak = $pro && ($tasarim === 'sicak' || ($site->pro_tasarim === 'sicak' && ! in_array($tasarim, ['pro', 'klasik', 'hareketli'], true)));
+        if ($sicak) {
+            return response()->view('themes._shared.doktor-sitesi.sicak', [
+                'site' => $site,
+                'expert' => $expert,
+                'sicakRenk' => $site->sicakRenkAnahtari($renk !== '' ? $renk : null),
+                'isPreview' => $isPreview,
+                'demoPro' => $tasarim === 'sicak',
+                'whatsapp' => classify_phone_type($expert->phone) === 'mobile' ? normalize_whatsapp_number($expert->phone) : '',
+            ])->header('X-Robots-Tag', ($isPreview || $tasarim === 'sicak') ? 'noindex, nofollow' : 'index, follow');
+        }
         if ($pro) {
             return response()->view('themes._shared.doktor-sitesi.pro', [
                 'site' => $site,

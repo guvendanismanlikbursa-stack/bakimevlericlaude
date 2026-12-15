@@ -76,6 +76,16 @@
       </select>
       <div style="{{ $ipucu }}">Yalnızca Profesyonel pakette geçerli. Hareketli: süzülen tıbbi simgeler, nabız çizgisi, dönen ışıklı portre, sayaçlar.</div>
     </div>
+    {{-- 15 Aralık 2026: Sıcak Yuva renk takımı. --}}
+    <div>
+      <label for="ds-sicak-renk" style="{{ $etiket }}">Sıcak Yuva rengi</label>
+      <select id="ds-sicak-renk" name="sicak_renk" style="{{ $alan }}">
+        @foreach(\App\Models\FacilityWebsite::SICAK_RENKLER as $key => $rv)
+          <option value="{{ $key }}" @selected(old('sicak_renk', $site->sicakRenkAnahtari()) === $key)>{{ $rv['ad'] }}</option>
+        @endforeach
+      </select>
+      <div style="{{ $ipucu }}">Yalnızca Sıcak Yuva tasarımında kullanılır. Renkleri önizlemedeki "Renk seçin" kutusundan deneyebilirsiniz.</div>
+    </div>
   </div>
   <div style="background:#f8fafc;border-radius:12px;padding:14px 16px;">
     <div style="font-weight:900;margin-bottom:6px;">Şu anki adres</div>
@@ -99,8 +109,8 @@
 
   <div>
     <label for="ds-hakkimda" style="{{ $etiket }}">Hakkımda</label>
-    <textarea id="ds-hakkimda" name="about_text" rows="7" maxlength="5000" style="{{ $alan }}" placeholder="{{ $site->aboutText() }}">{{ old('about_text', $site->about_text) }}</textarea>
-    <div style="{{ $ipucu }}">Boş bırakılırsa branş, klinik ve konumdan kısa, tarafsız bir tanıtım yazılır. Tedavi garantisi, "en iyi" gibi iddialar ve hasta yorumu yazmayın.</div>
+    <textarea id="ds-hakkimda" name="about_text" rows="7" maxlength="5000" style="{{ $alan }}" placeholder="{{ $site->aboutText() }}" oninput="document.getElementById('ds-hakkimda-sayac').textContent=this.value.length">{{ old('about_text', $site->about_text) }}</textarea>
+    <div style="{{ $ipucu }}"><span id="ds-hakkimda-sayac">{{ mb_strlen((string) old('about_text', $site->about_text)) }}</span> karakter · en az 300 karakter önerilir. Önerilen düzen: eğitim ve uzmanlık geçmişi · çalışma yaklaşımı · muayenehanede hastayı neler bekliyor. Tedavi garantisi, "en iyi" gibi iddialar ve hasta yorumu yazmayın. Sıcak Yuva tasarımında yalnızca buraya yazılan metin görünür (boşsa bölüm sade gösterilir); diğer tasarımlarda boşsa branş, klinik ve konumdan kısa, tarafsız bir tanıtım yazılır.</div>
     @error('about_text')<div style="{{ $hataStil }}">{{ $message }}</div>@enderror
   </div>
 

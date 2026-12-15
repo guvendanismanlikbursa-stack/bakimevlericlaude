@@ -22,7 +22,8 @@ class DoktorIcerik
             $varMi(['psikiyatri', 'çocuk gelişim', 'ergen']) => 'cocuk-psikiyatri',
             $varMi(['diş', 'ortodonti', 'dt.']) => 'dis',
             $varMi(['geriatri', 'yaşlılık']) => 'geriatri',
-            $varMi(['fizik', 'rehabilitasyon']) => 'ftr',
+            // 15 Aralık 2026: fizyoterapistler genel doktor içeriğine (ilaç düzenlemesi vb.) düşüyordu.
+            $varMi(['fizik', 'rehabilitasyon', 'fizyoterap']) => 'ftr',
             $varMi(['nöroloji', 'beyin ve sinir']) => 'noroloji',
             $varMi(['ortopedi', 'kemik', 'eklem']) => 'ortopedi',
             $varMi(['pediatri', 'çocuk']) => 'pediatri',

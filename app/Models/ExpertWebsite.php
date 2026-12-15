@@ -38,12 +38,12 @@ class ExpertWebsite extends Model
     ];
 
     /** 25 Ekim 2026: Profesyonel sitenin tasarımı - admin kurumla/doktorla görüşüp seçer. */
-    public const PRO_TASARIMLAR = ['klasik' => 'Klasik', 'hareketli' => '✨ Hareketli'];
+    public const PRO_TASARIMLAR = ['klasik' => 'Klasik', 'hareketli' => '✨ Hareketli', 'sicak' => '🏡 Sıcak Yuva'];
 
     protected $fillable = [
         'expert_id', 'slug', 'status', 'custom_domain', 'hero_title', 'hero_subtitle', 'about_text',
         'ilgi_alanlari', 'calisma_saatleri', 'photo_path', 'theme', 'sections', 'published_at',
-        'plan', 'pro_until', 'pro_yayina_aldi', 'pro_tasarim', 'logo_path', 'brand_color', 'font_style', 'video_url', 'stats', 'faqs', 'announcements',
+        'plan', 'pro_until', 'pro_yayina_aldi', 'pro_tasarim', 'sicak_renk', 'logo_path', 'brand_color', 'font_style', 'video_url', 'stats', 'faqs', 'announcements',
     ];
 
     protected function casts(): array
@@ -93,6 +93,24 @@ class ExpertWebsite extends Model
         }
 
         return $slug;
+    }
+
+    /** 15 Aralık 2026: Sıcak Yuva renk takımı (kurum siteleriyle aynı 8 renk). */
+    public function sicakRenkAnahtari(?string $istenen = null): string
+    {
+        foreach ([$istenen, $this->sicak_renk] as $anahtar) {
+            if ($anahtar && isset(FacilityWebsite::SICAK_RENKLER[$anahtar])) {
+                return $anahtar;
+            }
+        }
+
+        return 'lacivert';
+    }
+
+    /** Demo linkiyle gönderilebilen tasarımlar: Sıcak Yuva da var. */
+    public function demoTasarimlari(): array
+    {
+        return self::DEMO_TASARIMLAR + ['sicak' => 'Profesyonel tasarım (Sıcak Yuva)'];
     }
 
     public function isLive(): bool
