@@ -19,7 +19,7 @@
   <form method="GET" action="{{ $formAdresi }}" style="background:#fff;border-radius:16px;padding:18px;box-shadow:0 1px 3px rgba(0,0,0,.06);margin-bottom:16px;">
     <div style="font-weight:800;margin-bottom:8px;">Gönderilecek tasarımlar</div>
     <div style="display:flex;flex-wrap:wrap;gap:8px 18px;margin-bottom:14px;">
-      @foreach(\App\Models\ExpertWebsite::DEMO_TASARIMLAR as $t => $etiket)
+      @foreach($site->demoTasarimlari() as $t => $etiket)
         <label style="display:inline-flex;align-items:center;gap:6px;font-weight:700;cursor:pointer;"><input type="checkbox" name="tasarim[]" value="{{ $t }}" @checked(in_array($t, $secili, true)) style="width:18px;height:18px;"> {{ $etiket }}</label>
       @endforeach
     </div>
@@ -37,7 +37,7 @@
     <div style="font-weight:800;margin-bottom:8px;">Linkler</div>
     @foreach($linkler as $t => $link)
       <div style="margin-bottom:10px;">
-        <div style="font-size:13px;color:#6b7280;font-weight:700;">{{ \App\Models\ExpertWebsite::DEMO_TASARIMLAR[$t] }}</div>
+        <div style="font-size:13px;color:#6b7280;font-weight:700;">{{ $site->demoTasarimlari()[$t] ?? $t }}</div>
         <div style="display:flex;gap:6px;align-items:center;">
           <input type="text" readonly value="{{ $link }}" onclick="this.select()" style="flex:1;min-width:0;border:1.5px solid #d6dde0;border-radius:10px;padding:8px 10px;font-size:13px;">
           <a href="{{ $link }}" target="_blank" rel="noopener" style="{{ $btn }}padding:7px 12px;">Aç</a>

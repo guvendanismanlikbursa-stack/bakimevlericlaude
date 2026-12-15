@@ -121,7 +121,7 @@
 </div>
 
 <script type="application/ld+json">{!! json_encode(array_filter([
-  '@context' => 'https://schema.org',
+  '@'.'context' => 'https://schema.org',
   '@type' => 'Physician',
   'name' => $adSoyad,
   'url' => $kanonik,
@@ -132,5 +132,5 @@
   'areaServed' => $yer ?: null,
   'sameAs' => array_values(array_filter([$siteAdresi])) ?: null,
 ]), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) !!}</script>
-<script type="application/ld+json">{!! json_encode(['@context' => 'https://schema.org', '@type' => 'BreadcrumbList', 'itemListElement' => collect($kirinti)->values()->map(fn ($k, $i) => ['@type' => 'ListItem', 'position' => $i + 1, 'name' => $k['ad'], 'item' => $k['asil']])->all()], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) !!}</script>
+<script type="application/ld+json">{!! json_encode(['@'.'context' => 'https://schema.org', '@type' => 'BreadcrumbList', 'itemListElement' => collect($kirinti)->values()->map(fn ($k, $i) => ['@type' => 'ListItem', 'position' => $i + 1, 'name' => $k['ad'], 'item' => $k['asil']])->all()], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) !!}</script>
 @endsection

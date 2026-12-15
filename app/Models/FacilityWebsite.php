@@ -18,10 +18,23 @@ class FacilityWebsite extends Model
 
     // Kurumun ve adminin değiştirebildiği alanlar (değişiklik geçmişine yazılır).
     /** 25 Ekim 2026: Profesyonel sitenin tasarımı - admin kurumla/doktorla görüşüp seçer. */
-    public const PRO_TASARIMLAR = ['klasik' => 'Klasik', 'hareketli' => '✨ Hareketli'];
+    public const PRO_TASARIMLAR = ['klasik' => 'Klasik', 'hareketli' => '✨ Hareketli', 'sicak' => '🏡 Sıcak Yuva'];
+
+    // 15 Aralık 2026: kullanıcının talebi - "Sıcak Yuva" tasarımının renk takımları.
+    // koyu: menü/alt bilgi, vurgu: düğme ve süsler, bant: açılıştaki desenli bant, krem: açık zemin.
+    public const SICAK_RENKLER = [
+        'lacivert' => ['ad' => 'Lacivert & Altın', 'koyu' => '#26245a', 'koyu2' => '#1a1944', 'vurgu' => '#b4955c', 'vurgu2' => '#97793f', 'bant' => '#26245a', 'krem' => '#f6f2ea', 'bantYazi' => '#d9c08e'],
+        'yesil' => ['ad' => 'Yeşil & Kiremit', 'koyu' => '#0d3b3e', 'koyu2' => '#072a2c', 'vurgu' => '#a4552f', 'vurgu2' => '#874324', 'bant' => '#a4552f', 'krem' => '#f7f1ea', 'bantYazi' => '#fde7d6'],
+        'bordo' => ['ad' => 'Bordo & Altın', 'koyu' => '#5a1f2b', 'koyu2' => '#3f141d', 'vurgu' => '#b08a4a', 'vurgu2' => '#937237', 'bant' => '#5a1f2b', 'krem' => '#f8f1ec', 'bantYazi' => '#e2c690'],
+        'turkuaz' => ['ad' => 'Gece Mavisi & Turkuaz', 'koyu' => '#13304a', 'koyu2' => '#0b2034', 'vurgu' => '#22857a', 'vurgu2' => '#1a6b62', 'bant' => '#13304a', 'krem' => '#eef5f4', 'bantYazi' => '#7fd3c8'],
+        'zeytin' => ['ad' => 'Zeytin & Bal', 'koyu' => '#3d4a2a', 'koyu2' => '#29321c', 'vurgu' => '#b07d25', 'vurgu2' => '#93681e', 'bant' => '#3d4a2a', 'krem' => '#f6f3e9', 'bantYazi' => '#e8c27a'],
+        'gul' => ['ad' => 'Antrasit & Gül', 'koyu' => '#2f3138', 'koyu2' => '#1f2025', 'vurgu' => '#b05e67', 'vurgu2' => '#934b53', 'bant' => '#2f3138', 'krem' => '#f7f0ef', 'bantYazi' => '#e7a9b0'],
+        'murdum' => ['ad' => 'Mürdüm & Lavanta', 'koyu' => '#3c2a4d', 'koyu2' => '#281b35', 'vurgu' => '#80619c', 'vurgu2' => '#6a4f83', 'bant' => '#3c2a4d', 'krem' => '#f4f0f7', 'bantYazi' => '#cdb7e3'],
+        'kahve' => ['ad' => 'Kahve & Krem', 'koyu' => '#3e2c23', 'koyu2' => '#2a1d16', 'vurgu' => '#a47548', 'vurgu2' => '#875f39', 'bant' => '#3e2c23', 'krem' => '#f7f1ea', 'bantYazi' => '#dfb98f'],
+    ];
 
     public const EDITABLE = ['hero_title', 'hero_subtitle', 'about_text', 'hero_image_id', 'theme', 'sections',
-        'logo_path', 'brand_color', 'font_style', 'video_url', 'stats', 'values_list', 'team', 'faqs', 'announcements'];
+        'logo_path', 'brand_color', 'font_style', 'video_url', 'stats', 'values_list', 'team', 'faqs', 'announcements', 'sicak_renk'];
 
     // 23 Ekim 2026: "Profesyonel Site" paketi (bkz. 2026_10_23_200000 migration).
     public const PLANS = ['standart' => 'Hazır site', 'profesyonel' => 'Profesyonel Site'];
@@ -62,7 +75,7 @@ class FacilityWebsite extends Model
     protected $fillable = [
         'facility_id', 'slug', 'status', 'custom_domain', 'hero_title', 'hero_subtitle', 'about_text',
         'hero_image_id', 'theme', 'sections', 'published_at',
-        'plan', 'pro_until', 'pro_yayina_aldi', 'pro_tasarim', 'logo_path', 'brand_color', 'font_style', 'video_url', 'stats', 'values_list', 'team', 'faqs', 'announcements',
+        'plan', 'pro_until', 'pro_yayina_aldi', 'pro_tasarim', 'sicak_renk', 'logo_path', 'brand_color', 'font_style', 'video_url', 'stats', 'values_list', 'team', 'faqs', 'announcements',
     ];
 
     protected function casts(): array
@@ -142,6 +155,24 @@ class FacilityWebsite extends Model
         $d = rtrim(explode('/', $d)[0], '.');
 
         return $d !== '' ? $d : null;
+    }
+
+    /** 15 Aralık 2026: Sıcak Yuva renk anahtarı (geçersiz/boşsa Lacivert & Altın). */
+    public function sicakRenkAnahtari(?string $istenen = null): string
+    {
+        foreach ([$istenen, $this->sicak_renk] as $aday) {
+            if ($aday && isset(self::SICAK_RENKLER[$aday])) {
+                return $aday;
+            }
+        }
+
+        return 'lacivert';
+    }
+
+    /** Demo linkiyle gönderilebilen tasarımlar: kurum sitelerinde Sıcak Yuva da var. */
+    public function demoTasarimlari(): array
+    {
+        return self::DEMO_TASARIMLAR + ['sicak' => 'Profesyonel tasarım (Sıcak Yuva)'];
     }
 
     public function isLive(): bool
@@ -419,9 +450,14 @@ class FacilityWebsite extends Model
     {
         $facility->loadMissing(['googleReviews', 'approvedReviews']);
 
+        // 15 Aralık 2026: bazı Google yorumlarında metin yerine yalnızca "İşletme sahibinin
+        // yanıtı" etiketi (ya da yorumun sonuna yapışmış işletme yanıtı) geliyordu; sitede
+        // boş/özensiz kart çıkıyordu. Etiket ve sonrası atılır, kalan metin kısaysa yorum gösterilmez.
+        $temiz = fn ($metin) => trim((string) preg_replace('/\s*İşletme sahibinin yanıtı.*$/su', '', (string) $metin));
+
         return $facility->googleReviews
-            ->filter(fn ($r) => (int) $r->rating >= 4 && mb_strlen(trim((string) $r->body)) >= 20)
-            ->map(fn ($r) => ['ad' => $r->author_name, 'puan' => (int) $r->rating, 'metin' => $r->body])
+            ->filter(fn ($r) => (int) $r->rating >= 4 && mb_strlen($temiz($r->body)) >= 20)
+            ->map(fn ($r) => ['ad' => $r->author_name, 'puan' => (int) $r->rating, 'metin' => $temiz($r->body)])
             ->concat($facility->approvedReviews->map(fn ($r) => ['ad' => $r->reviewer_name ?: 'Aile', 'puan' => (int) ($r->rating ?: 5), 'metin' => (string) $r->body]))
             ->filter(fn ($r) => trim((string) $r['metin']) !== '')
             ->take(6)->values();

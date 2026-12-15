@@ -41,7 +41,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito+Sans:wght@400;600;700;800;900&display=swap">
 <script type="application/ld+json">{!! json_encode(array_filter([
-    '@context' => 'https://schema.org', '@type' => 'Physician', 'name' => $adSoyad, 'url' => $site->publicUrl(),
+    '@'.'context' => 'https://schema.org', '@type' => 'Physician', 'name' => $adSoyad, 'url' => $site->publicUrl(),
     'medicalSpecialty' => $brans ?: null, 'telephone' => $telefon ?: null, 'image' => $foto, 'description' => $metaAciklama ?: null,
     'address' => $adres ? ['@type' => 'PostalAddress', 'streetAddress' => $e->address, 'addressLocality' => $e->district, 'addressRegion' => $e->city->name ?? null, 'addressCountry' => 'TR'] : null,
     'geo' => ($e->lat && $e->lng) ? ['@type' => 'GeoCoordinates', 'latitude' => $e->lat, 'longitude' => $e->lng] : null,

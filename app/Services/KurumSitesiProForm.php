@@ -28,6 +28,7 @@ class KurumSitesiProForm
         $l = FacilityWebsite::LIMITS;
         $request->validate([
             'brand_color' => ['nullable', 'regex:/^#[0-9a-fA-F]{6}$/'],
+            'sicak_renk' => ['nullable', Rule::in(array_keys(FacilityWebsite::SICAK_RENKLER))],
             'font_style' => ['required', Rule::in(array_keys(FacilityWebsite::FONT_STYLES))],
             'video_url' => ['nullable', 'string', 'max:255'],
             'logo' => ['nullable', 'file', 'mimes:jpg,jpeg,png,webp', 'max:4096'],
@@ -64,6 +65,7 @@ class KurumSitesiProForm
         $data = [
             'brand_color' => $request->filled('brand_color') ? strtolower($request->input('brand_color')) : null,
             'font_style' => $request->input('font_style'),
+            'sicak_renk' => $request->has('sicak_renk') ? ($request->input('sicak_renk') ?: null) : $site->sicak_renk,
             'video_url' => $request->filled('video_url') ? $temiz($request->input('video_url')) : null,
             'stats' => $this->rows($request->input('stats', []), ['deger', 'etiket'], ['deger', 'etiket']),
             'values_list' => $this->rows($request->input('values_list', []), ['baslik', 'metin'], ['baslik']),

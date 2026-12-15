@@ -44,7 +44,13 @@ trait HasDemoLink
         $yol = $this->demoPath().$this->slug;
         $taban = app()->environment('local', 'testing') ? url($yol) : 'https://bakimevleri.com'.$yol;
 
-        return $taban.'?demo='.$this->demoToken().(isset(self::DEMO_TASARIMLAR[$tasarim]) ? '&tasarim='.$tasarim : '');
+        return $taban.'?demo='.$this->demoToken().(isset($this->demoTasarimlari()[$tasarim]) ? '&tasarim='.$tasarim : '');
+    }
+
+    /** Demo linkiyle gönderilebilen tasarımlar (kurum sitesi Sıcak Yuva'yı ekler). */
+    public function demoTasarimlari(): array
+    {
+        return self::DEMO_TASARIMLAR;
     }
 
     /** Ziyaretçi bu sitenin geçerli demo linkiyle mi geldi? Anahtar oturuma yazılır, iç sayfalarda da geçerli kalır. */

@@ -99,6 +99,7 @@
         <a href="{{ route('admin.facility-websites.preview', ['facility' => $f->id, 'tasarim' => 'standart']) }}" target="_blank" rel="noopener" style="{{ $btn }}">👁 Standart önizle</a>
         <a href="{{ route('admin.facility-websites.preview', ['facility' => $f->id, 'tasarim' => 'klasik']) }}" target="_blank" rel="noopener" style="{{ $btn }}border-color:#e9d3ab;color:#8a6a35;">★ Profesyonel önizle (Klasik)</a>
         <a href="{{ route('admin.facility-websites.preview', ['facility' => $f->id, 'tasarim' => 'hareketli']) }}" target="_blank" rel="noopener" style="{{ $btn }}border-color:#c4b5fd;color:#6d28d9;">✨ Hareketli önizle</a>
+        <a href="{{ route('admin.facility-websites.preview', ['facility' => $f->id, 'tasarim' => 'sicak']) }}" target="_blank" rel="noopener" style="{{ $btn }}border-color:#b4955c;color:#26245a;">🏡 Sıcak Yuva önizle</a>
         {{-- 25 Ekim 2026: Profesyonel tasarım seçimi - tek tıkla Klasik / Hareketli. --}}
         @if($proAcik)
           @php $secili = $f->site_tasarim ?: 'klasik'; @endphp
@@ -107,7 +108,12 @@
             <span style="font-size:12px;font-weight:800;color:#6d28d9;padding:5px 8px;background:#f5f3ff;">Tasarım</span>
             <button type="submit" name="tasarim" value="klasik" style="border:0;cursor:pointer;font-weight:800;font-size:13px;padding:5px 10px;{{ $secili === 'klasik' ? 'background:#8a6a35;color:#fff;' : 'background:#fff;color:#6b7280;' }}">{{ $secili === 'klasik' ? '✓ ' : '' }}Klasik</button>
             <button type="submit" name="tasarim" value="hareketli" style="border:0;border-left:1px solid #ddd6fe;cursor:pointer;font-weight:800;font-size:13px;padding:5px 10px;{{ $secili === 'hareketli' ? 'background:#6d28d9;color:#fff;' : 'background:#fff;color:#6b7280;' }}">{{ $secili === 'hareketli' ? '✓ ' : '' }}✨ Hareketli</button>
+            <button type="submit" name="tasarim" value="sicak" style="border:0;border-left:1px solid #ddd6fe;cursor:pointer;font-weight:800;font-size:13px;padding:5px 10px;{{ $secili === 'sicak' ? 'background:#26245a;color:#fff;' : 'background:#fff;color:#6b7280;' }}">{{ $secili === 'sicak' ? '✓ ' : '' }}🏡 Sıcak Yuva</button>
           </form>
+          {{-- 15 Aralık 2026: Sıcak Yuva sitesinde tanıtım yazısını kurum ya da admin yazar; yoksa uyarı. --}}
+          @if($secili === 'sicak' && $f->site_yazi_yok)
+            <span style="font-size:12px;font-weight:800;color:#b45309;background:#fffbeb;border:1px solid #fcd34d;border-radius:8px;padding:4px 8px;" title="Sıcak Yuva sitesinde tanıtım yazısı girilmemiş; Hoş geldiniz bölümü boş kalıyor.">✍️ Tanıtım yazısı yok</span>
+          @endif
         @endif
         {{-- 29 Ekim 2026: kullanıcının talebi - demo siteyi WhatsApp'tan gönder; 3 tasarımdan istenenler tek mesajda. --}}
         @php $cepVar = classify_phone_type($f->phone) === 'mobile'; @endphp
@@ -116,6 +122,7 @@
           <label style="font-size:12px;font-weight:700;display:inline-flex;align-items:center;gap:2px;"><input type="checkbox" name="tasarim[]" value="standart" checked>Standart</label>
           <label style="font-size:12px;font-weight:700;display:inline-flex;align-items:center;gap:2px;"><input type="checkbox" name="tasarim[]" value="klasik" checked>Klasik</label>
           <label style="font-size:12px;font-weight:700;display:inline-flex;align-items:center;gap:2px;"><input type="checkbox" name="tasarim[]" value="hareketli" checked>Hareketli</label>
+          <label style="font-size:12px;font-weight:700;display:inline-flex;align-items:center;gap:2px;"><input type="checkbox" name="tasarim[]" value="sicak" checked>Sıcak Yuva</label>
           @if($cepVar)
             <button type="submit" name="islem" value="whatsapp" onclick="return confirm('Bu kişiyle önce telefonda görüşüp link göndermek için izin aldınız mı?')" style="border:0;border-radius:8px;cursor:pointer;font-weight:800;font-size:12.5px;padding:5px 9px;background:#25d366;color:#fff;">💬 WhatsApp</button>
           @endif

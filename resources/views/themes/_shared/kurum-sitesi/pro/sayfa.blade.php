@@ -75,7 +75,7 @@
 @endif
 @if($sayfa === '')
 <script type="application/ld+json">{!! json_encode(array_filter([
-    '@context' => 'https://schema.org', '@type' => $site->schemaTuru(), 'name' => $ad, 'url' => $site->publicUrl(),
+    '@'.'context' => 'https://schema.org', '@type' => $site->schemaTuru(), 'name' => $ad, 'url' => $site->publicUrl(),
     'areaServed' => trim(($f->district ? $f->district.', ' : '').($f->city->name ?? ''), ', ') ?: null,
     'telephone' => $telefon ?: null, 'image' => ($hero && ! $temsili) ? $foto($hero) : null, 'logo' => $logo, 'description' => $metaAciklama ?: null,
     'address' => $adres ? ['@type' => 'PostalAddress', 'streetAddress' => $f->address, 'addressLocality' => $f->district, 'addressRegion' => $f->city->name ?? null, 'addressCountry' => 'TR'] : null,
@@ -83,7 +83,7 @@
 ]), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) !!}</script>
 @endif
 @if($sayfa === 'sss' && $sss)
-<script type="application/ld+json">{!! json_encode(['@context' => 'https://schema.org', '@type' => 'FAQPage', 'mainEntity' => collect($sss)->map(fn ($s) => ['@type' => 'Question', 'name' => $s['soru'], 'acceptedAnswer' => ['@type' => 'Answer', 'text' => $s['cevap']]])->all()], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) !!}</script>
+<script type="application/ld+json">{!! json_encode(['@'.'context' => 'https://schema.org', '@type' => 'FAQPage', 'mainEntity' => collect($sss)->map(fn ($s) => ['@type' => 'Question', 'name' => $s['soru'], 'acceptedAnswer' => ['@type' => 'Answer', 'text' => $s['cevap']]])->all()], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) !!}</script>
 @endif
 <style>
   :root{

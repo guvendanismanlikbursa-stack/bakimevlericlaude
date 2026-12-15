@@ -19,6 +19,9 @@ use Illuminate\Http\Request;
 // önizlemede ?tasarim=pro ile paketi olmayan kurum da bu şablonu görebilir.
 class KurumSitesiController extends Controller
 {
+    /** 15 Aralık 2026: "Sıcak Yuva" tasarımındaki ziyaret formunun saat seçenekleri. */
+    public const ZIYARET_SAATLERI = ['Sabah (09:00-12:00)', 'Öğle (12:00-14:00)', 'Öğleden sonra (14:00-18:00)'];
+
     public function show(Request $request)
     {
         $site = $this->findBySlug((string) $request->route('slug'));
@@ -100,9 +103,21 @@ class KurumSitesiController extends Controller
             'full_name' => 'required|string|max:120',
             'phone' => 'required|string|max:30',
             'message' => 'nullable|string|max:2000',
+            // 15 Aralık 2026: "Sıcak Yuva" tasarımındaki ziyaret planlama alanları (isteğe bağlı).
+            'ziyaret_gunu' => 'nullable|date|after_or_equal:today|before_or_equal:'.now()->addMonths(3)->toDateString(),
+            'ziyaret_saati' => ['nullable', 'string', \Illuminate\Validation\Rule::in(self::ZIYARET_SAATLERI)],
+        ], [
+            'ziyaret_gunu.after_or_equal' => 'Ziyaret günü bugünden önce olamaz.',
+            'ziyaret_gunu.before_or_equal' => 'Ziyaret günü en fazla 3 ay sonrası olabilir.',
         ]);
         $facility = $site->facility;
-        $message = trim(($data['message'] ?? '')."\n\n(Kurumun internet sitesindeki iletişim formundan gönderildi.)");
+        $ziyaret = '';
+        if (! empty($data['ziyaret_gunu']) || ! empty($data['ziyaret_saati'])) {
+            $ziyaret = 'Ziyaret isteği: '.trim((! empty($data['ziyaret_gunu']) ? \Illuminate\Support\Carbon::parse($data['ziyaret_gunu'])->locale('tr')->translatedFormat('j F Y l') : '')
+                .(! empty($data['ziyaret_saati']) ? ', '.$data['ziyaret_saati'] : ''), ', ');
+        }
+        $data['message'] = trim($ziyaret."\n".trim((string) ($data['message'] ?? '')));
+        $message = trim($data['message']."\n\n(Kurumun internet sitesindeki iletişim formundan gönderildi.)");
 
         // Talep, panel hesabı olan kurumda kurum paneline (doğrudan talep)
         // düşer; olmayan kurumda admin "İlgi ve Ücret Talebi" listesine.
@@ -188,12 +203,18 @@ class KurumSitesiController extends Controller
         // Profesyonel şablon: paket etkinse, ya da önizlemede ?tasarim=pro ile.
         // 25 Ekim 2026: ?tasarim=hareketli - yeni hareketli Profesyonel tasarımın deneme önizlemesi (yalnızca admin/kurum önizlemesi).
         $hareketli = $canPreview && $request->input('tasarim') === 'hareketli';
-        $demoPro = $canPreview && in_array($request->input('tasarim'), ['pro', 'klasik', 'hareketli'], true);
+        $demoPro = $canPreview && in_array($request->input('tasarim'), ['pro', 'klasik', 'hareketli', 'sicak', 'sicak_yesil'], true);
         $standartZorla = $canPreview && $request->input('tasarim') === 'standart';
         $pro = ($site->isPro() && ! $standartZorla) || $demoPro;
         // Admin'in siteye seçtiği Profesyonel tasarım; önizlemede ?tasarim=pro klasiği, ?tasarim=hareketli hareketliyi gösterir.
         $hareketliDemo = $hareketli;
         $hareketli = $pro && ($hareketliDemo || ($site->pro_tasarim === 'hareketli' && ! ($canPreview && $request->input('tasarim') === 'klasik')));
+        // 15 Aralık 2026: "Sıcak Yuva" tasarımı. Admin seçtiyse (pro_tasarim=sicak) yayında da açılır;
+        // önizlemede ?tasarim=sicak ile denenir, ?renk= ile 8 renkten biri gösterilir (demo renk seçici).
+        $istenenTasarim = $canPreview ? (string) $request->input('tasarim') : '';
+        $sicakTasarim = $pro && (in_array($istenenTasarim, ['sicak', 'sicak_yesil'], true)
+            || ($site->pro_tasarim === 'sicak' && ! in_array($istenenTasarim, ['pro', 'klasik', 'hareketli'], true)));
+        $sicakRenk = $site->sicakRenkAnahtari($canPreview ? ($istenenTasarim === 'sicak_yesil' ? 'yesil' : (string) $request->input('renk')) : null);
         if ($sayfa !== '' && ! $pro) {
             return redirect($base === '' ? '/' : $base.($isPreview ? '?onizleme=1' : ''));
         }
@@ -221,11 +242,27 @@ class KurumSitesiController extends Controller
             ])->header('X-Robots-Tag', $isPreview ? 'noindex, nofollow' : 'index, follow');
         }
 
-        $sayfalar = $this->proPages($site, $facility, $gallery, $reviews);
+        $sayfalar = $this->proPages($site, $facility, $gallery, $reviews, $sicakTasarim);
         if ($sayfa !== '' && ! isset($sayfalar[$sayfa])) {
             abort(404);
         }
         $sorgu = $hareketliDemo ? '?onizleme=1&tasarim=hareketli' : ($demoPro ? '?onizleme=1&tasarim='.$request->input('tasarim') : (($isPreview || $request->boolean('onizleme')) ? '?onizleme=1' : ''));
+
+        if ($sicakTasarim) {
+            if ($canPreview && $request->filled('renk') && isset(FacilityWebsite::SICAK_RENKLER[$request->input('renk')])) {
+                $sorgu .= ($sorgu === '' ? '?' : '&').'renk='.$sicakRenk;
+            }
+
+            return response()->view('themes._shared.kurum-sitesi.pro.sicak', $ortak + [
+                'sicakRenk' => $sicakRenk,
+                'sayfa' => $sayfa,
+                'sayfalar' => $sayfalar,
+                'link' => fn (string $s = '') => ($base === '' ? '/'.$s : $base.($s !== '' ? '/'.$s : '')).$sorgu,
+                'formAction' => ($base === '' ? '' : $base).'/iletisim',
+                'olayAdresi' => ($base === '' ? '' : $base).'/olay',
+                'demoPro' => $demoPro,
+            ])->header('X-Robots-Tag', $isPreview || $demoPro ? 'noindex, nofollow' : 'index, follow');
+        }
 
         return response()->view('themes._shared.kurum-sitesi.pro.sayfa', $ortak + [
             'renk' => $site->proColors(),
@@ -254,13 +291,14 @@ class KurumSitesiController extends Controller
         $facility = $site->facility->load(['city', 'category', 'images', 'googleReviews', 'approvedReviews']);
         [$gallery] = FacilityWebsite::siteGallery($facility);
 
-        return array_keys($this->proPages($site, $facility, $gallery, FacilityWebsite::siteReviews($facility)));
+        return array_keys($this->proPages($site, $facility, $gallery, FacilityWebsite::siteReviews($facility), $site->pro_tasarim === 'sicak'));
     }
 
-    private function proPages(FacilityWebsite $site, $facility, $gallery, $reviews): array
+    private function proPages(FacilityWebsite $site, $facility, $gallery, $reviews, bool $sicak = false): array
     {
         $var = [
-            'hakkimizda' => $site->sectionEnabled('hakkimizda') && trim($site->aboutText()) !== '',
+            // 15 Aralık 2026: Sıcak Yuva'da yalnızca kurumun/adminin yazdığı tanıtım yazısı kullanılır.
+            'hakkimizda' => $site->sectionEnabled('hakkimizda') && trim($sicak ? (string) $site->about_text : $site->aboutText()) !== '',
             'hizmetler' => $site->sectionEnabled('hizmetler') && collect($facility->services ?? [])->filter()->isNotEmpty(),
             'galeri' => $site->sectionEnabled('galeri') && $gallery->isNotEmpty(),
             'ekibimiz' => (bool) $site->listOf('team'),

@@ -36,7 +36,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito+Sans:wght@400;600;700;800;900&display=swap">
 <script type="application/ld+json">{!! json_encode(array_filter([
-    '@context' => 'https://schema.org', '@type' => $site->schemaTuru(), 'name' => $f->name, 'url' => $site->publicUrl(),
+    '@'.'context' => 'https://schema.org', '@type' => $site->schemaTuru(), 'name' => $f->name, 'url' => $site->publicUrl(),
     'areaServed' => trim(($f->district ? $f->district.', ' : '').($f->city->name ?? ''), ', ') ?: null,
     'telephone' => $telefon ?: null, 'image' => ($hero && ! $temsili) ? facility_asset($hero->path) : null, 'description' => $metaAciklama ?: null,
     'address' => $adres ? ['@type' => 'PostalAddress', 'streetAddress' => $f->address, 'addressLocality' => $f->district, 'addressRegion' => $f->city->name ?? null, 'addressCountry' => 'TR'] : null,

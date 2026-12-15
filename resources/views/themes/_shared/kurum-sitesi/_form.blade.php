@@ -24,8 +24,12 @@
   </div>
   <div>
     <label for="ks-hakkimizda" style="{{ $etiket }}">Hakkımızda</label>
-    <textarea id="ks-hakkimizda" name="about_text" rows="7" maxlength="5000" style="{{ $ks }}">{{ old('about_text', $site->about_text) }}</textarea>
-    <div style="{{ $ipucu }}">Boş bırakılırsa kurum profilinizdeki tanıtım yazısı kullanılır.</div>
+    {{-- 15 Aralık 2026: kullanıcının talebi - tanıtım yazısını kurum ya da admin yazar; yazmayı kolaylaştıran rehber. --}}
+    <div style="background:#fffbeb;border:1px solid #fcd34d;border-radius:12px;padding:10px 14px;font-size:13.5px;color:#78350f;margin-bottom:8px;line-height:1.6;">
+      <b>Tanıtım yazınızı kendi ağzınızdan yazın.</b> Şu sırayı izleyebilirsiniz: kuruluş hikâyeniz ve kaç yıldır hizmet verdiğiniz · bakım anlayışınız · bir gününüz nasıl geçer (yemek, etkinlik, sağlık takibi) · ekibiniz · binanız ve bahçeniz. Gerçek ve somut bilgiler yazın; yorum alıntısı koymayın.
+    </div>
+    <textarea id="ks-hakkimizda" name="about_text" rows="9" maxlength="5000" style="{{ $ks }}" placeholder="Örnek düzen:&#10;Kuruluş hikâyemiz: 2012'den beri Urla'da… &#10;Bakım anlayışımız: Her sakinimiz için…&#10;Bir günümüz: Sabah kahvaltısının ardından…&#10;Ekibimiz: 7/24 hemşire, fizyoterapist…" oninput="document.getElementById('ks-hakkimizda-sayac').textContent=this.value.length">{{ old('about_text', $site->about_text) }}</textarea>
+    <div style="{{ $ipucu }}"><span id="ks-hakkimizda-sayac">{{ mb_strlen((string) old('about_text', $site->about_text)) }}</span> karakter · en az 300 karakter önerilir. Sıcak Yuva tasarımında yalnızca buraya yazılan metin görünür (boşsa bölüm gizlenir); diğer tasarımlarda boş bırakılırsa kurum profilinizdeki yazı kullanılır.</div>
   </div>
 
   <div>

@@ -11,7 +11,7 @@
 @if(($page->type ?? null) === 'guide' && ! empty($page->updated_at))
 @section('breadcrumb_jsonld')
 <script type="application/ld+json">{!! json_encode(array_filter([
-  '@context' => 'https://schema.org',
+  '@'.'context' => 'https://schema.org',
   '@type' => 'Article',
   'headline' => \Illuminate\Support\Str::limit($page->title, 110, ''),
   'description' => \Illuminate\Support\Str::limit(strip_tags($page->summary ?? ''), 200) ?: null,

@@ -1523,7 +1523,7 @@
     default => 'LocalBusiness',
   };
   $facilitySchema = array_filter([
-    '@context' => 'https://schema.org',
+    '@'.'context' => 'https://schema.org',
     '@type' => $schemaType,
     'name' => $facility->name,
     'description' => filled($facility->publicDescription()) ? strip_tags($facility->publicDescription()) : null,

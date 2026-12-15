@@ -20,6 +20,24 @@
     <div style="font-size:13px;color:#6b7280;margin-top:4px;">Bu alanlar yalnızca Profesyonel Site tasarımında görünür. Doldurulmayan bölüm sitede çıkmaz.</div>
   </div>
 
+  @if($site->pro_tasarim === 'sicak')
+    {{-- 15 Aralık 2026: Sıcak Yuva tasarımının renk takımı (kurum ve admin seçebilir). --}}
+    @php $seciliRenk = old('sicak_renk', $site->sicakRenkAnahtari()); @endphp
+    <div style="{{ $kutu }}">
+      <h3 style="{{ $baslikStil }}">🏡 Sıcak Yuva renkleri</h3>
+      <div style="display:grid;gap:10px;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));">
+        @foreach(\App\Models\FacilityWebsite::SICAK_RENKLER as $rk => $rv)
+          <label style="display:flex;align-items:center;gap:10px;background:#fff;border:2px solid {{ $seciliRenk === $rk ? '#111827' : '#e5e7eb' }};border-radius:12px;padding:10px 12px;cursor:pointer;font-weight:800;font-size:13.5px;">
+            <input type="radio" name="sicak_renk" value="{{ $rk }}" @checked($seciliRenk === $rk)>
+            <span style="width:30px;height:30px;border-radius:50%;background:linear-gradient(135deg,{{ $rv['koyu'] }} 0 55%,{{ $rv['vurgu'] }} 55% 100%);flex:none;"></span>
+            {{ $rv['ad'] }}
+          </label>
+        @endforeach
+      </div>
+      <div style="{{ $ipucu }}">Renk yalnızca Sıcak Yuva tasarımında kullanılır. Kaydettikten sonra sitenizi önizleyerek görebilirsiniz.</div>
+    </div>
+  @endif
+
   <div style="{{ $kutu }}">
     <h3 style="{{ $baslikStil }}">Logo, renk ve yazı stili</h3>
     <div style="display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));align-items:start;">

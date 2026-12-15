@@ -61,7 +61,7 @@ class SiteDemoController extends Controller
 
     private function handle(Request $request, Model $site, Model $kayit, string $tur)
     {
-        $tumu = array_keys(ExpertWebsite::DEMO_TASARIMLAR);
+        $tumu = array_keys($site->demoTasarimlari());
         $secili = array_values(array_intersect($tumu, (array) $request->input('tasarim', $tumu)));
         if ($secili === []) {
             $secili = $tumu;
@@ -104,7 +104,7 @@ class SiteDemoController extends Controller
         $satirlar = ['Merhaba,', '', 'Az önce telefonda görüştüğümüz gibi, bakimevleri.com olarak '.$ad.' için hazırladığımız internet sitesi '.($tek ? 'örneğini aşağıdaki bağlantıdan' : 'örneklerini aşağıdaki bağlantılardan').' inceleyebilirsiniz:', ''];
         $i = 1;
         foreach ($linkler as $t => $link) {
-            $satirlar[] = ($tek ? '' : $i++.') ').ExpertWebsite::DEMO_TASARIMLAR[$t].':';
+            $satirlar[] = ($tek ? '' : $i++.') ').(($site?->demoTasarimlari() ?? ExpertWebsite::DEMO_TASARIMLAR)[$t] ?? $t).':';
             $satirlar[] = $link;
             $satirlar[] = '';
         }
