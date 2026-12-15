@@ -85,6 +85,11 @@ class FacilityQuestionController extends Controller
             ['facility_id' => $facility->id, 'lead_id' => $lead->id]
         )));
 
+        // Ön kayıtlı ama ücretsiz denemesi süren (ya da üye) kuruma soru, ilgi talepleri gibi kendiliğinden mail olarak gider.
+        if (! $facility->is_claimed && ! $facility->is_broker_managed) {
+            \Illuminate\Support\defer(fn () => \App\Support\KurumTalepBildirimi::yeniTalepBildir($lead));
+        }
+
         return $donus->with('success', 'Sorunuz alındı ve kuruma iletiliyor. Kurum size telefonla ya da bu sayfadan dönüş yapacaktır.');
     }
 }

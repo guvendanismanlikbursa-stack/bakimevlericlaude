@@ -125,4 +125,17 @@ class HerKurumaSoruTest extends TestCase
         $this->sor('kurum-6')->assertSessionHasErrors('question');
         $this->assertSame(5, FacilityQuestion::count());
     }
+
+    public function test_denemedeki_on_kayitli_kuruma_soru_kendiliginden_mail_gider(): void
+    {
+        Mail::fake();
+        $this->kurum->forceFill(['trial_started_at' => now()->subDay(), 'trial_ends_at' => now()->addDays(6)])->save();
+        FacilityUser::create(['facility_id' => $this->kurum->id, 'name' => 'Yetkili', 'email' => 'yetkili@ornekkurum.com.tr',
+            'phone' => '05552223344', 'password' => Hash::make('Kurum12345!'), 'must_change_password' => false,
+            'status' => 'active', 'email_verified_at' => now()]);
+
+        $this->sor()->assertSessionHas('success');
+        $this->assertNotNull(FacilityInterestLead::firstOrFail()->kurum_mail_at);
+        Mail::assertSent(\App\Mail\KurumYeniTalepMail::class);
+    }
 }
