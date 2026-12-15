@@ -51,7 +51,7 @@
       'islem' => ['Durum', ['' => 'Hepsi', 'bekleyen' => 'Bekleyen', 'yapildi' => 'İşlem yapıldı']],
       'kurum' => ['Kurum türü', ['' => 'Hepsi', 'anlasmali' => 'Anlaşmalı', 'on_kayitli' => 'Ön kayıtlı', 'sahipli' => 'Sahipli']],
       'talep' => ['Talep', ['' => 'Hepsi', 'gercek' => '⭐ Gerçek talep', 'benzer' => '🔁 Benzer kurum kopyası', 'teklif' => 'Teklif talebi']],
-      'kaynak' => ['Nereden geldi', ['' => 'Hepsi', 'form' => 'Form', 'arama' => '📞 "Ara" düğmesi', 'whatsapp' => '💬 "WhatsApp" düğmesi']],
+      'kaynak' => ['Nereden geldi', ['' => 'Hepsi', 'form' => 'Form', 'arama' => '📞 "Ara" düğmesi', 'whatsapp' => '💬 "WhatsApp" düğmesi', 'soru' => '❓ Soru Sor bölümü']],
       'durum' => ['Kurumun durumu', ['' => 'Hepsi', 'uye' => '★ Üye', 'deneme' => '⏳ Deneme sürüyor', 'mail_yok' => '✉ Kuruma mail gitmedi', 'tel_yok' => '📵 Cep telefonu yok / sabit hat']],
     ];
     @endphp
@@ -102,7 +102,8 @@
             @endphp
             <div class="flex flex-wrap items-center gap-1.5 mt-2">
               @if($l->source === 'arama')<span style="{{ $cip }}background:#dbeafe;color:#1e40af;">📞 "Ara" düğmesinden</span>
-              @elseif($l->source === 'whatsapp')<span style="{{ $cip }}background:#dcfce7;color:#166534;">💬 "WhatsApp" düğmesinden</span>@endif
+              @elseif($l->source === 'whatsapp')<span style="{{ $cip }}background:#dcfce7;color:#166534;">💬 "WhatsApp" düğmesinden</span>
+              @elseif($l->source === 'soru')<span style="{{ $cip }}background:#fef3c7;color:#92400e;">❓ "Soru Sor" bölümünden</span>@endif
               @if($r['benzer'])
                 <span style="{{ $cip }}background:#ede9fe;color:#5b21b6;" title="Aile asıl kuruma yazarken benzer kurumlara da sorulmasını istedi">🔁 Benzer kurum kopyası{{ $r['asil_kurum'] ? ' — asıl talep: '.$r['asil_kurum'] : '' }}</span>
               @else

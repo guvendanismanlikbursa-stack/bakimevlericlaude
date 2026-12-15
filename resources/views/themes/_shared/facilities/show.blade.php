@@ -937,7 +937,13 @@
     </section>
     @endunless
 
-    <section class="mt-10 bg-white border border-gray-100 rounded-xl p-5 shadow-sm">
+    {{-- 15 Aralık 2026: soru her kurumda (ön kayıtlı dahil) sorulabilir; aile hesabıyla giriş şart.
+         Soru yöneticiye "İlgi ve Ücret Talepleri"nde de düşer (bkz. Public\FacilityQuestionController). --}}
+    @php
+      $soruAilesi = session('family_user_id') ? \App\Models\FamilyUser::find(session('family_user_id')) : null;
+      $soruDonus = '/'.ltrim(request()->path(), '/').'#sorular';
+    @endphp
+    <section id="sorular" class="mt-10 bg-white border border-gray-100 rounded-xl p-5 shadow-sm" style="scroll-margin-top: 90px;">
       <h2 class="text-xl font-black text-gray-950 mb-4">Aile Soruları</h2>
       <div class="space-y-3 mb-5">
         @forelse($facility->answeredQuestions as $question)
@@ -947,16 +953,17 @@
           </div>
         @empty
           <div class="text-sm text-gray-500">
-            <span>Henüz yanıtlanmış soru yok.@if($acceptsFamilyRequests) İlk soruyu siz sorabilirsiniz; kurum yetkilisi cevapladığında burada görünür.@endif</span>
+            <span>Henüz yanıtlanmış soru yok. İlk soruyu siz sorabilirsiniz; kurum yetkilisi cevapladığında burada görünür.</span>
           </div>
         @endforelse
       </div>
-      @if($acceptsFamilyRequests)
+      @error('question')
+        <p class="text-sm font-bold text-red-700 bg-red-50 border border-red-100 rounded-lg px-3 py-2 mb-3">{{ $message }}</p>
+      @enderror
+      @if($soruAilesi)
         <form method="POST" action="{{ brand_route('questions.store', ['slug' => $facility->slug]) }}" class="flex flex-col sm:flex-row gap-2">
           @csrf
           @include('themes._shared.partials.honeypot')
-          <label for="q-asker-name" class="sr-only">Adınız (opsiyonel)</label>
-          <input type="text" id="q-asker-name" name="asker_name" value="{{ old('asker_name') }}" placeholder="Adınız (opsiyonel)" class="border rounded-lg px-3 py-2 text-sm sm:w-48">
           <label for="q-question" class="sr-only">Sorunuz</label>
           @php
             // 28 Eylul 2026: kullanicinin bildirdigi gercek hata - soru
@@ -976,11 +983,13 @@
           <input type="text" id="q-question" name="question" value="{{ old('question') }}" placeholder="{{ $questionPlaceholder }}" required class="border rounded-lg px-3 py-2 text-sm flex-1">
           <button class="btn-primary rounded-lg px-5 py-2 text-sm font-black whitespace-nowrap">Soru Sor</button>
         </form>
+        <p class="text-xs text-gray-400 mt-2">Sorunuz adınız ve telefonunuzla birlikte kuruma iletilir; kurum size dönüş yapar.</p>
       @else
-        {{-- 20 Eylul 2026: kullanicinin talebi - "henuz sahiplenilmedi"
-             ifadesi kaldirildi, formu isaret eden yumusak bir yonlendirme
-             kullanildi. --}}
-        <p class="text-sm text-gray-500">Soru sorabilmek için önce bu kurumdan <a href="#teklif-talebi" class="font-black text-primary underline">bilgi/fiyat talebi</a> göndermelisiniz.</p>
+        <p class="text-sm text-gray-500 mb-3">Bu kuruma sorunuzu iletmek için ücretsiz aile hesabı açın ya da giriş yapın.</p>
+        <div class="flex flex-col sm:flex-row gap-2">
+          <a href="{{ brand_route('family.register', ['donus' => $soruDonus]) }}" class="btn-primary text-center rounded-lg px-5 py-2 text-sm font-black">Ücretsiz Hesap Aç</a>
+          <a href="{{ brand_route('family.login', ['donus' => $soruDonus]) }}" class="text-center rounded-lg px-5 py-2 text-sm font-black text-primary border border-gray-200 hover:bg-gray-50">Hesabım var, giriş yap</a>
+        </div>
       @endif
     </section>
 

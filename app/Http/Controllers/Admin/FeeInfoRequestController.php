@@ -88,7 +88,7 @@ class FeeInfoRequestController extends Controller
             'islem' => $secim('islem', ['bekleyen', 'yapildi']),
             'kurum' => $secim('kurum', ['anlasmali', 'on_kayitli', 'sahipli']),
             'talep' => $secim('talep', ['gercek', 'benzer', 'teklif']),
-            'kaynak' => $secim('kaynak', ['form', 'arama', 'whatsapp']),
+            'kaynak' => $secim('kaynak', ['form', 'arama', 'whatsapp', 'soru']),
             'durum' => $secim('durum', ['uye', 'deneme', 'mail_yok', 'tel_yok']),
         ];
     }
@@ -98,7 +98,7 @@ class FeeInfoRequestController extends Controller
     {
         $teklif = $tur === 'teklif';
         // Teklif talebinin "kaynağı" her zaman formdur, "benzer kopyası" ve kurum maili kavramı yoktur.
-        if ($teklif && (in_array($f['kaynak'], ['arama', 'whatsapp'], true) || $f['talep'] === 'benzer' || $scope === 'benzer' || $f['durum'] === 'mail_yok')) {
+        if ($teklif && (in_array($f['kaynak'], ['arama', 'whatsapp', 'soru'], true) || $f['talep'] === 'benzer' || $scope === 'benzer' || $f['durum'] === 'mail_yok')) {
             return null;
         }
         if (! $teklif && $f['talep'] === 'teklif') {
@@ -152,7 +152,7 @@ class FeeInfoRequestController extends Controller
                 $q->whereNotNull('benzer_kaynak_id');
             }
             if ($f['kaynak'] === 'form') {
-                $q->where(fn ($w) => $w->whereNull('source')->orWhereNotIn('source', ['arama', 'whatsapp']));
+                $q->where(fn ($w) => $w->whereNull('source')->orWhereNotIn('source', ['arama', 'whatsapp', 'soru']));
             } elseif ($f['kaynak']) {
                 $q->where('source', $f['kaynak']);
             }

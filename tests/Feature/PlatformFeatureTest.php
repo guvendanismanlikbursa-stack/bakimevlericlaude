@@ -535,9 +535,11 @@ class PlatformFeatureTest extends TestCase
             'phone' => '05555555556',
         ])->assertNotFound();
 
+        // 15 Aralık 2026: soru artık her kurumda açık, ama misafir (giriş yapmamış) soru gönderemez.
         $this->post('/site/bakimevleri/kurumlar/'.$this->rehabFacility->slug.'/soru-sor', [
             'question' => 'Boş yer var mı?',
-        ])->assertNotFound();
+        ])->assertSessionHasErrors('question');
+        $this->assertSame(0, \App\Models\FacilityQuestion::where('facility_id', $this->rehabFacility->id)->count());
 
         $this->post('/site/bakimevleri/teklif-talebi', [
             'facility_id' => $this->rehabFacility->id,
@@ -636,7 +638,7 @@ class PlatformFeatureTest extends TestCase
         ])->assertRedirect();
         $this->assertSame(1, VisitRequest::where('type', 'kontenjan')->count());
 
-        $this->post('/site/bakimevleri/kurumlar/'.$this->rehabFacility->slug.'/soru-sor', [
+        $this->withSession(['family_user_id' => $this->family->id])->post('/site/bakimevleri/kurumlar/'.$this->rehabFacility->slug.'/soru-sor', [
             'question' => 'Boş yer var mı?',
         ])->assertRedirect();
         $this->assertSame(1, \App\Models\FacilityQuestion::where('facility_id', $this->rehabFacility->id)->count());
@@ -4108,8 +4110,7 @@ class PlatformFeatureTest extends TestCase
             'email_verified_at' => now(),
         ]);
 
-        $this->post('/site/bakimevleri/kurumlar/'.$this->rehabFacilityClaimed->slug.'/soru-sor', [
-            'asker_name' => 'Test Aile',
+        $this->withSession(['family_user_id' => $this->family->id])->post('/site/bakimevleri/kurumlar/'.$this->rehabFacilityClaimed->slug.'/soru-sor', [
             'question' => 'Boş yeriniz var mı?',
         ])->assertRedirect();
 
@@ -4124,8 +4125,9 @@ class PlatformFeatureTest extends TestCase
         // Anlasmasiz (normal) sahiplenilmis bir kurumda ESKI davranis
         // (kurumun kendi hesabina bildirim) korunmali.
         $this->rehabFacilityClaimed->update(['is_broker_managed' => false]);
+        // Aynı aile aynı kuruma 24 saatte bir soru sorabilir; ilk soruyu geçmişe al.
+        \App\Models\FacilityQuestion::query()->update(['created_at' => now()->subDays(2)]);
         $this->post('/site/bakimevleri/kurumlar/'.$this->rehabFacilityClaimed->slug.'/soru-sor', [
-            'asker_name' => 'Test Aile 2',
             'question' => 'Fiyat bilgisi alabilir miyim?',
         ])->assertRedirect();
 
@@ -5010,13 +5012,13 @@ class PlatformFeatureTest extends TestCase
     // formlarinin artik girilen degerleri koruduğunu dogrular.
     public function test_facility_show_page_forms_preserve_input_on_validation_error(): void
     {
-        $this->post('/site/bakimevleri/kurumlar/'.$this->rehabFacilityClaimed->slug.'/soru-sor', [
-            'asker_name' => 'Ayşe Test',
-            'question' => '',
+        // 15 Aralık 2026: soru için aile girişi şart; ad alanı kalktı, hatalı soru metni korunmalı.
+        $this->withSession(['family_user_id' => $this->family->id])->post('/site/bakimevleri/kurumlar/'.$this->rehabFacilityClaimed->slug.'/soru-sor', [
+            'question' => 'Yer?',
         ])->assertSessionHasErrors('question');
 
         $questionPage = $this->get('/site/bakimevleri/kurumlar/'.$this->rehabFacilityClaimed->slug);
-        $questionPage->assertSee('value="Ayşe Test"', false);
+        $questionPage->assertSee('value="Yer?"', false);
 
         $this->post('/site/bakimevleri/teklif-talebi', [
             'facility_id' => $this->rehabFacilityClaimed->id,
