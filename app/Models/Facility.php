@@ -582,7 +582,15 @@ class Facility extends Model
     public function googleReviews()
     {
         // 15 Aralık 2026 (kullanıcının talebi): yorumlar yüksek puandan düşüğe sıralanır; aynı puanda Google'daki sıra korunur.
-        return $this->hasMany(FacilityGoogleReview::class)->orderByDesc('rating')->orderBy('position');
+        $iliski = $this->hasMany(FacilityGoogleReview::class)->orderByDesc('rating')->orderBy('position');
+        // 16 Aralık 2026 (kullanıcının talebi): config/gizli_google_yorumlari.php listesindeki
+        // yorumlar sitede hiçbir yerde gösterilmez. Kayıt silinmez; aylık yorum turu yorumu
+        // yeniden çekse bile yazar adı eşleştiği için gizli kalır.
+        foreach (config('gizli_google_yorumlari', []) as $kurumId => $yazarlar) {
+            $iliski->whereNot(fn ($q) => $q->where('facility_id', $kurumId)->whereIn('author_name', $yazarlar));
+        }
+
+        return $iliski;
     }
 
     /**
