@@ -97,9 +97,10 @@
       @php $turKart = is_file(public_path('sanal-tur/'.$facility->slug.'/kart.jpg')) ? '/sanal-tur/'.$facility->slug.'/kart.jpg?v='.filemtime(public_path('sanal-tur/'.$facility->slug.'/kart.jpg')) : null; @endphp
       @if($turKart)
         @once
-          <style>@keyframes kartTurKay{0%{transform:scale(1.1) translateX(-4%)}100%{transform:scale(1.1) translateX(4%)}}@media (prefers-reduced-motion:reduce){.kart-tur-gorsel{animation:none!important}}</style>
+          <style>@keyframes kartTurKay{0%{transform:scale(1.2) translateX(-8%)}100%{transform:scale(1.2) translateX(8%)}}@media (prefers-reduced-motion:reduce){.kart-tur-gorsel{animation:none!important}}</style>
         @endonce
-        <img src="{{ $turKart }}" alt="{{ $facility->imageAltText() }}" loading="lazy" class="kart-tur-gorsel" style="width:100%;height:100%;object-fit:cover;object-position:center 20%;transform-origin:50% 15%;animation:kartTurKay 12s ease-in-out infinite alternate;">
+        <img src="{{ $turKart }}" alt="{{ $facility->imageAltText() }}" loading="lazy" class="kart-tur-gorsel" style="width:100%;height:100%;object-fit:cover;object-position:center 20%;transform-origin:50% 15%;animation:kartTurKay 8s ease-in-out infinite alternate;">
+        @include('themes._shared.partials.tur-el-ikonu', ['boyut' => 44, 'ust' => '42%'])
       @else
       <img src="{{ $cardImage }}" alt="{{ $facility->imageAltText() }}" loading="lazy" class="w-full h-full object-cover group-hover:scale-105 transition duration-300">
       @endif

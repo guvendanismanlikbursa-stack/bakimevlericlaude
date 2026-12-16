@@ -966,35 +966,86 @@ class CheckUserFlows extends Command
 
     private function checkQuestion(string $brandSlug, string $baseUrl, string $claimedSlug): void
     {
+        // 16 Aralık 2026: 15 Aralık'tan beri soru yalnız giriş yapmış aile hesabıyla sorulabiliyor (bkz. Public\FacilityQuestionController).
+        // Kontrol girişsiz gönderdiği için her sabah yanlış alarm veriyordu; artık önce girişsiz gönderimin reddedildiğine,
+        // sonra test ailesiyle giriş yapılıp sorunun kaydedildiğine bakılır. İsimlerde QATEST geçtiği için yöneticiye mail gitmez.
         $marker = 'QATEST Daily Soru '.now()->timestamp;
+        $email = "qatest.daily.{$brandSlug}.soru.".now()->format('Ymd')."@example.com";
+        $facilityId = DB::table('facilities')->where('slug', $claimedSlug)->value('id');
 
-        [$client] = $this->newClient();
-        $page = $client->get("{$baseUrl}/kurumlar/{$claimedSlug}");
+        $temizle = function () use ($marker, $email, $facilityId) {
+            DB::table('facility_questions')->where('question', $marker)->delete();
+            DB::table('facility_interest_leads')->where('facility_id', $facilityId)->where('message', 'like', "%{$marker}%")->delete();
+            DB::table('platform_notifications')->where('body', 'like', "%{$marker}%")->delete();
+            DB::table('family_users')->where('email', $email)->delete();
+        };
+
+        // 1) Girişsiz gönderim: soru kaydedilmemeli.
+        [$misafir] = $this->newClient();
+        $page = $misafir->get("{$baseUrl}/kurumlar/{$claimedSlug}");
         $token = $this->csrfToken($page);
         if (! $token) {
             $this->recordFailure($brandSlug, 'Kurum Sorusu', 'Kurum detay sayfasından güvenlik anahtarı alınamadı.');
 
             return;
         }
-
-        $resp = $client->asForm()->post("{$baseUrl}/kurumlar/{$claimedSlug}/soru-sor", [
-            '_token' => $token,
-            'asker_name' => 'QATEST Daily Soran',
-            'question' => $marker,
-        ]);
-
+        $resp = $misafir->asForm()->post("{$baseUrl}/kurumlar/{$claimedSlug}/soru-sor", ['_token' => $token, 'question' => $marker]);
         if ($resp->status() >= 500) {
-            $this->recordFailure($brandSlug, 'Kurum Sorusu', "Form gönderilince sunucu hatası döndü (HTTP {$resp->status()}).");
+            $this->recordFailure($brandSlug, 'Kurum Sorusu', "Girişsiz form gönderilince sunucu hatası döndü (HTTP {$resp->status()}).");
+
+            return;
+        }
+        if (DB::table('facility_questions')->where('question', $marker)->exists()) {
+            $this->recordFailure($brandSlug, 'Kurum Sorusu', 'Giriş yapmamış ziyaretçinin sorusu kaydedildi; soru yalnız aile hesabıyla sorulabilmeliydi.');
+            $temizle();
 
             return;
         }
 
-        $exists = DB::table('facility_questions')->where('question', $marker)->exists();
-        if (! $exists) {
-            $this->recordFailure($brandSlug, 'Kurum Sorusu', "Form HTTP {$resp->status()} ile yanıtlandı ama veritabanında yeni bir soru oluşmadı.");
-        } else {
-            DB::table('facility_questions')->where('question', $marker)->delete();
+        // 2) Aile hesabıyla gönderim: soru kaydedilmeli.
+        DB::table('family_users')->where('email', $email)->delete();
+        DB::table('family_users')->insert([
+            'name' => 'QATEST Daily Soru Ailesi',
+            'email' => $email,
+            'phone' => '05320000007',
+            'password' => Hash::make('QaTest12345!'),
+            'status' => 'active',
+            'email_verified_at' => now(),
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+        [$client] = $this->newClient();
+        $loginToken = $this->csrfToken($client->get("{$baseUrl}/aile/giris"));
+        if (! $loginToken) {
+            $this->recordFailure($brandSlug, 'Kurum Sorusu', 'Test için gerekli aile girişi yapılamadı (güvenlik anahtarı bulunamadı).');
+            $temizle();
+
+            return;
         }
+        $client->asForm()->post("{$baseUrl}/aile/giris", ['_token' => $loginToken, 'email' => $email, 'password' => 'QaTest12345!']);
+        $formToken = $this->csrfToken($client->get("{$baseUrl}/kurumlar/{$claimedSlug}"));
+        if (! $formToken) {
+            $this->recordFailure($brandSlug, 'Kurum Sorusu', 'Giriş sonrası kurum detay sayfasından güvenlik anahtarı alınamadı.');
+            $temizle();
+
+            return;
+        }
+        $resp = $client->asForm()->post("{$baseUrl}/kurumlar/{$claimedSlug}/soru-sor", ['_token' => $formToken, 'question' => $marker]);
+        if ($resp->status() >= 500) {
+            $this->recordFailure($brandSlug, 'Kurum Sorusu', "Aile hesabıyla form gönderilince sunucu hatası döndü (HTTP {$resp->status()}).");
+            $temizle();
+
+            return;
+        }
+
+        if (! DB::table('facility_questions')->where('question', $marker)->exists()) {
+            // Başarısız kayıt incelenebilsin diye test ailesi bırakılır (diğer kontrollerle aynı kural).
+            $this->recordFailure($brandSlug, 'Kurum Sorusu', "Giriş yapmış aile soru gönderdi (HTTP {$resp->status()}) ama veritabanında yeni bir soru oluşmadı.");
+
+            return;
+        }
+        sleep(2); // Yöneticiye giden bildirimler yanıt sonrası (defer) yazılıyor; onlar da silinsin diye kısa bekleme.
+        $temizle();
     }
 
     private function checkContact(string $brandSlug, string $baseUrl): void

@@ -193,17 +193,19 @@
       @php $turKapak = is_file(public_path('sanal-tur/'.$facility->slug.'/kapak.jpg')) ? '/sanal-tur/'.$facility->slug.'/kapak.jpg?v='.filemtime(public_path('sanal-tur/'.$facility->slug.'/kapak.jpg')) : null; @endphp
       {{-- 16 Aralık 2026: mobilde yazılar görselin üstünde sıkışıyordu; dar ekranda görsel üstte, yazı ve düğme altta koyu zeminde. --}}
       <style>
-        @keyframes turKay{0%{transform:scale(1.08) translateX(-3%)}100%{transform:scale(1.08) translateX(3%)}}
+        @keyframes turKay{0%{transform:scale(1.14) translateX(-6%)}100%{transform:scale(1.14) translateX(6%)}}
         @keyframes turNabiz{0%,100%{box-shadow:0 0 0 0 rgba(255,255,255,.55)}50%{box-shadow:0 0 0 12px rgba(255,255,255,0)}}
         .tur-kart{position:relative;display:block;margin-top:18px;border-radius:18px;overflow:hidden;text-decoration:none;color:#fff;background:#0f172a;box-shadow:0 10px 28px rgba(15,23,42,.25)}
         .tur-gorsel{position:relative;display:block;height:300px;overflow:hidden}
-        .tur-gorsel img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center 12%;transform-origin:50% 15%;animation:turKay 16s ease-in-out infinite alternate}
+        .tur-gorsel img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center 12%;transform-origin:50% 15%;animation:turKay 9s ease-in-out infinite alternate}
         .tur-golge{position:absolute;inset:0;background:linear-gradient(180deg,rgba(15,23,42,0) 0%,rgba(15,23,42,0) 45%,rgba(15,23,42,.8) 100%)}
         .tur-icerik{position:absolute;left:0;right:0;bottom:0;display:flex;flex-direction:column;padding:20px}
         .tur-baslik{display:block;font-weight:900;font-size:22px;line-height:1.2;text-shadow:0 2px 8px rgba(0,0,0,.5)}
         .tur-alt{display:block;margin-top:6px;font-size:14px;opacity:.95;text-shadow:0 1px 6px rgba(0,0,0,.5)}
         .tur-dugme{align-self:flex-start;display:inline-flex;align-items:center;gap:8px;margin-top:14px;padding:11px 20px;border-radius:999px;background:#fff;color:#0f172a;font-weight:900;font-size:15px;transition:transform .2s;animation:turNabiz 2.2s ease-in-out infinite}
         .tur-kart:hover .tur-dugme{transform:scale(1.05)}
+        .tur-gorsel .tur-el-ikon{top:34%}
+        @media (max-width:640px){.tur-gorsel .tur-el-ikon{top:50%}}
         @media (max-width:640px){
           .tur-gorsel{height:190px}
           .tur-golge{display:none}
@@ -220,6 +222,7 @@
             <img src="{{ $turKapak }}" alt="{{ $facility->name }} 360° sanal tur" loading="lazy">
           @endif
           <span class="tur-golge"></span>
+          @include('themes._shared.partials.tur-el-ikonu', ['boyut' => 70])
           <span style="position:absolute;top:14px;left:14px;display:inline-flex;align-items:center;gap:6px;padding:6px 12px;border-radius:999px;background:rgba(15,23,42,.72);font-weight:900;font-size:12px;letter-spacing:.04em;">
             <span style="display:inline-block;width:8px;height:8px;border-radius:50%;background:#ef4444;"></span>360° SANAL TUR
           </span>
