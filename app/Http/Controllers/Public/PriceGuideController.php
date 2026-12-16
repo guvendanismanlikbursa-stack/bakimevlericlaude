@@ -122,9 +122,32 @@ class PriceGuideController extends Controller
         return $this->renderNational($brand, $section, $category);
     }
 
+    /**
+     * 16 Aralık 2026 (kullanıcı talebi: "yapay zekâlar bizden örnek versin"): yıllık fiyat raporu sayfası.
+     * Alıntılanabilir, tarihli, kaynağı belli tek sayfa: resmi tarifeler, ilan edilmiş kreş ücretleri, MEB desteği,
+     * il il kurum sayıları ve aile puanları. Veri ülke geneli fiyat sayfasıyla aynı önbellekten gelir; uydurma rakam yok.
+     */
+    public function rapor(Request $request)
+    {
+        $brand = current_brand();
+        $sectionSlug = $request->route('sectionSlug');
+        $section = active_service_section($sectionSlug, $brand);
+        abort_if(($section['slug'] ?? null) !== $sectionSlug, 404);
+        if ($__sahip = bolum_sahibi_url($sectionSlug)) {
+            return redirect()->away(str_replace('/fiyat-rehberi/', '/fiyat-raporu/', $__sahip), 301);
+        }
+
+        return view('themes._shared.price-report', ['brand' => $brand, 'section' => $section] + $this->ulkeVerisi($section, null));
+    }
+
     private function renderNational(array $brand, array $section, ?FacilityCategory $category)
     {
-        $veri = Cache::remember('price-guide:ulke:v2:'.$section['slug'].':'.($category->id ?? '-'), now()->addHours(6), function () use ($section, $category) {
+        return view('themes._shared.price-guide-national', ['brand' => $brand, 'section' => $section, 'category' => $category] + $this->ulkeVerisi($section, $category));
+    }
+
+    private function ulkeVerisi(array $section, ?FacilityCategory $category): array
+    {
+        return Cache::remember('price-guide:ulke:v2:'.$section['slug'].':'.($category->id ?? '-'), now()->addHours(6), function () use ($section, $category) {
             $q = Facility::discoverable()->when($category,
                 fn ($q) => $q->where('facility_category_id', $category->id),
                 fn ($q) => $q->forBrand($section['seo_scopes'] ?? $section['scopes']));
@@ -145,8 +168,6 @@ class PriceGuideController extends Controller
                 'kategoriler' => FacilityCategory::cachedPublic()->whereIn('brand_scope', $section['scopes'])->values()->map(fn ($c) => ['ad' => $c->name, 'slug' => $c->slug])->all(),
             ];
         });
-
-        return view('themes._shared.price-guide-national', ['brand' => $brand, 'section' => $section, 'category' => $category] + $veri);
     }
 
     /**

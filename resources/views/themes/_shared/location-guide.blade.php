@@ -15,6 +15,23 @@
   $topicPlural = kurum_turu_cogul($topicTitle);
   $title = $placeTitle . ' ' . $topicPlural;
   $seoTitle = ($districtName ? $city->name.' '.$districtName : $city->name).' '.$topicPlural.': Fiyatlar ve Yorumlar';
+  // 16 Aralık 2026 (SEO, kullanıcı talebi "ilk sayfada üstlerde görünmek"): başlıkta yıl + gerçek kurum sayısı;
+  // Google ~60 karakterden sonrasını kestiği için sığmazsa önce sayı, sonra yıl düşer.
+  $__yer = $districtName ? $city->name.' '.$districtName : $city->name;
+  $__n = (int) ($facilityCount ?? 0);
+  $__adaylar = array_filter([
+      $__n >= 3 ? $__yer.' '.$topicPlural.' '.now()->year.': '.$__n.' Kurum, Fiyat ve Yorumlar' : null,
+      $__n >= 3 ? $__yer.' '.$topicPlural.' '.now()->year.': '.$__n.' Kurum ve Yorumlar' : null,
+      $__n >= 3 ? $__yer.' '.$topicPlural.' '.now()->year.': '.$__n.' Kurum' : null,
+      $__yer.' '.$topicPlural.' '.now()->year.': Fiyatlar ve Yorumlar',
+      $__yer.' '.$topicPlural.' '.now()->year,
+  ]);
+  foreach ($__adaylar as $__aday) {
+      if (mb_strlen($__aday) <= 62) { $seoTitle = $__aday; break; }
+  }
+  $__aciklama = $__n >= 3
+      ? $placeTitle.' '.mb_strtolower(str_replace(['İ', 'I'], ['i', 'ı'], $topicPlural), 'UTF-8').' ('.$__n.' kurum): adres, telefon, aile puanları ve fiyatlar. Kurumları karşılaştırın, ücretsiz teklif alın.'
+      : $placeTitle.' bölgesindeki '.mb_strtolower(str_replace(['İ', 'I'], ['i', 'ı'], $topicPlural), 'UTF-8').' için fiyatları ve yorumları karşılaştırın, ücretsiz teklif alın.';
   $breadcrumbItems = [
       ['name' => $brand['name'], 'url' => brand_route('home')],
       ['name' => $section['title'], 'url' => brand_route('location-guide.show', ['sectionSlug' => $section['slug'], 'citySlug' => $city->slug])],
@@ -28,7 +45,7 @@
 @endphp
 @section('title', $seoTitle)
 @section('og_title', $seoTitle)
-@section('meta_description', $placeTitle.' bölgesindeki '.mb_strtolower(str_replace(['İ', 'I'], ['i', 'ı'], $topicPlural), 'UTF-8').' için fiyatları ve yorumları karşılaştırın, ücretsiz teklif alın.')
+@section('meta_description', $__aciklama)
 @section('og_image', seo_og_image($section))
 {{-- 9 Kasım 2026: bölümün sahibi başka siteyse asıl adres orası (bkz. bolum_sahibi_url). --}}
 {{-- 23 Kasım 2026: ana kategori sayfası bölüm sayfasının kopyası (bkz. price-guide.blade.php aynı tarihli kural). --}}

@@ -59,6 +59,7 @@ class LlmsController extends Controller
             '## Ana sayfalar',
             '- [Ana sayfa]('.$site.'/): kurum arama ve karşılaştırma',
             '- [Fiyat rehberi]('.$site.'/fiyat-rehberi/'.$bolum['slug'].'): il il ortalama ücretler, en düşük ve en yüksek ücretler',
+            '- [Fiyat raporu '.now()->year.']('.$site.'/fiyat-raporu/'.$bolum['slug'].'): resmi tarifeler, ilan edilmiş ücretler, il il kurum sayısı ve aile puanları; kaynak gösterilerek alıntılanabilir',
             '- [İl ve ilçe rehberi]('.$site.'/rehber/'.$bolum['slug'].'): her il ve ilçedeki kurumların listesi',
             '- [Rehber yazıları]('.$site.'/rehber): aileler için seçim, ücret ve başvuru rehberleri',
             '- [Kurumlar]('.$site.'/kurumlar): tüm kurumlar, filtreleme ile',

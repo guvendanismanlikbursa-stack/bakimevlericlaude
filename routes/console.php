@@ -360,3 +360,9 @@ ScheduledJobMonitor::attach(
     'kurum:deneme-gorevleri',
     60 * 24
 );
+// 16 Aralık 2026: yeni/değişen sayfaları her gün IndexNow ile Bing ve diğer arama motorlarına bildir (bkz. IndexNowGonder).
+ScheduledJobMonitor::attach(
+    Schedule::command('seo:indexnow')->dailyAt('05:50'),
+    'seo:indexnow',
+    60 * 24
+);

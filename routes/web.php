@@ -237,6 +237,8 @@ $siteRoutes = function () {
     // 18 Kasım 2026: ülke geneli fiyat sayfaları ("kreş fiyatları", "fizik tedavi fiyatları" gibi il belirtilmeyen aramalar).
     Route::get('/fiyat-rehberi/{sectionSlug}/kategori/{categorySlug}', [PriceGuideController::class, 'nationalCategory'])->middleware('static.cache')->name('price-guide.national-category');
     Route::get('/fiyat-rehberi/{sectionSlug}', [PriceGuideController::class, 'national'])->middleware('static.cache')->name('price-guide.national');
+    // 16 Aralık 2026: yıllık fiyat raporu (alıntılanabilir, tarihli özet; bkz. PriceGuideController::rapor).
+    Route::get('/fiyat-raporu/{sectionSlug}', [PriceGuideController::class, 'rapor'])->middleware('static.cache')->name('price-guide.report');
     Route::get('/fiyat-rehberi/{sectionSlug}/{citySlug}/kategori/{categorySlug}/{districtSlug?}', [PriceGuideController::class, 'showCategory'])->middleware('static.cache')->name('price-guide.category');
     Route::get('/fiyat-rehberi/{sectionSlug}/{citySlug}/{districtSlug?}', [PriceGuideController::class, 'show'])->middleware('static.cache')->name('price-guide.show');
 

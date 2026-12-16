@@ -142,6 +142,19 @@
   <h1 class="text-3xl font-black text-gray-950 mb-2">{{ $placeTitle }} {{ $topicTitle }} Fiyatları {{ $fYil }}</h1>
   <p class="text-sm text-gray-500 mb-3">Son güncelleme: {{ now()->locale('tr')->translatedFormat('j F Y') }}@if($stats['ort_puan'] ?? null) · {{ $stats['puanli'] }} kurumun aile puanı ortalaması ★ {{ number_format($stats['ort_puan'], 1, ',', '.') }}@endif</p>
   <p class="text-sm text-gray-500 mb-3">{{ $placeTitle }} bölgesinde yayında olan {{ $stats['total'] }} {{ $topicTitle }} kurumunun fiyat özeti. Fiyatlar kurumlar tarafından girilir, kesin ücret için kuruma teklif talebi gönderin.</p>
+  @php
+    // 16 Aralık 2026: kısa cevap (bkz. partials/fiyat-kisa-cevap). Yalnız sayfada gösterilen gerçek rakamlar.
+    $__ay = now()->locale('tr')->translatedFormat('F Y');
+    $__kisaCevap = null;
+    if ($piyasa) {
+        $__kisaCevap = ($piyasa['kapsam'] === 'il' && ($districtName ?? null) ? $city->name.' genelinde' : $piyasa['yer'].' bölgesinde').' özel kreş ve anaokullarının aylık ücreti ortalama '.$pTl($piyasa['ort']).'; okulların çoğu '.$pTl($piyasa['alt']).' ile '.$pTl($piyasa['ust']).' arasında ücret alıyor ('.$piyasa['n'].' okulun ilan ettiği ücretlerden, '.\Illuminate\Support\Carbon::parse((config('piyasa_ucretleri.tarih') ?: now()->format('Y-m')).'-01')->locale('tr')->translatedFormat('F Y').').';
+    } elseif ($__resmi) {
+        $__kisaCevap = $city->name.' için '.config('resmi_ucretler.yil').' resmi tarifesine göre özel huzurevi ve yaşlı bakım merkezlerinin aylık ücreti '.$pTl($__resmi['taban']).' – '.$pTl($__resmi['tavan']).' arasındadır (KDV hariç, Valilik ücret tespit komisyonu). Kesin ücret oda tipine ve bakım ihtiyacına göre değişir; '.$placeTitle.' bölgesinde '.$fSayi.' kurum listeleniyor.';
+    } elseif ($stats['priced_count'] >= 3) {
+        $__kisaCevap = $placeTitle.' bölgesinde ücretini giren '.$stats['priced_count'].' '.mb_strtolower($topicTitle).' kurumunun başlangıç ücreti ortalaması '.$pTl($stats['avg_min']).' ('.$__ay.'). Ücret ilçe ve hizmet kapsamına göre değişir.';
+    }
+  @endphp
+  @include('themes._shared.partials.fiyat-kisa-cevap', ['metin' => $__kisaCevap])
   @if(!empty($guideContent['intro']))
     <p class="text-sm text-gray-700 font-semibold mb-3">{{ $guideContent['intro'] }}</p>
   @endif

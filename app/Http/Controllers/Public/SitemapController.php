@@ -98,6 +98,8 @@ class SitemapController extends Controller
             $urls->push($this->url($prefix.'/rehber/'.$section['slug'], 'weekly', '0.7'));
             // 18 Kasım 2026: ülke geneli fiyat sayfaları ("kreş fiyatları", "fizik tedavi fiyatları" gibi il belirtilmeyen aramalar).
             $urls->push($this->url($prefix.'/fiyat-rehberi/'.$section['slug'], 'weekly', '0.8'));
+            // 16 Aralık 2026: yıllık fiyat raporu (bkz. PriceGuideController::rapor).
+            $urls->push($this->url($prefix.'/fiyat-raporu/'.$section['slug'], 'weekly', '0.8'));
             foreach ($categories as $category) {
                 // 2 Aralık 2026: ana kategorinin fiyat sayfası bölüm sayfasının kopyası (asıl adresi bölüm sayfası) - haritada yok.
                 if (fiyat_kategori_kopyasi($section, $category->slug)) {

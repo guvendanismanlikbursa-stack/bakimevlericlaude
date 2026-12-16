@@ -96,6 +96,24 @@
   <div class="text-xs font-black text-primary mb-2">Ücret Rehberi · Türkiye geneli</div>
   <h1 class="text-3xl font-black text-gray-950 mb-2">{{ $konu }} Fiyatları {{ $yil }}</h1>
   <p class="text-sm text-gray-500 mb-3">Son güncelleme: {{ now()->locale('tr')->translatedFormat('j F Y') }} · {{ $ilSayisi }} il · {{ number_format($toplam, 0, ',', '.') }} kurum</p>
+  @php
+    // 16 Aralık 2026: kısa cevap (bkz. partials/fiyat-kisa-cevap). Öncelik: ilan edilmiş kreş ücretleri, resmi huzurevi tarifesi, MEB desteği, en az 3 kurumun girdiği ücret.
+    $__ay = now()->locale('tr')->translatedFormat('F Y');
+    $__kisa = null;
+    if ($piyasaGenel) {
+        $__kisa = $yil.' yılında Türkiye genelinde özel kreş ve anaokullarının aylık ücreti ortalama '.$tl($piyasaGenel['ort']).'; okulların çoğu '.$tl($piyasaGenel['alt']).' ile '.$tl($piyasaGenel['ust']).' arasında ücret alıyor ('.number_format($piyasaGenel['n'], 0, ',', '.').' okulun ilan ettiği ücretlerden, '.\Illuminate\Support\Carbon::parse((config('piyasa_ucretleri.tarih') ?: now()->format('Y-m')).'-01')->locale('tr')->translatedFormat('F Y').'). Ücret il, ilçe, yaş grubu ve tam/yarım gün seçimine göre değişir.';
+    } elseif ($resmiYasli) {
+        $__kisa = $resmiYil.' resmi tarifesine göre özel huzurevlerinin aylık ücreti '.collect($resmiYasli)->map(fn ($r, $slug) => ($sehirAdlari[$slug]->name ?? $slug).' için '.$tl($r['taban']).' – '.$tl($r['tavan']))->implode(', ').' arasındadır (KDV hariç, Valilik ücret tespit komisyonu kararları). Kesin ücret oda tipine ve bakım ihtiyacına göre kurumdan kuruma değişir.';
+    } elseif ($meb) {
+        $__kisa = 'Özel eğitim raporu olan bireyler için MEB, '.$resmiYil.' yılında izinli rehabilitasyon merkezlerine ayda '.$meb['bireysel_saat'].' saat bireysel eğitim karşılığı '.$tl($meb['bireysel']).' öder (KDV hariç). Raporsuz seans ve fizik tedavi ücretleri seans sayısına ve kuruma göre değişir.';
+    } elseif ($fiyat['n'] >= 3) {
+        $__kisa = 'Ücretini platformumuza giren '.number_format($fiyat['n'], 0, ',', '.').' '.$konuKucuk.' kurumunun başlangıç ücreti ortalaması '.$tl($fiyat['ort']).' ('.$__ay.'). Ücret il, ilçe ve hizmet kapsamına göre değişir.';
+    }
+  @endphp
+  @include('themes._shared.partials.fiyat-kisa-cevap', ['metin' => $__kisa])
+  @if(! $category)
+    <p class="text-sm mb-6"><a href="{{ brand_route('price-guide.report', ['sectionSlug' => $section['slug']]) }}" class="text-primary font-bold hover:underline">{{ $yil }} fiyat raporunun tamamı: il il veriler, kaynaklar ve yöntem →</a></p>
+  @endif
   <p class="text-sm text-gray-700 font-semibold mb-8">{{ $konu }} ücretleri ile, ilçeye ve hizmet kapsamına göre büyük farklılık gösterir. Aşağıda Türkiye'nin {{ $ilSayisi }} ilinde listelenen {{ number_format($toplam, 0, ',', '.') }} {{ $konuKucuk }} kurumunu il il bulabilir, ilinizin sayfasında kurumları karşılaştırıp ücretsiz fiyat talebi gönderebilirsiniz.
     Burada yalnız kurumların kendi girdiği ücretleri ve resmi kaynaklı rakamları gösteriyoruz; tahmini fiyat yazmıyoruz.</p>
 
@@ -139,7 +157,8 @@
   @if($piyasaGoster)
     @include('themes._shared.partials.kres-yas-gruplari', ['yer' => null])
   @endif
-  @if(! $piyasaGenel && $fiyat['n'] > 0)
+  {{-- 16 Aralık 2026: 1-2 kurumun girdiği ücret 'ortalama' diye gösterilmez, yanıltıcı. --}}
+  @if(! $piyasaGenel && $fiyat['n'] >= 3)
     <div class="grid sm:grid-cols-3 gap-4 mb-8">
       <div class="bg-white rounded-xl shadow-sm p-5 border border-gray-100">
         <div class="text-xs text-gray-500">Ortalama başlangıç ücreti ({{ number_format($fiyat['n'], 0, ',', '.') }} kurumun girdiği)</div>
