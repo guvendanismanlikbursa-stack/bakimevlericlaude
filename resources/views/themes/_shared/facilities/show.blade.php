@@ -347,7 +347,9 @@
       <section class="mt-6 rounded-2xl border border-gray-100 bg-white p-4 shadow-sm">
         <div class="text-sm font-black mb-3" style="color: {{ $colors['primary'] }};">Tanıtım Videosu</div>
         <button type="button" id="js-video-thumb-trigger" class="relative block rounded-xl overflow-hidden bg-black mx-auto sm:mx-0" style="width:200px;" aria-label="Videoyu büyüt ve oynat">
-          <video src="{{ facility_asset($facility->video_path) }}#t=0.5" preload="metadata" muted playsinline style="width:100%;aspect-ratio:9/16;object-fit:cover;pointer-events:none;display:block;"></video>
+          {{-- 16 Aralık 2026 (kullanıcının talebi): kapak 0,5. saniyede bulanıktı (kamera hareketli); 3. saniye gösterilir.
+               Yatay videoda kutu aşağıdaki betikle yatay ve geniş olur, dikey dilim büyütülüp dağılmaz. --}}
+          <video id="js-video-thumb" src="{{ facility_asset($facility->video_path) }}#t=3" preload="metadata" muted playsinline style="width:100%;aspect-ratio:9/16;object-fit:cover;pointer-events:none;display:block;"></video>
           <span class="absolute inset-0 flex items-center justify-center" style="background:rgba(0,0,0,0.25);">
             <span class="flex items-center justify-center rounded-full bg-white" style="width:48px;height:48px;font-size:20px;">▶</span>
           </span>
@@ -365,6 +367,19 @@
           var lightboxVideo = document.getElementById('js-video-lightbox-video');
           var closeBtn = document.getElementById('js-video-lightbox-close');
           if (!trigger || !lightbox || !lightboxVideo) return;
+
+          var thumb = document.getElementById('js-video-thumb');
+          function kutuyuUydur() {
+            if (thumb && thumb.videoWidth > thumb.videoHeight) {
+              trigger.style.width = '100%';
+              trigger.style.maxWidth = '420px';
+              thumb.style.aspectRatio = thumb.videoWidth + '/' + thumb.videoHeight;
+            }
+          }
+          if (thumb) {
+            if (thumb.readyState >= 1) kutuyuUydur();
+            thumb.addEventListener('loadedmetadata', kutuyuUydur);
+          }
 
           function openLightbox() {
             lightbox.classList.remove('hidden');
