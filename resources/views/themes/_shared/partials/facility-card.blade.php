@@ -105,7 +105,7 @@
       @endif
       {{-- 16 Aralık 2026 (kullanıcının talebi): 360° sanal turu olan kurumun kartında görselin üstünde rozet. --}}
       @if(is_file(public_path('sanal-tur/'.$facility->slug.'/index.html')))
-        <span style="position:absolute;bottom:8px;left:8px;z-index:5;display:inline-flex;align-items:center;gap:5px;padding:4px 9px;border-radius:999px;background:rgba(15,23,42,.78);color:#fff;font-size:11px;font-weight:900;letter-spacing:.03em;"><span style="width:7px;height:7px;border-radius:50%;background:#ef4444;display:inline-block;"></span>360° Sanal Tur</span>
+        <span style="position:absolute;bottom:8px;left:8px;z-index:5;display:inline-flex;align-items:center;gap:5px;padding:3px 8px;border-radius:999px;background:rgba(15,23,42,.8);color:#fff;font-size:11px;font-weight:900;white-space:nowrap;line-height:1.3;"><span style="flex:none;width:7px;height:7px;border-radius:50%;background:#ef4444;display:inline-block;"></span>360° Tur</span>
       @endif
       @if($isSampleImage)
         <span class="absolute bottom-2 left-2 bg-gray-950/70 text-white text-[10px] font-semibold px-2 py-0.5 rounded-full">Örnek görsel</span>
@@ -118,7 +118,8 @@
       @php
         $cardRealImageCount = $facility->realImageCount();
       @endphp
-      @if($cardRealImageCount > 0)
+      {{-- 16 Aralık 2026: turu olan kurumda foto sayısı yerine 360° rozeti durur (mobilde küçük görselde üst üste biniyordu). --}}
+      @if($cardRealImageCount > 0 && ! $turKart && ! is_file(public_path('sanal-tur/'.$facility->slug.'/index.html')))
         <div class="kk-foto-sayi absolute bottom-2 right-2 flex items-center gap-2 bg-gray-950/70 text-white text-[11px] font-bold px-2.5 py-1 rounded-full backdrop-blur-sm">
           @if($cardRealImageCount > 0)
             <span class="flex items-center gap-1"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" class="w-3.5 h-3.5"><path fill-rule="evenodd" d="M1 5.25A2.25 2.25 0 0 1 3.25 3h1.5A2.25 2.25 0 0 1 6.628 3.982l.44.882A1 1 0 0 0 7.965 5.5h4.07a1 1 0 0 0 .897-.618l.44-.882A2.25 2.25 0 0 1 15.25 3h1.5A2.25 2.25 0 0 1 19 5.25v9.5A2.25 2.25 0 0 1 16.75 17H3.25A2.25 2.25 0 0 1 1 14.75v-9.5ZM10 8a3.25 3.25 0 1 0 0 6.5A3.25 3.25 0 0 0 10 8Z" clip-rule="evenodd"/></svg>{{ $cardRealImageCount }}</span>
