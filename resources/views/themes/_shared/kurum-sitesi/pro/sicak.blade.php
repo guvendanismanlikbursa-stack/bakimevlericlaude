@@ -609,6 +609,8 @@
     </section>
   @endif
 
+  @include('themes._shared.kurum-sitesi._sanal_tur', ['f' => $facility, 'vurgu' => 'var(--vurgu)'])
+
   {{-- Tanıtım filmi --}}
   @if($video)
     <section class="bolum krem">

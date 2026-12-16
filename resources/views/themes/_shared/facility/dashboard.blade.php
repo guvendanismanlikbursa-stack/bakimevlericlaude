@@ -30,6 +30,7 @@
 </div>
 
 <div class="max-w-6xl mx-auto px-4" style="margin-top:22px;">
+  @include('themes._shared.facility.partials.sanal-tur-kodu')
   {{-- 10 Aralık 2026: yeni sahiplenen kurum ilk 7 gün önce bilgilerini kontrol etsin. --}}
   @if($facility->claimed_at && $facility->claimed_at->gt(now()->subDays(7)))
     <div style="margin-bottom:18px;padding:20px 22px;border-radius:18px;background:#fffbeb;border:2px solid var(--secondary);display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:14px;">

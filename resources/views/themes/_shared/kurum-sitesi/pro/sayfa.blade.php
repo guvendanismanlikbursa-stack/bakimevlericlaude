@@ -551,6 +551,8 @@
     </section>
   @endif
 
+  @include('themes._shared.kurum-sitesi._sanal_tur', ['f' => $facility, 'vurgu' => 'var(--ana)'])
+
   {{-- Yorumlar --}}
   @if($yorumlar->isNotEmpty())
     <section class="bolum krem">

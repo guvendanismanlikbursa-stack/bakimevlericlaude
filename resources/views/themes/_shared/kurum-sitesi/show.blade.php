@@ -211,6 +211,8 @@
   </section>
 @endif
 
+@include('themes._shared.kurum-sitesi._sanal_tur', ['f' => $f, 'vurgu' => 'var(--ana)'])
+
 @if($site->sectionEnabled('menu') && $f->menu_image_path)
   <section id="menu" class="bolum" style="background:var(--zemin);">
     <div class="kap" style="max-width:820px;">
