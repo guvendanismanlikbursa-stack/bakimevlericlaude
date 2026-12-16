@@ -8,8 +8,9 @@
   $adSoyad = trim($e->title.' '.$e->name);
   $yer = trim(($e->district ? $e->district.', ' : '').($city->name ?? ''), ', ');
   $etiket = $e->branch_label ?: $e->branch;
-  $__title = $adSoyad.' – '.trim(($e->district ?: ($city->name ?? '')).' '.($etiket ?: 'Doktor')).($city ? ' | '.$city->name : '');
-  $__description = \Illuminate\Support\Str::limit(trim($adSoyad.', '.($yer ? $yer.' bölgesinde ' : '').($e->branch ? $e->branch.($e->branch_label ? ' ('.$e->branch_label.')' : '').' alanında' : '').' hizmet veriyor. Klinik, adres, telefon ve yol tarifi bilgileri.'), 158);
+  // 16 Aralık 2026: başlık/açıklama App\Support\UzmanSeo'da (ad düzgün yazım, şehir tekrarı yok, adres/telefon/saat).
+  $__title = \App\Support\UzmanSeo::baslik($e, $city);
+  $__description = \App\Support\UzmanSeo::aciklama($e, $city);
   $telLink = $e->phone ? 'tel:'.preg_replace('/[^0-9+]/', '', $e->phone) : null;
   $harita = $e->google_maps_url ?: ($e->lat && $e->lng ? 'https://www.google.com/maps?q='.$e->lat.','.$e->lng : null);
   $kart = 'background:rgba(255,255,255,.94);border:1px solid #d5ebe8;border-radius:18px;padding:18px;';
