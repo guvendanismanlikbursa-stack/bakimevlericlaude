@@ -931,7 +931,7 @@
       @if($facility->google_maps_url)
         <a href="{{ $facility->google_maps_url }}" target="_blank" rel="noopener nofollow" class="block mt-10 text-center text-sm font-black text-primary underline">Google'daki yorumları gör →</a>
       @endif
-    @elseif($facility->googleReviews->filter(fn ($r) => filled(trim((string) $r->body)))->isNotEmpty())
+    @elseif($facility->gosterilecekGoogleYorumlari()->isNotEmpty())
       <section id="yorumlar" class="mt-10 bg-white border border-gray-100 rounded-xl p-5 shadow-sm">
         <div class="flex items-center justify-between mb-4 flex-wrap gap-2">
           <h2 class="text-xl font-black text-gray-950">🅖 Google Yorumları</h2>
@@ -939,7 +939,7 @@
         </div>
         <div class="space-y-3">
           {{-- 2 Aralık 2026: metni olmayan (yalnız isim + yıldız) yorumlar gösterilmez. --}}
-          @foreach($facility->googleReviews->filter(fn ($r) => filled(trim((string) $r->body))) as $gReview)
+          @foreach($facility->gosterilecekGoogleYorumlari() as $gReview)
             <div class="rounded-lg bg-gray-50 border border-gray-100 p-4">
               <div class="flex items-center justify-between flex-wrap gap-1">
                 <div class="font-black text-gray-950">{{ $gReview->author_name }}</div>

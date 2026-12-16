@@ -242,6 +242,20 @@ class Facility extends Model
             ->reject(fn ($l) => $this->talepAcikMi($l))->values();
     }
 
+    /**
+     * 16 Aralık 2026 (kullanıcının talebi): kurum sayfasında gösterilecek Google yorumları.
+     * Metni olmayanlar atlanır; anlaşmalı veya ödemesi geçerli üye kurumlarda 3 yıldızın
+     * altındaki (1-2 yıldız) yorumlar gösterilmez.
+     */
+    public function gosterilecekGoogleYorumlari(): \Illuminate\Support\Collection
+    {
+        $korumali = $this->is_broker_managed || $this->isActiveSubscriber();
+
+        return $this->googleReviews
+            ->filter(fn ($r) => filled(trim((string) $r->body)) && (! $korumali || (int) $r->rating >= 3))
+            ->values();
+    }
+
     public function isActiveSubscriber(): bool
     {
         return $this->is_subscribed
