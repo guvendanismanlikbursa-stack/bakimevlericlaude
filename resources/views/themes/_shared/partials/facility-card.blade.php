@@ -94,6 +94,10 @@
   <a href="{{ brand_route('facilities.show', ['slug' => $facility->slug]) }}" class="block kk-ust">
     <div class="kk-foto h-44 overflow-hidden bg-gradient-to-br from-gray-100 to-gray-50 flex items-center justify-center relative">
       <img src="{{ $cardImage }}" alt="{{ $facility->imageAltText() }}" loading="lazy" class="w-full h-full object-cover group-hover:scale-105 transition duration-300">
+      {{-- 16 Aralık 2026 (kullanıcının talebi): 360° sanal turu olan kurumun kartında görselin üstünde rozet. --}}
+      @if(is_file(public_path('sanal-tur/'.$facility->slug.'/index.html')))
+        <span style="position:absolute;top:8px;right:8px;z-index:5;display:inline-flex;align-items:center;gap:5px;padding:4px 9px;border-radius:999px;background:rgba(15,23,42,.78);color:#fff;font-size:11px;font-weight:900;letter-spacing:.03em;"><span style="width:7px;height:7px;border-radius:50%;background:#ef4444;display:inline-block;"></span>360° Sanal Tur</span>
+      @endif
       @if($isSampleImage)
         <span class="absolute bottom-2 left-2 bg-gray-950/70 text-white text-[10px] font-semibold px-2 py-0.5 rounded-full">Örnek görsel</span>
       @endif

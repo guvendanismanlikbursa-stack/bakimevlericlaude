@@ -187,15 +187,31 @@
     {{-- 15 Aralık 2026 (kullanıcının talebi): kurumun 360° sanal turu varsa sayfanın üstünde büyük bir düğme.
          Tur dosyaları public/sanal-tur/{slug}/ klasöründedir (gece yedeğine bilerek alınmaz); klasör yoksa hiçbir şey görünmez.
          Biçimler inline style ile verildi, Tailwind derlemesine girmeyen sınıf riski olmasın. --}}
+    {{-- 16 Aralık 2026 (kullanıcının talebi): şerit dikkat çekmiyordu; turdan seçilen kare (kapak.jpg) büyük görsel olarak,
+         yavaş kayma hareketi ve davet eden başlıkla. kapak.jpg yoksa aynı kart koyu zeminle görünür. --}}
     @if(is_file(public_path('sanal-tur/'.$facility->slug.'/index.html')))
-      <a href="/sanal-tur/{{ $facility->slug }}/" target="_blank" rel="noopener"
-         style="display:flex;align-items:center;gap:14px;margin-top:18px;padding:14px 18px;border-radius:16px;text-decoration:none;color:#fff;background:linear-gradient(135deg,{{ $colors['primary'] }},#0f172a);box-shadow:0 6px 18px rgba(15,23,42,.18);">
-        <span style="flex:none;display:flex;align-items:center;justify-content:center;width:52px;height:52px;border-radius:50%;background:rgba(255,255,255,.16);font-weight:900;font-size:15px;">360°</span>
-        <span style="flex:1;min-width:0;">
-          <span style="display:block;font-weight:900;font-size:17px;">360° Sanal Tur</span>
-          <span style="display:block;font-size:13px;opacity:.85;">Kurumu odaları, koridorları ve ortak alanlarıyla gezer gibi görün</span>
+      @php $turKapak = is_file(public_path('sanal-tur/'.$facility->slug.'/kapak.jpg')) ? '/sanal-tur/'.$facility->slug.'/kapak.jpg' : null; @endphp
+      <style>
+        @keyframes turKay{0%{transform:scale(1.12) translateX(-3%)}100%{transform:scale(1.12) translateX(3%)}}
+        @keyframes turNabiz{0%,100%{box-shadow:0 0 0 0 rgba(255,255,255,.55)}50%{box-shadow:0 0 0 12px rgba(255,255,255,0)}}
+        .tur-kart:hover .tur-dugme{transform:scale(1.05)}
+        @media (prefers-reduced-motion:reduce){.tur-kart img,.tur-dugme{animation:none!important}}
+      </style>
+      <a href="/sanal-tur/{{ $facility->slug }}/" target="_blank" rel="noopener" class="tur-kart"
+         style="position:relative;display:block;margin-top:18px;border-radius:18px;overflow:hidden;text-decoration:none;color:#fff;min-height:230px;background:linear-gradient(135deg,{{ $colors['primary'] }},#0f172a);box-shadow:0 10px 28px rgba(15,23,42,.25);">
+        @if($turKapak)
+          <img src="{{ $turKapak }}" alt="{{ $facility->name }} 360° sanal tur" loading="lazy"
+               style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:30% center;animation:turKay 14s ease-in-out infinite alternate;">
+        @endif
+        <span style="position:absolute;inset:0;background:linear-gradient(180deg,rgba(15,23,42,.15) 0%,rgba(15,23,42,.35) 45%,rgba(15,23,42,.85) 100%);"></span>
+        <span style="position:absolute;top:14px;left:14px;display:inline-flex;align-items:center;gap:6px;padding:6px 12px;border-radius:999px;background:rgba(15,23,42,.72);font-weight:900;font-size:12px;letter-spacing:.04em;">
+          <span style="display:inline-block;width:8px;height:8px;border-radius:50%;background:#ef4444;"></span>360° SANAL TUR
         </span>
-        <span style="flex:none;padding:8px 14px;border-radius:999px;background:#fff;color:#0f172a;font-weight:800;font-size:13px;">Turu Başlat ›</span>
+        <span style="position:relative;display:flex;flex-direction:column;justify-content:flex-end;min-height:230px;padding:20px;">
+          <span style="display:block;font-weight:900;font-size:22px;line-height:1.2;text-shadow:0 2px 8px rgba(0,0,0,.5);">Kurumu oda oda, oturduğunuz yerden gezmek ister misiniz?</span>
+          <span style="display:block;margin-top:6px;font-size:14px;opacity:.95;text-shadow:0 1px 6px rgba(0,0,0,.5);">Odaları, bahçeyi ve ortak alanları 360° dolaşın, ziyarete gitmeden önce yakından görün.</span>
+          <span class="tur-dugme" style="align-self:flex-start;display:inline-flex;align-items:center;gap:8px;margin-top:14px;padding:11px 20px;border-radius:999px;background:#fff;color:#0f172a;font-weight:900;font-size:15px;transition:transform .2s;animation:turNabiz 2.2s ease-in-out infinite;">▶ Sanal Turu Başlat</span>
+        </span>
       </a>
     @endif
 
