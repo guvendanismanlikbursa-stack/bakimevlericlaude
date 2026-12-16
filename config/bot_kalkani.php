@@ -11,7 +11,8 @@ return [
     'ceza_saniye' => 3600,
 
     // Hiç sınırlanmayan iyi botlar: arama motorları, bağlantı önizlemeleri, izleme ve kendi araçlarımız.
-    'iyi_botlar' => '/Googlebot|Google-InspectionTool|GoogleOther|AdsBot-Google|Storebot-Google|Mediapartners-Google|bingbot|BingPreview|YandexBot|DuckDuckBot|Applebot|facebookexternalhit|meta-externalagent|WhatsApp|Twitterbot|LinkedInBot|TelegramBot|Slackbot|Discordbot|UptimeRobot|BakimCacheWarm/i',
+    // 16 Aralık 2026 (kullanıcının talebi): yapay zekâ arama/alıntı tarayıcıları da iyi bot; hız sınırına takılmasınlar.
+    'iyi_botlar' => '/Googlebot|Google-InspectionTool|GoogleOther|AdsBot-Google|Storebot-Google|Mediapartners-Google|bingbot|BingPreview|YandexBot|DuckDuckBot|Applebot|facebookexternalhit|meta-externalagent|WhatsApp|Twitterbot|LinkedInBot|TelegramBot|Slackbot|Discordbot|UptimeRobot|BakimCacheWarm|GPTBot|OAI-SearchBot|ChatGPT-User|ClaudeBot|Claude-User|Claude-SearchBot|PerplexityBot|Perplexity-User|MistralAI-User|DuckAssistBot/i',
 
     // 16 Kasım 2026: kullanıcının talebi - siteye yük bindiren, işimize yaramayan tarayıcı botları tamamen engellenir (403).
     // robots.txt'de de "girme" denir; robots.txt dosyasının kendisi bu botlara açık kalır.

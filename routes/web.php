@@ -436,6 +436,8 @@ Route::get('/public/{yol}', function (\Illuminate\Http\Request $request, string 
     return redirect('/'.ltrim($yol, '/').($sorgu ? '?'.$sorgu : ''), 301);
 })->where('yol', '.*')->name('eski-public-yonlendirme');
 Route::get('/robots.txt', RobotsController::class)->name('robots');
+// 16 Aralık 2026: yapay zekâ araçları için site özeti (bkz. LlmsController).
+Route::get('/llms.txt', \App\Http\Controllers\Public\LlmsController::class)->name('llms');
 // cPanel cron'u dakikada bir bu URL'i curl ile tetikler (bkz. CronRunnerController).
 Route::get('/_internal/cron-runner', [CronRunnerController::class, 'run'])->name('internal.cron-runner');
 // Dis izleme (UptimeRobot vb.) ve deploy script'inin canliyi dogrulamasi icin - bkz. HealthController.
