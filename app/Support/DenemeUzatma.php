@@ -21,8 +21,10 @@ class DenemeUzatma
 {
     public const SON_GUN = 5;
 
-    /** Uzatma süresince bitiş tarihi olarak tutulan uzak tarih (deneme "sürüyor" sayılsın diye). */
-    public const UZATMA_BITIS = '2099-12-31 23:59:59';
+    /** Uzatma süresince bitiş tarihi olarak tutulan uzak tarih (deneme "sürüyor" sayılsın diye).
+     *  16 Aralık 2026: trial_ends_at TIMESTAMP sütunu 2038-01-19'dan sonrasını kabul etmiyor; 2099 yazılınca her sabahki
+     *  görev hata verip durmuştu. Bu yüzden 2037 sonu. */
+    public const UZATMA_BITIS = '2037-12-31 23:59:59';
 
     /** Aile temasları: talep (her kaynaktan), teklif / ziyaret / kontenjan talebi, soru, site yorumu. */
     public const MODELLER = [FacilityInterestLead::class, OfferRequest::class, VisitRequest::class, FacilityQuestion::class, FacilityReview::class];
