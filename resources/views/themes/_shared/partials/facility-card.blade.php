@@ -93,10 +93,19 @@
   <button type="button" class="js-engagement-toggle hidden absolute top-2 right-2 z-10 w-8 h-8 rounded-full bg-white/90 shadow flex items-center justify-center text-lg text-gray-400" data-mode="favorites" data-id="{{ $facility->id }}" data-slug="{{ $facility->slug }}" data-icon="1" aria-label="Favori">♥</button>
   <a href="{{ brand_route('facilities.show', ['slug' => $facility->slug]) }}" class="block kk-ust">
     <div class="kk-foto h-44 overflow-hidden bg-gradient-to-br from-gray-100 to-gray-50 flex items-center justify-center relative">
+      {{-- 16 Aralık 2026 (kullanıcının talebi): sanal turu olan kurumda kart görseli turdan seçilen kare (kart.jpg) olur ve yavaşça kayar. --}}
+      @php $turKart = is_file(public_path('sanal-tur/'.$facility->slug.'/kart.jpg')) ? '/sanal-tur/'.$facility->slug.'/kart.jpg?v='.filemtime(public_path('sanal-tur/'.$facility->slug.'/kart.jpg')) : null; @endphp
+      @if($turKart)
+        @once
+          <style>@keyframes kartTurKay{0%{transform:scale(1.1) translateX(-4%)}100%{transform:scale(1.1) translateX(4%)}}@media (prefers-reduced-motion:reduce){.kart-tur-gorsel{animation:none!important}}</style>
+        @endonce
+        <img src="{{ $turKart }}" alt="{{ $facility->imageAltText() }}" loading="lazy" class="kart-tur-gorsel" style="width:100%;height:100%;object-fit:cover;object-position:center 20%;transform-origin:50% 15%;animation:kartTurKay 12s ease-in-out infinite alternate;">
+      @else
       <img src="{{ $cardImage }}" alt="{{ $facility->imageAltText() }}" loading="lazy" class="w-full h-full object-cover group-hover:scale-105 transition duration-300">
+      @endif
       {{-- 16 Aralık 2026 (kullanıcının talebi): 360° sanal turu olan kurumun kartında görselin üstünde rozet. --}}
       @if(is_file(public_path('sanal-tur/'.$facility->slug.'/index.html')))
-        <span style="position:absolute;top:8px;right:8px;z-index:5;display:inline-flex;align-items:center;gap:5px;padding:4px 9px;border-radius:999px;background:rgba(15,23,42,.78);color:#fff;font-size:11px;font-weight:900;letter-spacing:.03em;"><span style="width:7px;height:7px;border-radius:50%;background:#ef4444;display:inline-block;"></span>360° Sanal Tur</span>
+        <span style="position:absolute;bottom:8px;left:8px;z-index:5;display:inline-flex;align-items:center;gap:5px;padding:4px 9px;border-radius:999px;background:rgba(15,23,42,.78);color:#fff;font-size:11px;font-weight:900;letter-spacing:.03em;"><span style="width:7px;height:7px;border-radius:50%;background:#ef4444;display:inline-block;"></span>360° Sanal Tur</span>
       @endif
       @if($isSampleImage)
         <span class="absolute bottom-2 left-2 bg-gray-950/70 text-white text-[10px] font-semibold px-2 py-0.5 rounded-full">Örnek görsel</span>
