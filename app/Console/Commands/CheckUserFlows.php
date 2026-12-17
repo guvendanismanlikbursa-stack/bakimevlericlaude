@@ -966,9 +966,10 @@ class CheckUserFlows extends Command
 
     private function checkQuestion(string $brandSlug, string $baseUrl, string $claimedSlug): void
     {
-        // 16 Aralık 2026: 15 Aralık'tan beri soru yalnız giriş yapmış aile hesabıyla sorulabiliyor (bkz. Public\FacilityQuestionController).
-        // Kontrol girişsiz gönderdiği için her sabah yanlış alarm veriyordu; artık önce girişsiz gönderimin reddedildiğine,
-        // sonra test ailesiyle giriş yapılıp sorunun kaydedildiğine bakılır. İsimlerde QATEST geçtiği için yöneticiye mail gitmez.
+        // 17 Aralık 2026: soru artık girişsiz de sorulabiliyor, ücret talebi gibi ad soyad + telefon zorunlu
+        // (bkz. Public\FacilityQuestionController). Sırayla: ad/telefonsuz girişsiz gönderim reddedilmeli, ad/telefonlu
+        // girişsiz gönderim kaydedilip talep listesine düşmeli, giriş yapmış aileninki de kaydedilmeli.
+        // İsimlerde QATEST geçtiği için yöneticiye mail gitmez.
         $marker = 'QATEST Daily Soru '.now()->timestamp;
         $email = "qatest.daily.{$brandSlug}.soru.".now()->format('Ymd')."@example.com";
         $facilityId = DB::table('facilities')->where('slug', $claimedSlug)->value('id');
@@ -996,11 +997,35 @@ class CheckUserFlows extends Command
             return;
         }
         if (DB::table('facility_questions')->where('question', $marker)->exists()) {
-            $this->recordFailure($brandSlug, 'Kurum Sorusu', 'Giriş yapmamış ziyaretçinin sorusu kaydedildi; soru yalnız aile hesabıyla sorulabilmeliydi.');
+            $this->recordFailure($brandSlug, 'Kurum Sorusu', 'Ad ve telefon yazılmadan gönderilen soru kaydedildi; ad soyad ve telefon zorunlu olmalıydı.');
             $temizle();
 
             return;
         }
+
+        // 1b) Girişsiz, ad soyad + telefonla gönderim: soru ve "soru" talebi oluşmalı.
+        $token = $this->csrfToken($misafir->get("{$baseUrl}/kurumlar/{$claimedSlug}"));
+        $resp = $misafir->asForm()->post("{$baseUrl}/kurumlar/{$claimedSlug}/soru-sor", [
+            '_token' => $token, 'full_name' => 'QATEST Daily Soran', 'phone' => '0532 000 00 08', 'question' => $marker,
+        ]);
+        if ($resp->status() >= 500) {
+            $this->recordFailure($brandSlug, 'Kurum Sorusu', "Ad ve telefonla girişsiz gönderilince sunucu hatası döndü (HTTP {$resp->status()}).");
+            $temizle();
+
+            return;
+        }
+        $soruVar = DB::table('facility_questions')->where('question', $marker)->exists();
+        $talepVar = DB::table('facility_interest_leads')->where('facility_id', $facilityId)->where('source', 'soru')->where('message', 'like', "%{$marker}%")->exists();
+        if (! $soruVar || ! $talepVar) {
+            $this->recordFailure($brandSlug, 'Kurum Sorusu', $soruVar
+                ? 'Girişsiz soru kaydedildi ama yöneticinin talep listesine "soru" talebi düşmedi.'
+                : "Ad ve telefonla girişsiz gönderilen soru kaydedilmedi (HTTP {$resp->status()}).");
+            $temizle();
+
+            return;
+        }
+        sleep(2); // Yanıt sonrası (defer) yazılan bildirimler de silinsin.
+        $temizle();
 
         // 2) Aile hesabıyla gönderim: soru kaydedilmeli.
         DB::table('family_users')->where('email', $email)->delete();

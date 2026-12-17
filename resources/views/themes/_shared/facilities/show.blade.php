@@ -1005,8 +1005,9 @@
     @endif
 
 
-    {{-- 15 Aralık 2026: soru her kurumda (ön kayıtlı dahil) sorulabilir; aile hesabıyla giriş şart.
-         Soru yöneticiye "İlgi ve Ücret Talepleri"nde de düşer (bkz. Public\FacilityQuestionController). --}}
+    {{-- 15 Aralık 2026: soru her kurumda (ön kayıtlı dahil) sorulabilir. 17 Aralık 2026: giriş şartı kaldırıldı;
+         giriş yapmamış kişiden ad soyad + telefon alınır, soru ücret talebi gibi yöneticinin
+         "İlgi ve Ücret Talepleri" listesine düşer (bkz. Public\FacilityQuestionController). --}}
     @php
       $soruAilesi = session('family_user_id') ? \App\Models\FamilyUser::find(session('family_user_id')) : null;
       $soruDonus = '/'.ltrim(request()->path(), '/').'#sorular';
@@ -1025,13 +1026,19 @@
           </div>
         @endforelse
       </div>
-      @error('question')
-        <p class="text-sm font-bold text-red-700 bg-red-50 border border-red-100 rounded-lg px-3 py-2 mb-3">{{ $message }}</p>
-      @enderror
-      @if($soruAilesi)
-        <form method="POST" action="{{ brand_route('questions.store', ['slug' => $facility->slug]) }}" class="flex flex-col sm:flex-row gap-2">
+      @if($errors->soru->any())
+        <p class="text-sm font-bold text-red-700 bg-red-50 border border-red-100 rounded-lg px-3 py-2 mb-3">{{ $errors->soru->first() }}</p>
+      @endif
+        <form method="POST" action="{{ brand_route('questions.store', ['slug' => $facility->slug]) }}" class="space-y-2" onsubmit="var b=this.querySelector('button');if(b.disabled)return false;b.disabled=true;b.style.opacity='.6';">
           @csrf
           @include('themes._shared.partials.honeypot')
+          @unless($soruAilesi)
+            <div class="grid sm:grid-cols-2 gap-2">
+              <input type="text" name="full_name" value="{{ old('full_name') }}" placeholder="Adınız Soyadınız" required autocomplete="name" aria-label="Adınız Soyadınız" class="border rounded-lg px-3 py-2 text-sm w-full">
+              <input type="tel" name="phone" value="{{ old('phone') }}" placeholder="Telefon (05xx xxx xx xx)" required autocomplete="tel" inputmode="tel" aria-label="Telefon" class="border rounded-lg px-3 py-2 text-sm w-full">
+            </div>
+          @endunless
+          <div class="flex flex-col sm:flex-row gap-2">
           <label for="q-question" class="sr-only">Sorunuz</label>
           @php
             // 28 Eylul 2026: kullanicinin bildirdigi gercek hata - soru
@@ -1050,15 +1057,9 @@
           @endphp
           <input type="text" id="q-question" name="question" value="{{ old('question') }}" placeholder="{{ $questionPlaceholder }}" required class="border rounded-lg px-3 py-2 text-sm flex-1">
           <button class="btn-primary rounded-lg px-5 py-2 text-sm font-black whitespace-nowrap">Soru Sor</button>
+          </div>
         </form>
-        <p class="text-xs text-gray-400 mt-2">Sorunuz adınız ve telefonunuzla birlikte kuruma iletilir; kurum size dönüş yapar.</p>
-      @else
-        <p class="text-sm text-gray-500 mb-3">Bu kuruma sorunuzu iletmek için ücretsiz aile hesabı açın ya da giriş yapın.</p>
-        <div class="flex flex-col sm:flex-row gap-2">
-          <a href="{{ brand_route('family.register', ['donus' => $soruDonus]) }}" class="btn-primary text-center rounded-lg px-5 py-2 text-sm font-black">Ücretsiz Hesap Aç</a>
-          <a href="{{ brand_route('family.login', ['donus' => $soruDonus]) }}" class="text-center rounded-lg px-5 py-2 text-sm font-black text-primary border border-gray-200 hover:bg-gray-50">Hesabım var, giriş yap</a>
-        </div>
-      @endif
+        <p class="text-xs text-gray-400 mt-2">Sorunuz adınız ve telefonunuzla birlikte kuruma iletilir; kurum size dönüş yapar (<a href="{{ brand_route('pages.show', ['slug' => 'kvkk']) }}" target="_blank" class="underline">KVKK</a>).</p>
     </section>
 
   </div>

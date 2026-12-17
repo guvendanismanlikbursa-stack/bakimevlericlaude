@@ -11,8 +11,10 @@ use Illuminate\Http\Request;
 
 // "Aile Sorulari": kurum profili altinda herkese acik soru-cevap.
 // 15 Aralık 2026 (kullanıcı kararı): amaç kurumlara sitenin aile getirdiğini göstermek.
-//  - Soru her kurumda (ön kayıtlı dahil) sorulabilir; aile hesabıyla giriş şart (ad/telefon hesaptan gelir).
-//  - Art arda gönderme engeli: aynı aile aynı kuruma 24 saatte 1, günde en fazla 5 kuruma soru.
+//  - Soru her kurumda (ön kayıtlı dahil) sorulabilir.
+//  - 17 Aralık 2026 (kullanıcı kararı): giriş şartı kaldırıldı, işleyiş ücret talep formu gibi. Giriş yapmamış
+//    kişiden ad soyad + geçerli telefon zorunlu; giriş yapmış ailenin bilgileri hesabından gelir.
+//  - Art arda gönderme engeli: aynı aile (girişsizde aynı telefon) aynı kuruma 24 saatte 1, günde en fazla 5 kuruma soru.
 //  - Her soru "İlgi ve Ücret Talepleri"ne source=soru talebi olarak da düşer, admine bildirilir:
 //      ön kayıtlı kurum → yönetici WhatsApp / "İşlem yapıldı" ile kuruma iletir (KurumTalepBildirimi);
 //      sahipli / anlaşmalı kurum → soru bugünkü gibi kurumun paneline (anlaşmalıda admine) gider, talep "iletildi" sayılır.
@@ -28,29 +30,63 @@ class FacilityQuestionController extends Controller
             ->firstOrFail();
         $donus = redirect()->to(strtok(url()->previous(), '#').'#sorular');
 
-        $data = $request->validate([
+        // 17 Aralık 2026: hatalar ayrı "soru" torbasında; sayfadaki ücret talep formunun hatalarıyla karışmaz.
+        $soruDogrulama = \Illuminate\Support\Facades\Validator::make($request->all(), [
             'question' => 'required|string|min:5|max:800',
             // 15 Agustos 2026: honeypot - bkz. partials/honeypot.blade.php
             'website' => 'max:0',
         ], ['question.required' => 'Lütfen sorunuzu yazın.', 'question.min' => 'Lütfen sorunuzu biraz daha açık yazın.']);
+        if ($soruDogrulama->fails()) {
+            return $donus->withErrors($soruDogrulama, 'soru')->withInput();
+        }
+        $data = $soruDogrulama->validated();
 
         $family = ($id = session('family_user_id')) ? FamilyUser::find($id) : null;
-        if (! $family) {
-            return $donus->withErrors(['question' => 'Soru sormak için ücretsiz aile hesabı açın ya da giriş yapın.']);
+        if ($family) {
+            $ad = $family->name;
+            $telefon = $family->phone;
+            $eposta = $family->email;
+            $bugun = FacilityQuestion::where('family_user_id', $family->id)->where('created_at', '>=', now()->subDay());
+            $ayniKurum = (clone $bugun)->where('facility_id', $facility->id)->exists();
+            $kurumSayisi = (clone $bugun)->distinct()->count('facility_id');
+        } else {
+            $dogrulayici = \Illuminate\Support\Facades\Validator::make($request->all(), [
+                'full_name' => 'required|string|min:3|max:120',
+                'phone' => ['required', 'string', 'max:30', function ($alan, $deger, $hata) {
+                    if (! FacilityInterestLeadController::gecerliTelefon((string) $deger)) {
+                        $hata('Lütfen geçerli bir telefon numarası yazın (örn. 0532 123 45 67).');
+                    }
+                }],
+            ], [
+                'full_name.required' => 'Lütfen adınızı ve soyadınızı yazın.',
+                'full_name.min' => 'Lütfen adınızı ve soyadınızı yazın.',
+                'phone.required' => 'Lütfen telefon numaranızı yazın.',
+            ]);
+            if ($dogrulayici->fails()) {
+                return $donus->withErrors($dogrulayici, 'soru')->withInput();
+            }
+            $ad = trim($request->input('full_name'));
+            $telefon = trim($request->input('phone'));
+            $eposta = null;
+            // Girişsiz soruda sınır telefona göre sayılır (son 24 saatteki soru talepleri).
+            $govde = normalize_phone_digits($telefon);
+            $sonGun = FacilityInterestLead::where('source', 'soru')->where('created_at', '>=', now()->subDay())
+                ->get(['facility_id', 'phone'])->filter(fn ($l) => normalize_phone_digits($l->phone) === $govde);
+            $ayniKurum = $sonGun->contains('facility_id', $facility->id);
+            $kurumSayisi = $sonGun->pluck('facility_id')->unique()->count();
         }
 
-        $bugun = FacilityQuestion::where('family_user_id', $family->id)->where('created_at', '>=', now()->subDay());
-        if ((clone $bugun)->where('facility_id', $facility->id)->exists()) {
+        if ($ayniKurum) {
             return $donus->with('success', 'Sorunuz zaten alındı, kuruma iletiliyor. Aynı kuruma 24 saat içinde yeni soru gönderemezsiniz.');
         }
-        if ((clone $bugun)->distinct()->count('facility_id') >= self::GUNLUK_SORU_SINIRI) {
-            return $donus->withErrors(['question' => 'Bugün en fazla '.self::GUNLUK_SORU_SINIRI.' kuruma soru gönderebilirsiniz. Lütfen yarın tekrar deneyin.']);
+        if ($kurumSayisi >= self::GUNLUK_SORU_SINIRI) {
+            return $donus->withErrors(['question' => 'Bugün en fazla '.self::GUNLUK_SORU_SINIRI.' kuruma soru gönderebilirsiniz. Lütfen yarın tekrar deneyin.'], 'soru');
         }
 
         $question = $facility->questions()->create([
             'brand' => $brand['slug'],
-            'family_user_id' => $family->id,
-            'asker_name' => $family->name,
+            'family_user_id' => $family?->id,
+            'asker_name' => $ad,
             'question' => $data['question'],
             'status' => 'pending',
         ]);
@@ -59,9 +95,9 @@ class FacilityQuestionController extends Controller
         $lead = FacilityInterestLead::create([
             'facility_id' => $facility->id,
             'brand' => $brand['slug'],
-            'full_name' => $family->name,
-            'phone' => $family->phone,
-            'email' => $family->email,
+            'full_name' => $ad,
+            'phone' => $telefon,
+            'email' => $eposta,
             'message' => 'Sorusu: '.$data['question'],
             'source' => 'soru',
             // Sahipli kurumda soru kurumun paneline kendiliğinden gider; yöneticinin iletmesi gerekmez.
@@ -81,7 +117,7 @@ class FacilityQuestionController extends Controller
         $durum = $sahipli ? 'sahipli kurum, kurumun paneline iletildi' : ($facility->is_broker_managed ? 'anlaşmalı kurum' : 'ön kayıtlı kurum, kuruma iletmeniz bekleniyor');
         \Illuminate\Support\defer(fn () => \App\Models\Admin::all()->each(fn ($admin) => notify_user(
             $admin, 'facility_interest_lead', 'Yeni aile sorusu',
-            "\"{$facility->name}\" ({$durum}) için {$family->name} soru sordu: {$data['question']}",
+            "\"{$facility->name}\" ({$durum}) için {$ad} soru sordu: {$data['question']}",
             ['facility_id' => $facility->id, 'lead_id' => $lead->id]
         )));
 
