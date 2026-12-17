@@ -366,3 +366,10 @@ ScheduledJobMonitor::attach(
     'seo:indexnow',
     60 * 24
 );
+// 17 Aralık 2026: kullanıcının bildirdiği admin panel yavaşlığı - Pano, Satış Fırsatları ve
+// Site İstatistikleri'nin ağır rakamları 5 dakikada bir önceden hazırlanır (bkz. AdminPanelOnbellek).
+ScheduledJobMonitor::attach(
+    Schedule::command('admin:panel-onbellek')->everyFiveMinutes()->withoutOverlapping(10),
+    'admin:panel-onbellek',
+    20
+);

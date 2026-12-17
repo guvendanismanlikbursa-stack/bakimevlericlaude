@@ -88,15 +88,11 @@ class SiteStatsController extends Controller
         }
         // 1 Kasım 2026: engellenen botlar (son 7 gün) - saldırılar görünür kalsın.
         $botEngel = \Illuminate\Support\Facades\Schema::hasTable('bot_engel_kayitlari')
-            ? \Illuminate\Support\Facades\DB::table('bot_engel_kayitlari')->where('tarih', '>=', $last7)
-                ->selectRaw('anahtar, neden, sum(sayi) as sayi, max(son_gorulme) as son, min(tarih) as ilk, group_concat(distinct marka) as markalar')
-                ->groupBy('anahtar', 'neden')
-                // 2 Kasım 2026: kullanıcının talebi - liste çok uzuyordu; en son engellenen en üstte,
-                // sayfa başına 10 kayıt (ayrı sayfa adı: aile listesinin sayfalamasını etkilemez).
-                ->orderByDesc('son')->paginate(10, ['*'], 'bot_sayfa')->withQueryString()->fragment('engellenen-botlar')
+            ? self::botEngelSayfasi($last7)
             : collect();
         $botEngelGunluk = \Illuminate\Support\Facades\Schema::hasTable('bot_engel_kayitlari')
-            ? \Illuminate\Support\Facades\DB::table('bot_engel_kayitlari')->where('tarih', '>=', $last7)->selectRaw('tarih, sum(sayi) as sayi')->groupBy('tarih')->orderBy('tarih')->pluck('sayi', 'tarih')
+            // 17 Aralık 2026: 5 dakika saklanır (bkz. botEngelSayfasi).
+            ? \Illuminate\Support\Facades\Cache::remember('admin:site-istatistik:bot-gunluk:'.$last7, 300, fn () => \Illuminate\Support\Facades\DB::table('bot_engel_kayitlari')->where('tarih', '>=', $last7)->selectRaw('tarih, sum(sayi) as sayi')->groupBy('tarih')->orderBy('tarih')->pluck('sayi', 'tarih'))
             : collect();
 
         // 5 Ekim 2026: kullanicinin talebi - trend grafiginde 90 gunluk secenek
@@ -183,5 +179,33 @@ class SiteStatsController extends Controller
         $familyUser->loadMissing(['offerRequests' => fn ($q) => $q->latest()->with('facility')]);
 
         return view('admin.site-stats.family-show', ['family' => $familyUser]);
+    }
+
+    /**
+     * 2 Kasım 2026: en son engellenen en üstte, sayfa başına 10 kayıt (ayrı sayfa adı:
+     * aile listesinin sayfalamasını etkilemez).
+     * 17 Aralık 2026: kullanıcının bildirdiği yavaşlık - bu gruplama her açılışta iki kez
+     * (sayım + sayfa) yapılıyordu. Gruplanmış liste 5 dakika saklanır, admin:panel-onbellek
+     * görevi 5 dakikada bir yeniler; sayfalama bellekteki listeden yapılır.
+     */
+    public static function botEngelSayfasi(?string $last7 = null, bool $yenile = false): \Illuminate\Pagination\LengthAwarePaginator
+    {
+        $last7 ??= now()->subDays(6)->toDateString();
+        $hesapla = fn () => \Illuminate\Support\Facades\DB::table('bot_engel_kayitlari')->where('tarih', '>=', $last7)
+            ->selectRaw('anahtar, neden, sum(sayi) as sayi, max(son_gorulme) as son, min(tarih) as ilk, group_concat(distinct marka) as markalar')
+            ->groupBy('anahtar', 'neden')->orderByDesc('son')->get();
+        $anahtar = 'admin:site-istatistik:bot-engel:'.$last7;
+        if ($yenile) {
+            \Illuminate\Support\Facades\Cache::put($anahtar, $liste = $hesapla(), 600);
+        } else {
+            $liste = \Illuminate\Support\Facades\Cache::remember($anahtar, 600, $hesapla);
+        }
+
+        $sayfa = \Illuminate\Pagination\Paginator::resolveCurrentPage('bot_sayfa');
+
+        return (new \Illuminate\Pagination\LengthAwarePaginator(
+            $liste->forPage($sayfa, 10)->values(), $liste->count(), 10, $sayfa,
+            ['path' => \Illuminate\Pagination\Paginator::resolveCurrentPath(), 'pageName' => 'bot_sayfa']
+        ))->withQueryString()->fragment('engellenen-botlar');
     }
 }

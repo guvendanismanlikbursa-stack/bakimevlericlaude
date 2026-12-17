@@ -27,12 +27,15 @@ class DashboardController extends Controller
         $brands = Config::get('brands.brands');
 
         $stats = [];
+        // 17 Aralık 2026: kurum toplamları (bölüm başına 3 ağır sayım) 5 dakikalık önbellekten gelir;
+        // talep/mesaj sayıları aşağıda yine anlık sayılır.
+        $kurumSayilari = $this->agirOzet('kurum-sayilari', fn () => $this->kurumSayilari());
         foreach ($brands as $slug => $brand) {
             $stats[$slug] = [
                 'name' => $brand['name'],
-                'facilities' => Facility::forBrand($brand['category_scope'])->count(),
-                'published' => Facility::forBrand($brand['category_scope'])->published()->count(),
-                'claimed' => Facility::forBrand($brand['category_scope'])->claimed()->count(),
+                'facilities' => $kurumSayilari[$slug]['facilities'] ?? 0,
+                'published' => $kurumSayilari[$slug]['published'] ?? 0,
+                'claimed' => $kurumSayilari[$slug]['claimed'] ?? 0,
                 'offer_requests' => OfferRequest::where('brand', $slug)->count(),
                 // 5 Ekim 2026: kullanicinin bildirdigi gercek hata - kurum
                 // silinince (soft delete, bkz. FacilityArchiveService) talebi
@@ -82,9 +85,10 @@ class DashboardController extends Controller
         $latestClaims = FacilityClaim::with('facility')->where('status', 'pending')->latest()->limit(5)->get();
 
         $health = $this->healthSummary();
-        $categoryDemand = $this->categoryDemandSummary();
+        // 17 Aralık 2026: ağır ilgi hesapları 5 dakikada bir arka planda hazırlanır (bkz. agirOzet).
+        $categoryDemand = $this->agirOzet('talep-dagilimi', fn () => $this->categoryDemandSummary());
         // 26 Ekim 2026: kullanıcının talebi - 4 bölümde son 24 saat: tekil gerçek kişi ve toplam giriş (bot dahil).
-        $son24 = $this->son24SaatGirisler();
+        $son24 = $this->agirOzet('son24', fn () => $this->son24SaatGirisler());
         // 13 Ekim 2026: kullanicinin talebi - "en cok tiklanan kurumlar
         // dogru sonucu gostermiyor, turkiye ve il bazli filtreleme olmali,
         // bolum bolum de ayrilmali". Liste artik secilen il (varsa) ve
@@ -92,7 +96,8 @@ class DashboardController extends Controller
         // tum bolumler gosterilir (eski davranisla ayni).
         $realClickCityId = $request->filled('il') ? (int) $request->query('il') : null;
         $realClickSection = $request->filled('bolum') ? (string) $request->query('bolum') : null;
-        $realClickDemand = $this->categoryRealClickSummary($realClickCityId, $realClickSection);
+        $realClickDemand = $this->agirOzet('tiklama:'.($realClickCityId ?? 'tr').':'.($realClickSection ?? 'hepsi'),
+            fn () => $this->categoryRealClickSummary($realClickCityId, $realClickSection));
         $realClickCities = City::orderBy('name')->get(['id', 'name']);
         $realClickSections = service_sections();
         // 29 Eylul 2026: kullanicinin talebi - pazarlamaci satis surecini
@@ -113,6 +118,48 @@ class DashboardController extends Controller
             'realClickCities', 'realClickSections', 'realClickCityId', 'realClickSection', 'son24',
             'okunmamisSohbetler', 'okunmamisSohbetSayisi'
         ));
+    }
+
+    /**
+     * 17 Aralık 2026: kullanıcının bildirdiği yavaşlık - Pano her açılışta 1 milyon
+     * satırlık ilgi tablosunu baştan sayıyordu (~15 sn, girişten sonra da bu bekleniyordu).
+     * Sonuçlar saklanır; admin:panel-onbellek görevi varsayılan (filtresiz) halini
+     * 5 dakikada bir yeniler, böylece paneli açan kimse beklemez. Süre 10 dakika
+     * yalnızca görev aksarsa diye emniyet payıdır.
+     */
+    private function agirOzet(string $anahtar, \Closure $hesapla, bool $yenile = false): mixed
+    {
+        $anahtar = 'admin:pano:'.$anahtar;
+        if ($yenile) {
+            \Illuminate\Support\Facades\Cache::put($anahtar, $sonuc = $hesapla(), 600);
+
+            return $sonuc;
+        }
+
+        return \Illuminate\Support\Facades\Cache::remember($anahtar, 600, $hesapla);
+    }
+
+    private function kurumSayilari(): array
+    {
+        $sonuc = [];
+        foreach (Config::get('brands.brands') as $slug => $brand) {
+            $sonuc[$slug] = [
+                'facilities' => Facility::forBrand($brand['category_scope'])->count(),
+                'published' => Facility::forBrand($brand['category_scope'])->published()->count(),
+                'claimed' => Facility::forBrand($brand['category_scope'])->claimed()->count(),
+            ];
+        }
+
+        return $sonuc;
+    }
+
+    /** admin:panel-onbellek görevi çağırır: filtresiz Pano rakamlarını önceden hazırlar. */
+    public function onbellegiYenile(): void
+    {
+        $this->agirOzet('kurum-sayilari', fn () => $this->kurumSayilari(), true);
+        $this->agirOzet('talep-dagilimi', fn () => $this->categoryDemandSummary(), true);
+        $this->agirOzet('son24', fn () => $this->son24SaatGirisler(), true);
+        $this->agirOzet('tiklama:tr:hepsi', fn () => $this->categoryRealClickSummary(null, null), true);
     }
 
     /**

@@ -80,56 +80,65 @@ class AppServiceProvider extends ServiceProvider
 
         // Admin layout'a bekleyen onay sayilarini ekle (sidebar badge'leri icin)
         View::composer('admin.*', function ($view) {
-            $view->with('pendingClaimsCount', FacilityClaim::where('status', 'pending')->count());
-            $view->with('pendingTopupsCount', WalletTopup::where('status', 'pending')->count());
-            $view->with('pendingRegistrationsCount', FacilityRegistration::where('status', 'pending')->count());
-            $view->with('unreadChatThreadsCount', ChatThread::where('unread_by_admin', true)->count());
-            // 27 Agustos 2026: kullanicinin bildirdigi gercek eksiklik - "Yakınımı
-            // Ziyaret Et" talepleri icin mail/push bildirimi gidiyordu ama panelin
-            // KENDISINDE (sidebar linkinde) diger bolumlerdeki (Sahiplenme, Kayit,
-            // Sohbet) gibi bir rozet/sayac YOKTU - admin panele girince yeni bir
-            // talep oldugunu FARK ETMIYORDU. Ayni desen uygulandi.
-            $view->with('newVisitServiceRequestsCount', VisitServiceRequest::where('status', 'yeni')->count());
-            // 28 Eylul 2026: kullanicinin talebi - admin'e giden bildirimler
-            // (pazarlamacidan kurum bildirimi vb.) artik panelin icinde de
-            // gorunuyor, bkz. Admin\NotificationController.
-            $adminId = session('admin_id');
-            $admin = $adminId ? \App\Models\Admin::find($adminId) : null;
-            $view->with('unreadAdminNotificationsCount', $admin?->notifications()->unread()->count() ?? 0);
+            // 17 Aralık 2026: kullanıcının bildirdiği yavaşlık - bu composer 'admin.*' altındaki
+            // HER görünümde (layout + her parça) ayrı ayrı çalışıyordu; Kurumlar sayfasında 18 kez,
+            // ~250 sorgu. Rozetler artık istek başına bir kez hesaplanır, yine anlıktır.
+            $hazir = request()->attributes->get('admin_rozetleri');
+            // Kuyruk/komut süreçlerinde istek nesnesi paylaşıldığı için orada saklanmaz.
+            if ($hazir === null || app()->runningInConsole()) {
+                $r = [];
+                $r['pendingClaimsCount'] = FacilityClaim::where('status', 'pending')->count();
+                $r['pendingTopupsCount'] = WalletTopup::where('status', 'pending')->count();
+                $r['pendingRegistrationsCount'] = FacilityRegistration::where('status', 'pending')->count();
+                $r['unreadChatThreadsCount'] = ChatThread::where('unread_by_admin', true)->count();
+                // 27 Agustos 2026: kullanicinin bildirdigi gercek eksiklik - "Yakınımı
+                // Ziyaret Et" talepleri icin mail/push bildirimi gidiyordu ama panelin
+                // KENDISINDE (sidebar linkinde) diger bolumlerdeki (Sahiplenme, Kayit,
+                // Sohbet) gibi bir rozet/sayac YOKTU - admin panele girince yeni bir
+                // talep oldugunu FARK ETMIYORDU. Ayni desen uygulandi.
+                $r['newVisitServiceRequestsCount'] = VisitServiceRequest::where('status', 'yeni')->count();
+                // 28 Eylul 2026: kullanicinin talebi - admin'e giden bildirimler
+                // (pazarlamacidan kurum bildirimi vb.) artik panelin icinde de
+                // gorunuyor, bkz. Admin\NotificationController.
+                $adminId = session('admin_id');
+                $admin = $adminId ? \App\Models\Admin::find($adminId) : null;
+                $r['unreadAdminNotificationsCount'] = $admin?->notifications()->unread()->count() ?? 0;
 
-            // 14 Ekim 2026: kullanicinin talebi - "admin tarafindaki mantik
-            // catismalarinin hepsini duzelt - eksik/yarim bildirimler". Daha
-            // once SADECE claims/registrations/visit-service/chat/topup
-            // kendi ozel sidebar rozetini aliyordu, mail+push zaten giden
-            // digerleri (iletisim mesaji, is basvurusu, kurum ilgi talebi,
-            // pazarlamaci yonlendirmesi, anlasmali kurum olaylari, Pusula)
-            // SADECE genel "Bildirimler" sayacinda gorunuyordu - admin hangi
-            // TURDE yeni bir sey oldugunu sidebar'a bakip anlayamiyordu.
-            // Kendi durum sutunu olanlar (is basvurusu/kurum ilgi talebi/
-            // iletisim mesaji/teklif talebi) O sutundan, dogal bir "durum"
-            // sutunu olmayanlar (pazarlamaci/anlasmali kurum/Pusula) ise
-            // ayni notify_user() cagrisinin urettigi okunmamis bildirim
-            // turune gore sayiliyor - TUM nav ogeleri icin TEK, tutarli kural.
-            $view->with('pendingJobApplicationsCount', JobApplication::where('status', 'yeni')->count());
-            $view->with('pendingReviewsCount', \App\Models\FacilityReview::where('status', 'pending')->count());
-            $view->with('unreadContactMessagesCount', ContactMessage::where('is_read', false)->count());
-            // 18 Ekim 2026: kullanıcının bildirdiği gerçek hata - sayaç yeni talep
-            // yokken "2" gösteriyordu. Eskiden durum "yeni" kalan TÜM kayıtları
-            // sayıyordu: kurumu silinmiş talepler (listede hiç görünmüyor) ve
-            // sahipli kurum talepleri (kurumun kendi paneline gider, buradan
-            // işlem yapılamaz, "yeni"den hiç çıkamaz) da dahildi. Artık sayfadaki
-            // "Bekleyen" sekmesiyle birebir aynı kural: kurumu duran, sahipli
-            // olmayan (ön kayıtlı/anlaşmalı) ve henüz işlem yapılmamış talepler.
-            $actionableFacility = fn ($q) => $q->where(fn ($w) => $w->where('is_broker_managed', true)->orWhere('is_claimed', false));
-            $view->with('newFeeInfoRequestsCount',
-                FacilityInterestLead::whereNull('sent_to_facility_at')->whereHas('facility', $actionableFacility)->count()
-                + OfferRequest::whereNotNull('facility_id')->whereNull('sent_to_facility_at')->whereHas('facility', $actionableFacility)->count()
-            );
+                // 14 Ekim 2026: kullanicinin talebi - "admin tarafindaki mantik
+                // catismalarinin hepsini duzelt - eksik/yarim bildirimler". Daha
+                // once SADECE claims/registrations/visit-service/chat/topup
+                // kendi ozel sidebar rozetini aliyordu, mail+push zaten giden
+                // digerleri (iletisim mesaji, is basvurusu, kurum ilgi talebi,
+                // pazarlamaci yonlendirmesi, anlasmali kurum olaylari, Pusula)
+                // SADECE genel "Bildirimler" sayacinda gorunuyordu - admin hangi
+                // TURDE yeni bir sey oldugunu sidebar'a bakip anlayamiyordu.
+                // Kendi durum sutunu olanlar (is basvurusu/kurum ilgi talebi/
+                // iletisim mesaji/teklif talebi) O sutundan, dogal bir "durum"
+                // sutunu olmayanlar (pazarlamaci/anlasmali kurum/Pusula) ise
+                // ayni notify_user() cagrisinin urettigi okunmamis bildirim
+                // turune gore sayiliyor - TUM nav ogeleri icin TEK, tutarli kural.
+                $r['pendingJobApplicationsCount'] = JobApplication::where('status', 'yeni')->count();
+                $r['pendingReviewsCount'] = \App\Models\FacilityReview::where('status', 'pending')->count();
+                $r['unreadContactMessagesCount'] = ContactMessage::where('is_read', false)->count();
+                // 18 Ekim 2026: kullanıcının bildirdiği gerçek hata - sayaç yeni talep
+                // yokken "2" gösteriyordu. Eskiden durum "yeni" kalan TÜM kayıtları
+                // sayıyordu: kurumu silinmiş talepler (listede hiç görünmüyor) ve
+                // sahipli kurum talepleri (kurumun kendi paneline gider, buradan
+                // işlem yapılamaz, "yeni"den hiç çıkamaz) da dahildi. Artık sayfadaki
+                // "Bekleyen" sekmesiyle birebir aynı kural: kurumu duran, sahipli
+                // olmayan (ön kayıtlı/anlaşmalı) ve henüz işlem yapılmamış talepler.
+                $actionableFacility = fn ($q) => $q->where(fn ($w) => $w->where('is_broker_managed', true)->orWhere('is_claimed', false));
+                $r['newFeeInfoRequestsCount'] =
+                    FacilityInterestLead::whereNull('sent_to_facility_at')->whereHas('facility', $actionableFacility)->count()
+                    + OfferRequest::whereNotNull('facility_id')->whereNull('sent_to_facility_at')->whereHas('facility', $actionableFacility)->count();
 
-            $unreadByType = $admin
-                ? $admin->notifications()->unread()->selectRaw('type, count(*) as c')->groupBy('type')->pluck('c', 'type')
-                : collect();
-            $view->with('unreadByType', $unreadByType);
+                $unreadByType = $admin
+                    ? $admin->notifications()->unread()->selectRaw('type, count(*) as c')->groupBy('type')->pluck('c', 'type')
+                    : collect();
+                $r['unreadByType'] = $unreadByType;
+                request()->attributes->set('admin_rozetleri', $hazir = $r);
+            }
+            $view->with($hazir);
         });
     }
 

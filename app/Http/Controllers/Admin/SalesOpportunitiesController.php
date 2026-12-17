@@ -19,6 +19,8 @@ class SalesOpportunitiesController extends Controller
 {
     public function index(Request $request)
     {
+        \App\Services\FacilityIlgiOzeti::gerekirseYenile();
+
         // Ayni il+ilce+kategoride "uye" sayilan (sahipli, anlasmali veya
         // aktif abone) kurum sayisini TEK bir gruplu sorguyla hesaplar -
         // asagida satir basina N+1 sorgu yerine bu haritadan okunur.
@@ -63,21 +65,11 @@ class SalesOpportunitiesController extends Controller
             // 6 Kasım 2026: kullanıcının talebi (yıllık üyelik satışı, plan A+D) - telefonda söylenecek
             // rakamlar artık son 30 günün GERÇEK ilgisinden gelir: tarayıcı doğrulamalı ziyaret (js),
             // sunucu tarafı tekil ziyaret (rv), Ara / WhatsApp / Yol tarifi tıklamaları ve talepler.
-            ->leftJoinSub(
-                DB::table('facility_engagement_events')
-                    ->where('created_at', '>=', now()->subDays(30))
-                    ->whereIn('type', ['js_view', 'real_view', 'phone_click', 'whatsapp_click', 'directions_click', 'phone_intent', 'whatsapp_intent'])
-                    ->selectRaw("facility_id, sum(type = 'js_view') as ilgi_js, sum(type = 'real_view') as ilgi_rv, sum(type = 'phone_click') as ilgi_ara, sum(type = 'whatsapp_click') as ilgi_wa, sum(type = 'directions_click') as ilgi_yol, sum(type in ('phone_intent', 'whatsapp_intent')) as ilgi_istek")
-                    ->groupBy('facility_id'),
-                'ilgi', 'ilgi.facility_id', '=', 'facilities.id'
-            )
-            ->leftJoinSub(
-                DB::table('facility_interest_leads')->where('created_at', '>=', now()->subDays(30))
-                    ->selectRaw('facility_id, count(*) as ilgi_talep')->groupBy('facility_id'),
-                'talep', 'talep.facility_id', '=', 'facilities.id'
-            )
-            ->where(fn ($q) => $q->where('ilgi.ilgi_rv', '>', 0)->orWhere('ilgi.ilgi_js', '>', 0)->orWhere('ilgi.ilgi_istek', '>', 0)->orWhere('talep.ilgi_talep', '>', 0))
-            ->selectRaw('facilities.*, ilgi.ilgi_js, ilgi.ilgi_rv, ilgi.ilgi_ara, ilgi.ilgi_wa, ilgi.ilgi_yol, ilgi.ilgi_istek, talep.ilgi_talep, '.($periodColumn ? "CASE WHEN views_count > {$periodColumn} THEN views_count - {$periodColumn} ELSE 0 END" : 'views_count').' as period_views');
+            // 17 Aralık 2026: 30 günlük toplamlar artık her açılışta 1 milyon satırdan
+            // hesaplanmıyor; 5 dakikada bir yenilenen özet tablodan okunuyor (bkz. FacilityIlgiOzeti).
+            ->leftJoin('facility_ilgi_ozeti as ilgi', 'ilgi.facility_id', '=', 'facilities.id')
+            ->where(fn ($q) => $q->where('ilgi.ilgi_rv', '>', 0)->orWhere('ilgi.ilgi_js', '>', 0)->orWhere('ilgi.ilgi_istek', '>', 0)->orWhere('ilgi.ilgi_talep', '>', 0))
+            ->selectRaw('facilities.*, ilgi.ilgi_js, ilgi.ilgi_rv, ilgi.ilgi_ara, ilgi.ilgi_wa, ilgi.ilgi_yol, ilgi.ilgi_istek, ilgi.ilgi_talep, '.($periodColumn ? "CASE WHEN views_count > {$periodColumn} THEN views_count - {$periodColumn} ELSE 0 END" : 'views_count').' as period_views');
 
         if ($request->filled('city')) {
             $query->whereHas('city', fn ($q) => $q->where('slug', $request->city));
@@ -93,7 +85,7 @@ class SalesOpportunitiesController extends Controller
         if ($request->query('sirala') === 'goruntulenme') {
             $query->orderByDesc('period_views');
         } else {
-            $query->orderByRaw('coalesce(talep.ilgi_talep, 0) * 10 + coalesce(ilgi.ilgi_istek, 0) * 6 + coalesce(ilgi.ilgi_ara, 0) * 5 + coalesce(ilgi.ilgi_wa, 0) * 5 + coalesce(ilgi.ilgi_yol, 0) * 3 desc')
+            $query->orderByRaw('coalesce(ilgi.ilgi_talep, 0) * 10 + coalesce(ilgi.ilgi_istek, 0) * 6 + coalesce(ilgi.ilgi_ara, 0) * 5 + coalesce(ilgi.ilgi_wa, 0) * 5 + coalesce(ilgi.ilgi_yol, 0) * 3 desc')
                 ->orderByRaw('coalesce(ilgi.ilgi_js, 0) desc')
                 ->orderByRaw('coalesce(ilgi.ilgi_rv, 0) desc');
         }
