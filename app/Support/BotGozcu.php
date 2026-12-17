@@ -16,6 +16,8 @@ class BotGozcu
     /** Engellenmesi siteyi bozacak ağlar: arama motorları, önizleme servisleri ve Türkiye'deki internet sağlayıcıları. */
     public const KORUMALI = [
         15169 => 'Google (Googlebot)',
+        // 17 Aralık 2026: kullanıcı kararı - Google Cloud uyarı vermez, toplu engellenemez; içindeki kötü botlar adıyla engellenir (bkz. config bot_kalkani.kotu_botlar).
+        396982 => 'Google Cloud (Google\'ın kiralık sunucuları)',
         8075 => 'Microsoft (Bing)',
         13238 => 'Yandex',
         714 => 'Apple',

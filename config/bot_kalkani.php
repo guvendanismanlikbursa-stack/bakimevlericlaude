@@ -16,7 +16,8 @@ return [
 
     // 16 Kasım 2026: kullanıcının talebi - siteye yük bindiren, işimize yaramayan tarayıcı botları tamamen engellenir (403).
     // robots.txt'de de "girme" denir; robots.txt dosyasının kendisi bu botlara açık kalır.
-    'kotu_botlar' => '/ElevenlabsCrawler|SemrushBot|SiteAuditBot|PetalBot/i',
+    // 17 Aralık 2026: Reflectionbot eklendi (Google Cloud sunucularından gelen yapay zekâ veri toplayıcı).
+    'kotu_botlar' => '/ElevenlabsCrawler|SemrushBot|SiteAuditBot|PetalBot|Reflectionbot/i',
 
     // Tamamen engellenen ağlar. Kaynak: RIPE kayıtları (stat.ripe.net), AS numarasının duyurduğu adres blokları.
     'engelli_aglar' => [

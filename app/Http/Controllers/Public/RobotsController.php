@@ -19,7 +19,7 @@ Disallow: /
 
         // 16 Kasım 2026: istenmeyen tarayıcı botları (ayrıca BotKalkani ile 403 alırlar).
         $istenmeyen = [];
-        foreach (['ElevenlabsCrawler', 'SemrushBot', 'SiteAuditBot', 'PetalBot'] as $bot) {
+        foreach (['ElevenlabsCrawler', 'SemrushBot', 'SiteAuditBot', 'PetalBot', 'Reflectionbot'] as $bot) {
             array_push($istenmeyen, 'User-agent: '.$bot, 'Disallow: /', '');
         }
 
