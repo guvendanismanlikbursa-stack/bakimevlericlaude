@@ -83,6 +83,8 @@ class FacilityInterestLeadController extends Controller
             'email' => $validated['email'] ?? null,
             'message' => $validated['message'] ?? null,
             'source' => $validated['kaynak'] ?? 'form',
+            // 17 Aralık 2026: ailenin benzer kurum seçimi (formda kutu yoksa null).
+            'benzer_izni' => $request->has('benzer_kurumlar') ? $request->boolean('benzer_kurumlar') : null,
         ]);
 
         // 6 Aralık 2026: aile izin verdiyse talep en yakın 3 benzer kuruma da kopyalanır (toplam 4 kurum).

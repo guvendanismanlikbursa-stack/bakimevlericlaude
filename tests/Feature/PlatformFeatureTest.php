@@ -535,10 +535,10 @@ class PlatformFeatureTest extends TestCase
             'phone' => '05555555556',
         ])->assertNotFound();
 
-        // 15 Aralık 2026: soru artık her kurumda açık, ama misafir (giriş yapmamış) soru gönderemez.
+        // 17 Aralık 2026: misafir soru gönderebilir ama ad soyad + telefon zorunlu; eksikse kaydedilmez ('soru' hata bölmesi).
         $this->post('/site/bakimevleri/kurumlar/'.$this->rehabFacility->slug.'/soru-sor', [
             'question' => 'Boş yer var mı?',
-        ])->assertSessionHasErrors('question');
+        ])->assertSessionHasErrorsIn('soru', ['full_name']);
         $this->assertSame(0, \App\Models\FacilityQuestion::where('facility_id', $this->rehabFacility->id)->count());
 
         $this->post('/site/bakimevleri/teklif-talebi', [
@@ -10132,6 +10132,11 @@ Metin {standart_fiyat}"])->assertRedirect();
             'facility_id' => $f->id, 'full_name' => 'Tek Veli', 'phone' => '0555 765 43 21', 'benzer_kurumlar' => '0',
         ])->assertRedirect();
         $this->assertSame(1, \App\Models\FacilityInterestLead::where('full_name', 'Tek Veli')->count());
+        // 17 Aralık 2026: ailenin seçimi kaydedilir, listede sebebi görünür.
+        $this->assertFalse(\App\Models\FacilityInterestLead::where('full_name', 'Tek Veli')->value('benzer_izni'));
+        $this->assertTrue((bool) $asil->benzer_izni);
+        $this->withSession(['admin_id' => $this->admin->id])->get('/admin/ucret-bilgi-talepleri')
+            ->assertOk()->assertSee('🚫 Aile benzer kurumlara iletilmesini istemedi', false);
 
         // Hakaret / suçlama içeren mesaj benzer kurumlara kopyalanmaz; 'fiziksel' gibi kelimeler engellenmez.
         $this->assertTrue(\App\Support\KurumTalepBildirimi::uygunsuzMesajMi('Sizin Allah belanızı versin katiller'));

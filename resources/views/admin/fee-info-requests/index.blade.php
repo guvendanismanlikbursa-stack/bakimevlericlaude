@@ -110,6 +110,11 @@
                 <span style="{{ $cip }}background:#dcfce7;color:#166534;">⭐ Gerçek talep — ailenin seçtiği kurum</span>
                 @if($r['kopya_kurumlar'])
                   <span style="{{ $cip }}background:#f3f4f6;color:#374151;">+ {{ count($r['kopya_kurumlar']) }} benzer kuruma iletildi: {{ implode(', ', $r['kopya_kurumlar']) }}</span>
+                {{-- 17 Aralık 2026: kopya yoksa sebebi (ailenin formdaki seçimi kaydediliyor). --}}
+                @elseif($l->benzer_izni === false)
+                  <span style="{{ $cip }}background:#fee2e2;color:#991b1b;">🚫 Aile benzer kurumlara iletilmesini istemedi</span>
+                @elseif($l->benzer_izni === true)
+                  <span style="{{ $cip }}background:#f3f4f6;color:#374151;">Aile benzer kurumlara iletilmesini istedi; uygun benzer kurum bulunamadı</span>
                 @endif
               @endif
               @if($l->admin_whatsapp_at)<span style="{{ $cip }}background:#dcfce7;color:#166534;">💬 Deneme bağlantısı WhatsApp'tan {{ $l->admin_whatsapp_at->format('d.m H:i') }}</span>@endif
