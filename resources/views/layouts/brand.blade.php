@@ -695,7 +695,7 @@ if (new URLSearchParams(window.location.search).has('page')) {
   });
 })();
 </script>
-{{-- 1 Kasım 2026: gerçek ziyaretçi sayacı - tarayıcı başına günde bir kez (botlar betik çalıştırmadığı için sayılmaz). --}}
+{{-- 1 Kasım 2026: gerçek ziyaretçi sayacı - tarayıcı başına günde bir kez; 18 Aralık 2026'dan beri ilk gerçek harekette. --}}
 <script>
 (function () {
   try {
@@ -705,9 +705,19 @@ if (new URLSearchParams(window.location.search).has('page')) {
     if (!/^\d{4}-\d{2}-\d{2}$/.test(gun)) gun = new Date(Date.now() + 3 * 3600000).toISOString().slice(0, 10);
     var k = 'gz:{{ app()->bound('currentBrand') ? app('currentBrand')['slug'] : '' }}:' + gun;
     if (localStorage.getItem(k)) return;
-    localStorage.setItem(k, '1');
+    // 18 Aralık 2026 (kullanıcının talebi): 15 Aralık'a kadar ev internetlerinden geçen bir veri toplayıcı (doktor
+    // sayfaları, günde ~1.000) betiği çalıştırıp sayacı şişiriyordu. Artık giriş sayacıyla aynı kural: ziyaretçinin
+    // sayfadaki ilk gerçek hareketinde (kaydırma, dokunma, tıklama, fare, tuş) sayılır; otomasyon tarayıcıları hiç sayılmaz.
+    if (navigator.webdriver) return;
     var u = @json(brand_route('site-visit.beacon'));
-    if (navigator.sendBeacon) navigator.sendBeacon(u); else fetch(u, { method: 'POST', keepalive: true });
+    var gitti = false, olaylar = ['scroll', 'pointerdown', 'touchstart', 'mousemove', 'keydown', 'wheel'];
+    var gonder = function () {
+      if (gitti) return; gitti = true;
+      olaylar.forEach(function (o) { window.removeEventListener(o, gonder, true); });
+      try { if (localStorage.getItem(k)) return; localStorage.setItem(k, '1'); } catch (e) {}
+      if (navigator.sendBeacon) navigator.sendBeacon(u); else fetch(u, { method: 'POST', keepalive: true });
+    };
+    olaylar.forEach(function (o) { window.addEventListener(o, gonder, { capture: true, passive: true }); });
   } catch (e) {}
 })();
 </script>
