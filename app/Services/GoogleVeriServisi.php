@@ -31,8 +31,12 @@ class GoogleVeriServisi
 
         // 2 Aralık 2026: 30 Kasım'da Google 30 sn cevap vermedi, "son 24 saat" görevi bir kez düştü (hata maili).
         // Yalnız bağlantı/zaman aşımı hatasında 2 kez daha denenir; Google'ın hata cevapları eskisi gibi döner (throw: false).
+        // 18 Aralık 2026 (kullanıcının onayı): Search Console 11 ve 18 Aralık'ta birer kez "500 Internal error" verdi, bir
+        // sonraki saatte düzeldi ama "Ciddi" hata kaydı açtı. Google'ın geçici sunucu hatalarında (500/502/503/504) da
+        // yeniden denenir; denemelerin hepsi başarısız olursa hata eskisi gibi kaydedilir.
         return Http::timeout(30)->withOptions(['verify' => $ca ?: true])
-            ->retry(3, 3000, fn ($e) => $e instanceof \Illuminate\Http\Client\ConnectionException, throw: false);
+            ->retry(3, 3000, fn ($e) => $e instanceof \Illuminate\Http\Client\ConnectionException
+                || ($e instanceof \Illuminate\Http\Client\RequestException && in_array($e->response->status(), [500, 502, 503, 504], true)), throw: false);
     }
 
     private function token(string $kapsam): string
