@@ -27,6 +27,15 @@ class FamilyUser extends Model
         ];
     }
 
+    /**
+     * 19 Aralık 2026 (kullanıcının talebi): günlük otomatik kontrolün açtığı test hesapları (qatest.…@example.com)
+     * admin aile listesinde ve özet sayılarında görünmez.
+     */
+    public function scopeTestHaric($query)
+    {
+        return $query->where('email', 'not like', 'qatest.%@example.com');
+    }
+
     public function hasVerifiedEmail(): bool
     {
         return ! is_null($this->email_verified_at);

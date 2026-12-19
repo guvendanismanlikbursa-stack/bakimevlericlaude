@@ -13,7 +13,8 @@ use Illuminate\Support\Facades\DB;
 // OZEL e-postali kayitlar) siler - GERCEK kod hatalarina asla dokunmaz,
 // hicbir kod degisikligi yapmaz. Amac: bir hata bulunup (platform_errors'a
 // dusup, admin mail alip) incelendikten SONRA, kalintinin veritabaninda
-// sonsuza kadar birikmesini onlemek. 2 gunluk bir pencere birakilir ki
+// sonsuza kadar birikmesini onlemek. 1 gunluk bir pencere birakilir ki
+// (19 Aralık 2026: kullanıcının onayıyla 2 günden 1 güne indi, görev her gün 09:30'da çalışır)
 // (bkz. --days secenegi) inceleme icin yeterli zaman olsun.
 //
 // Kalici QA fixture'lari (qatest-daily-{brand}-claimed/-unclaimed kurumlari,
@@ -22,7 +23,7 @@ use Illuminate\Support\Facades\DB;
 // DISINDA - hicbir zaman silinmez.
 class CleanupStaleQaDebris extends Command
 {
-    protected $signature = 'platform:cleanup-stale-qa-debris {--days=2 : Bu gunden eski, gune-ozel e-postali gunluk kontrol kalintilari silinir}';
+    protected $signature = 'platform:cleanup-stale-qa-debris {--days=1 : Bu gunden eski, gune-ozel e-postali gunluk kontrol kalintilari silinir}';
 
     protected $description = 'CheckUserFlows (platform:check-user-flows) basarisiz akislarda inceleme icin biraktigi eski test-veri kalintilarini (qatest.daily.*@example.com) temizler - kod veya gercek kullanici verisine dokunmaz';
 

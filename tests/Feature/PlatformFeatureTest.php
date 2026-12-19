@@ -9682,8 +9682,19 @@ Metin {standart_fiyat}"])->assertRedirect();
         FamilyUser::create(['registered_brand' => 'bakimevleri', 'name' => 'Konumlu Aile', 'email' => 'konumlu@test.local', 'phone' => '05550000001',
             'password' => Hash::make('Aile12345!'), 'signup_lat' => 40.19, 'signup_lng' => 29.06, 'signup_city_name' => 'Bursa']);
 
+        // 19 Aralık 2026: günlük kontrolün test hesapları listede ve özet sayılarında görünmez; 1 günden eskisi silinir.
+        $qa = FamilyUser::create(['registered_brand' => 'bakimevleri', 'name' => 'QATEST Daily Aile', 'email' => 'qatest.daily.bakimevleri.20261216@example.com',
+            'phone' => '05320000000', 'password' => Hash::make('Aile12345!'), 'signup_city_name' => 'Bursa']);
         $html = $this->withSession(['admin_id' => $this->admin->id])->get('/admin/kullanicilar/aileler')->assertOk()->getContent();
         $this->assertStringContainsString('Şehre Göre Dağılım', $html);
+        $this->assertStringNotContainsString('QATEST Daily Aile', $html);
+        $this->artisan('platform:cleanup-stale-qa-debris')->assertSuccessful();
+        $this->assertDatabaseHas('family_users', ['id' => $qa->id]);
+        DB::table('family_users')->where('id', $qa->id)->update(['created_at' => now()->subHours(25)]);
+        $aileSayisi = FamilyUser::count();
+        $this->artisan('platform:cleanup-stale-qa-debris')->assertSuccessful();
+        $this->assertDatabaseMissing('family_users', ['id' => $qa->id]);
+        $this->assertSame($aileSayisi - 1, FamilyUser::count());
         $this->assertStringContainsString('Şehri bilinmiyor', $html);
         $this->assertStringContainsString('Haritada gör', $html);
         $this->assertMatchesRegularExpression('/Bursa<\/span>.*?font-black">1</s', $html);

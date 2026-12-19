@@ -21,7 +21,7 @@ class UserController extends Controller
 
     public function families(Request $request)
     {
-        $query = FamilyUser::query();
+        $query = FamilyUser::testHaric();
 
         if ($request->filled('brand')) {
             $query->where('registered_brand', $request->brand);
@@ -61,7 +61,7 @@ class UserController extends Controller
         // 18 Kasım 2026: kullanıcının talebi - aile sayıları ve şehir dağılımı (eskiden Site İstatistikleri'ndeydi) burada.
         // Şehir: kayıtta paylaşılan konumdan; konum paylaşmayanlar "şehri bilinmiyor" olarak ayrıca sayılır.
         // Liste filtreleri sayfayı yenilemeden yalnız listeyi günceller; bu yüzden özet her zaman TÜM aileler içindir.
-        $ozet = FamilyUser::query();
+        $ozet = FamilyUser::testHaric();
         $aileOzet = [
             'toplam' => (clone $ozet)->count(),
             'konumlu' => (clone $ozet)->whereNotNull('signup_lat')->count(),
