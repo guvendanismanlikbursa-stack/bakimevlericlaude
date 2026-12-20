@@ -491,6 +491,9 @@
       @foreach($ga['sc'] as $s => $v)
         <div style="border:1.5px solid #e5e7eb;border-radius:14px;padding:12px 14px;">
           <div style="font-weight:800;color:{{ $renk[$s] }};">{{ $s }}</div>
+          @if(! empty($gaHam['sc_eski'][$s]))
+            <div style="font-size:12px;color:#b45309;">Google bu sitenin verisini şu an vermiyor; rakamlar {{ \Illuminate\Support\Carbon::parse($gaHam['sc_eski'][$s])->format('d.m.Y') }} tarihine kadar.</div>
+          @endif
           @if($v)
             <div style="font-size:22px;font-weight:900;color:#111827;margin-top:4px;">{{ $sayi($v['clicks']) }} <span style="font-size:12px;font-weight:700;color:#6b7280;">tıklama</span></div>
             <div style="font-size:12.5px;color:#374151;">{{ $sayi($v['impressions']) }} gösterim · tıklama oranı %{{ number_format($v['ctr'] * 100, 1, ',', '.') }} · ort. sıra {{ number_format($v['position'], 1, ',', '.') }}</div>

@@ -57,6 +57,14 @@ class AnalitikPanelVerisi
         return 'google_ham_'.$gun.'_'.($tarih ?? now()->toDateString());
     }
 
+    /** Aynı sitenin aynı Search Console hatası saatlik görevde her saat değil, günde bir kez kaydedilir. */
+    private function gundeBirBildir(string $site, \Throwable $e): void
+    {
+        if (Cache::add('google_sc_hata_'.now()->toDateString().'_'.$site.'_'.md5(mb_substr($e->getMessage(), 0, 30)), 1, now()->endOfDay())) {
+            report($e);
+        }
+    }
+
     /** Google'dan bir dönemin ham verisini çeker ve önbelleğe yazar (zamanlanmış görev / elle yenile). */
     public function cek(int $gun): array
     {
@@ -95,11 +103,20 @@ class AnalitikPanelVerisi
         $ham['sc_bas'] = $scBas;
         $ham['sc_son'] = $scSon;
         foreach (GoogleVeriServisi::SITELER as $s) {
-            $ham['sc'][$s] = [
-                'toplam' => $this->g->aramaKonsolu($s, $scBas, $scSon)[0] ?? null,
-                'gunluk' => $this->g->aramaKonsolu($s, $scBas, $scSon, ['date'], 400),
-                'sorgu' => $this->g->aramaKonsolu($s, $scBas, $scSon, ['query'], 40),
-            ];
+            // 20 Aralık 2026 (kullanıcının onayı): bakimevibul.com'un Search Console yetkisi düşünce üç sitenin de günlük verisi
+            // yenilenmiyordu. Artık yalnız sorunlu site son başarılı verisiyle kalır, diğerleri güncellenir.
+            try {
+                $ham['sc'][$s] = [
+                    'toplam' => $this->g->aramaKonsolu($s, $scBas, $scSon)[0] ?? null,
+                    'gunluk' => $this->g->aramaKonsolu($s, $scBas, $scSon, ['date'], 400),
+                    'sorgu' => $this->g->aramaKonsolu($s, $scBas, $scSon, ['query'], 40),
+                ];
+            } catch (\Throwable $e) {
+                $this->gundeBirBildir($s, $e);
+                $eski = Cache::get('google_ham_'.$gun.'_son');
+                $ham['sc'][$s] = $eski['sc'][$s] ?? ['toplam' => null, 'gunluk' => [], 'sorgu' => []];
+                $ham['sc_eski'][$s] = $eski['sc_eski'][$s] ?? $eski['sc_son'] ?? null;   // ekranda "şu tarihe kadar" notu
+            }
         }
         Cache::put(self::anahtar($gun), $ham, now()->endOfDay());
         Cache::forever('google_ham_'.$gun.'_son', $ham);   // bugünkü çekiş olmazsa en son başarılı veri gösterilir
@@ -169,7 +186,7 @@ class AnalitikPanelVerisi
             try {
                 $sc = $this->g->aramaKonsoluSaatlik($h, now()->subDays(3)->toDateString(), now()->toDateString());
             } catch (\Throwable $e) {
-                report($e);
+                $this->gundeBirBildir($h, $e);
 
                 continue;
             }

@@ -10543,4 +10543,37 @@ Metin {standart_fiyat}"])->assertRedirect();
         $this->assertGreaterThan(3, \App\Models\KurumMailKaydi::count(), 'Ertesi gün kalanlar devam eder');
         $this->assertSame(\App\Models\KurumMailKaydi::count(), \App\Models\KurumMailKaydi::distinct('facility_id')->count('facility_id'), 'Aynı kuruma ikinci mail yok');
     }
+
+    /** 20 Aralık 2026: bir sitenin Search Console yetkisi düşünce diğer siteler yenilenir, hata günde bir kez kaydedilir. */
+    public function test_search_console_tek_site_hatasi_digerlerini_durdurmaz(): void
+    {
+        \Illuminate\Support\Facades\Cache::forever('google_ham_7_son', ['sc_son' => '2026-12-10', 'sc' => ['bakimevibul.com' => ['toplam' => ['clicks' => 5], 'gunluk' => [], 'sorgu' => []]]]);
+        $hata = fn ($site) => $site === 'bakimevibul.com' ? throw new \RuntimeException('Search Console hatası: 403 yetki yok') : null;
+        $this->mock(\App\Services\GoogleVeriServisi::class, function ($m) use ($hata) {
+            $m->shouldReceive('rapor')->andReturn([]);
+            $m->shouldReceive('aramaKonsolu')->andReturnUsing(function ($site) use ($hata) {
+                $hata($site);
+
+                return [['clicks' => 9, 'impressions' => 90]];
+            });
+            $m->shouldReceive('aramaKonsoluSaatlik')->andReturnUsing(function ($site) use ($hata) {
+                $hata($site);
+
+                return ['saatler' => [], 'eksik' => null];
+            });
+        });
+        \Illuminate\Support\Facades\Exceptions::fake();
+        $v = app(\App\Support\AnalitikPanelVerisi::class);
+        $ham = $v->cek(7);
+        $v->cekSon24();
+        $v->cekSon24();
+        $this->assertSame(9, $ham['sc']['bakimevleri.com']['toplam']['clicks']);
+        $this->assertSame(9, $ham['sc']['bakimeviara.com']['toplam']['clicks']);
+        $this->assertSame(5, $ham['sc']['bakimevibul.com']['toplam']['clicks']);
+        $this->assertSame(['bakimevibul.com' => '2026-12-10'], $ham['sc_eski']);
+        \Illuminate\Support\Facades\Exceptions::assertReportedCount(1);
+        $this->travel(1)->days();
+        $v->cekSon24();
+        \Illuminate\Support\Facades\Exceptions::assertReportedCount(2);
+    }
 }
