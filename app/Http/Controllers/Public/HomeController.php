@@ -37,7 +37,7 @@ class HomeController extends Controller
         // karsiliginda anasayfadaki DB yuku neredeyse sifira iner. Filtre
         // sonuclari (asagidaki $isFiltering blogu) bu onbellegin DISINDA,
         // her zaman canli kalir.
-        $homeCacheKey = 'home:sections:v3:'.md5(implode('|', [
+        $homeCacheKey = 'home:sections:v5:'.md5(implode('|', [
             $brand['slug'], $activeSection['slug'], (string) $request->query('featured_page', 1),
         ]));
 
@@ -68,17 +68,17 @@ class HomeController extends Controller
                 ->distinct('cities.id')->count('cities.id');
             $claimedCount = Facility::discoverable()->forBrand($brand['category_scope'])->where('is_claimed', true)->count();
 
-            // 15 Ekim 2026: kullanicinin talebi - "editor secimi/bu ay one
-            // cikanlar" vitrini icin AYRI bir sorgu ACILMAZ - zaten yukarida
-            // cekilen ilk 12 kurum icinden, odeme bazli is_featured'dan
-            // FARKLI bir sinyalle (gercek puan + yeterli yorum sayisi) sadece
-            // en iyileri secilir. Hicbiri esigi gecmezse bolum HIC gosterilmez
-            // (az sayida/zayif bir vitrin yerine, kullanicinin "az sayi asla
-            // gorunmesin" talebine uygun olarak).
-            $editorsPicks = $facilities->filter(fn ($f) => $f->is_claimed
-                && $f->rating >= 4.5
-                && ($f->approved_reviews_count + $f->google_reviews_count) >= 3
-            )->take(3)->values();
+            // 21 Aralık 2026: kullanıcının talebi - "Editör Seçimi"nde her zaman en son 360° sanal
+            // tur eklenen kurumlar yer alır (en yeni başta, en çok 3; puan/yorum şartı kaldırıldı).
+            // Her bölüm yalnız KENDİ kurumlarını gösterir (çocuk bölümünde bakımevi çıkmaz); turu yoksa bölüm gizlenir.
+            $turSirasi = Facility::sanalTurlarYenidenEskiye();
+            $editorsPicks = $turSirasi === [] ? collect() : Facility::discoverable()
+                ->forBrand($sectionScopes)
+                ->whereIn('slug', $turSirasi)
+                ->with(['city', 'category', 'images'])
+                ->get()
+                ->sortBy(fn ($f) => array_search($f->slug, $turSirasi, true))
+                ->take(3)->values();
 
             return compact('facilities', 'facilityCount', 'cityCount', 'claimedCount', 'editorsPicks');
         });

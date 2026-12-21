@@ -801,6 +801,24 @@ class Facility extends Model
         return $liste;
     }
 
+    /**
+     * Sanal turlu kurum adresleri, en son eklenen başta. Eklenme günü tur klasöründeki eklendi.txt'den
+     * (ör. "2026-12-21 13:22") okunur; yoksa index.html tarihi kullanılır. Dosya, eski bir turda sonradan
+     * yapılan düzeltmenin o turu "yeni" göstermemesi içindir.
+     */
+    public static function sanalTurlarYenidenEskiye(): array
+    {
+        $tarihler = [];
+        foreach (self::sanalTurSluglari() as $slug) {
+            $klasor = public_path('sanal-tur/'.$slug);
+            $yazili = is_file($klasor.'/eklendi.txt') ? strtotime(trim((string) file_get_contents($klasor.'/eklendi.txt'))) : false;
+            $tarihler[$slug] = $yazili ?: (int) @filemtime($klasor.'/index.html');
+        }
+        arsort($tarihler);
+
+        return array_map('strval', array_keys($tarihler));
+    }
+
     public function scopeClaimed($query)
     {
         return $query->where('is_claimed', true);
