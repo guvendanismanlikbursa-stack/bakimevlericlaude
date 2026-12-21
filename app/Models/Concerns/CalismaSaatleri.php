@@ -28,7 +28,17 @@ trait CalismaSaatleri
             return null;
         }
 
-        return array_map(fn ($v) => $v === '' ? 'Kapalı' : $v, $saatler);
+        return array_map(fn ($v) => $v === '' ? 'Kapalı' : self::saatYazimi($v), $saatler);
+    }
+
+    /**
+     * 21 Aralık 2026: elle "07.30-18.00" ya da "7:30" yazılan saatler "07:30-18:00" biçimine çevrilir;
+     * tarayıcıdaki açık/kapalı hesabı yalnız iki noktalı yazımı tanıyor, noktalı saat "Şu an kapalı" görünüyordu.
+     */
+    private static function saatYazimi(string $deger): string
+    {
+        return preg_replace_callback('/(?<!\d)(\d{1,2})\s*[.:]\s*(\d{2})(?!\d)/u',
+            fn ($m) => str_pad($m[1], 2, '0', STR_PAD_LEFT).':'.$m[2], $deger) ?? $deger;
     }
 
     /**
@@ -46,7 +56,7 @@ trait CalismaSaatleri
             if ($deger === '') {
                 return [];
             }
-            $deger = preg_replace('/\s*-\s*/u', '–', $deger);
+            $deger = preg_replace('/\s*[-–—]\s*/u', '–', self::saatYazimi($deger));
             $deger = preg_replace('/\s*,\s*/u', ', ', $deger);
             $satirlar[$gun] = mb_strtolower($deger) === '24 saat açık' ? '24 saat açık' : $deger;
         }
