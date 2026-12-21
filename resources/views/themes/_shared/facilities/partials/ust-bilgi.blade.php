@@ -1,6 +1,23 @@
 {{-- 2 Aralık 2026 (detay sayfası sadeleştirme, kullanıcı onayı): kurum sayfasının üst bilgisi - 1 durum rozeti, en fazla
      3 etiket, düzgün yazılmış ad, yer ve puan. Değişkenler show.blade.php'deki ortak hesaptan gelir ($ustDurum, $ustEtiketler,
      $ustPuan, $ustPuanGoogle, $ustYorumSayisi, $seoAd). $koyu: fotoğraf üzerindeki koyu bant mı, beyaz zemin mi. --}}
+{{-- 21 Aralık 2026 (SEO fırsatları, kullanıcı onayı): adın üstünde görünür konum satırı - il ve ilçe rehberi
+     sayfalarına bağlantı (breadcrumb JSON-LD ile aynı adımlar, ana sayfa ve kurumun kendisi hariç). --}}
+@php
+  $konumTur = ($serviceSection['slug'] ?? null) && ($facility->city->slug ?? null) ? kurum_turu_cogul($serviceSection['seo_title'] ?? $serviceSection['title']) : null;
+  $konumAdim = $konumTur ? array_values(array_filter([
+      [$facility->city->name.' '.$konumTur, brand_route('location-guide.show', ['sectionSlug' => $serviceSection['slug'], 'citySlug' => $facility->city->slug])],
+      $facility->district ? [$facility->district.' '.$konumTur, brand_route('location-guide.show', ['sectionSlug' => $serviceSection['slug'], 'citySlug' => $facility->city->slug, 'districtSlug' => \Illuminate\Support\Str::slug($facility->district)])] : null,
+  ])) : [];
+@endphp
+@if($konumAdim)
+  <nav aria-label="Konum" style="font-size:13px;margin:0 0 8px;line-height:1.5;display:flex;flex-wrap:wrap;gap:2px 6px;color:{{ $koyu ? 'rgba(255,255,255,.75)' : '#6b7280' }};">
+    @foreach($konumAdim as $i => $adim)
+      @if($i)<span aria-hidden="true">›</span>@endif
+      <a href="{{ $adim[1] }}" style="color:{{ $koyu ? '#ffffff' : '#4b5563' }};text-decoration:underline;text-underline-offset:2px;">{{ $adim[0] }}</a>
+    @endforeach
+  </nav>
+@endif
 @if($ustDurum || $ustEtiketler)
   <div class="flex items-center gap-2 mb-3 flex-wrap">
     @if($ustDurum)<span class="text-xs font-black px-2 py-1 rounded-full" style="{{ $ustDurum[1] }}">{{ $ustDurum[0] }}</span>@endif

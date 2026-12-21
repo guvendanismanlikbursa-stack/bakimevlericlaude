@@ -9775,6 +9775,8 @@ Metin {standart_fiyat}"])->assertRedirect();
             $satir('ankara huzurevi fiyatları', 'https://www.bakimevleri.com/fiyat-rehberi/yasli-bakim/ankara/', 0, 40, 16),
             // kurum adıyla arama, ilk sayfada ama tıklanmıyor
             $satir('özel lotus kreş selçuklu', 'https://bakimevleri.com/kurumlar/ozel-lotus-kres', 0, 190, 8.3),
+            // 21 Aralık 2026: kurum adı yer adıyla aynı ("Lotus" ilçe gibi) -> genel sayılmaz, kurum adı aramasıdır
+            $satir('lotus kreş', 'https://bakimevleri.com/kurumlar/ozel-lotus-kres', 0, 120, 4.0),
             // artık kurum olmayan adres (doktor bölümüne taşınmış) -> hiçbir listeye girmez
             $satir('tasinmis fizyoterapist', 'https://bakimevleri.com/kurumlar/tasinmis-fizyoterapist', 0, 900, 6.0),
             // kurum adı, 2. sayfa eşiği
@@ -9785,12 +9787,14 @@ Metin {standart_fiyat}"])->assertRedirect();
             // eski /site/ adresi: yalnız bilgi
             $satir('duru engelli bakım merkezi', 'https://bakimevleri.com/site/bakimevibul/kurumlar/duru', 0, 486, 11.4),
         ]));
+        \App\Models\City::firstOrCreate(['slug' => 'lotus'], ['name' => 'Lotus']);
         $v = app(\App\Support\SeoFirsatlari::class)->cek();
         $x = $v['siteler']['bakimevleri.com'];
         $this->assertCount(1, $x['genel']);
         $this->assertSame(['ankara huzurevi fiyatları', 100, 2, 14.8], [$x['genel'][0]['sorgu'], $x['genel'][0]['gos'], $x['genel'][0]['tik'], $x['genel'][0]['sira']]);
         $this->assertStringContainsString('İlk sayfada değiliz', $x['genel'][0]['oneri']);
-        $this->assertSame(['özel lotus kreş selçuklu'], array_column($x['az_tik'], 'sorgu'));
+        $this->assertSame(['özel lotus kreş selçuklu', 'lotus kreş'], array_column($x['az_tik'], 'sorgu'));
+        $this->assertTrue($x['az_tik'][1]['bekliyor']);
         $this->assertSame(['avrupa ada rehabilitasyon', 'ankara huzurevi fiyatları'], array_column($x['yakin'], 'sorgu'));   // az_tik'tekiler tekrar edilmez
         $tum = json_encode($x, JSON_UNESCAPED_UNICODE);
         $this->assertStringNotContainsString('ferhat', $tum);
@@ -9804,6 +9808,7 @@ Metin {standart_fiyat}"])->assertRedirect();
         $this->assertStringContainsString('“ankara huzurevi fiyatları”', $html);
         $this->assertStringContainsString('beklenen ~', $html);
         $this->assertStringContainsString('486 görünme', $html);
+        $this->assertStringContainsString('Yapıldı, sonuç bekleniyor', $html);
     }
 
     // 18 Kasım 2026: gece açıklama görevi "formu kullanarak" kalıbını tanımadığı için aynı cümleyi her gece ekliyordu.
@@ -9972,6 +9977,9 @@ Metin {standart_fiyat}"])->assertRedirect();
         $html = $this->get('/site/bakimevleri/kurumlar/'.$f->slug)->assertOk()->getContent();
         $this->assertStringContainsString('/rehber/', $html);
         $this->assertMatchesRegularExpression('/bölgesindeki tüm [^<]+ →/u', $html);
+        // 21 Aralık 2026: adın üstündeki görünür konum satırı.
+        $this->assertStringContainsString('<nav aria-label="Konum"', $html);
+        $this->assertStringContainsString($f->city->name.' ', $html);
     }
 
     // 9 Kasım 2026: fiyat sayfasında yalnız resmi ücret bilgisi - İstanbul huzurevi taban-tavanı, tablosu olmayan ilde açıklama, rehabilitasyonda MEB desteği.

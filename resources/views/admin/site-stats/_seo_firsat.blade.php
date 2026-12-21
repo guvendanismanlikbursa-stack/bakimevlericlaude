@@ -7,7 +7,8 @@
     $seoListe = function (string $tur) use ($seo, $seoSiteler) {
         $hepsi = [];
         foreach ($seoSiteler as $s) { foreach ($seo['siteler'][$s][$tur] ?? [] as $r) { $hepsi[] = $r + ['site' => $s]; } }
-        usort($hepsi, fn ($a, $b) => $b['gos'] <=> $a['gos']);
+        // 21 Aralık 2026: yapılacak işler üstte; yapılmış ve sonucu beklenenler (bekliyor) altta, soluk.
+        usort($hepsi, fn ($a, $b) => [! empty($a['bekliyor']), $b['gos']] <=> [! empty($b['bekliyor']), $a['gos']]);
         return array_slice($hepsi, 0, 25);
     };
     $seoSay = fn (string $tur) => array_sum(array_map(fn ($s) => $seo['siteler'][$s]['sayilar'][$tur] ?? 0, $seoSiteler));
@@ -29,7 +30,10 @@
         <summary style="cursor:pointer;font-size:14.5px;font-weight:800;color:#111827;">{{ $baslik }} <span style="font-size:12.5px;font-weight:700;color:#6b7280;">({{ $sayi($seoSay($tur)) }} arama{{ $seoSay($tur) > 25 ? ', en çok görünen 25' : '' }})</span></summary>
         <div style="font-size:12.5px;color:#6b7280;margin:6px 0 8px;line-height:1.55;">{{ $aciklama }}</div>
         @forelse($liste as $r)
-          <div style="border-top:1px solid #f1f5f9;padding:9px 0;">
+          @if(! empty($r['bekliyor']) && ($loop->first || empty($liste[$loop->index - 1]['bekliyor'])))
+            <div style="font-size:12.5px;font-weight:800;color:#6b7280;margin:10px 0 2px;padding-top:8px;border-top:2px dashed #e5e7eb;">✓ Yapıldı, sonuç bekleniyor — şimdilik iş yok</div>
+          @endif
+          <div style="border-top:1px solid #f1f5f9;padding:9px 0;{{ ! empty($r['bekliyor']) ? 'opacity:.55;' : '' }}">
             <div style="display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 10px;">
               <span style="font-size:14px;font-weight:800;color:#111827;overflow-wrap:anywhere;">“{{ $r['sorgu'] }}”</span>
               @if($gaSite === 'hepsi')<span style="font-size:11.5px;font-weight:800;color:{{ $renk[$r['site']] ?? '#6b7280' }};">{{ $r['site'] }}</span>@endif
