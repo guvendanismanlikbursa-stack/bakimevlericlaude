@@ -764,12 +764,41 @@ class Facility extends Model
         // is_claimed katmanlarindan SONRA, rating'den ONCE) - odeme yapan/
         // sahiplenen bir kurumun onune ASLA gecmez, sadece ayni katmandaki
         // kurumlar arasinda gercek fotografi olan hafifce one cikar.
+        // 21 Aralık 2026: kullanıcının talebi - önce kurum türü (anlaşmalı > üye >
+        // sahipli > ön kayıtlı) aynen kalır; HER türün kendi içinde 360° sanal turu
+        // olan > tanıtım videosu olan > görsel sayısı çok olan > puan sırası uygulanır.
+        $turlar = self::sanalTurSluglari();
+        $turSql = $turlar ? 'facilities.slug IN ('.implode(',', array_fill(0, count($turlar), '?')).')' : '(1 = 0)';   // düz "0" sütun numarası sanılır
+
         return $query
             ->orderByDesc('is_broker_managed')
             ->orderByRaw('(is_featured OR (is_subscribed AND subscription_paid_until >= ?)) DESC', [now()->toDateString()])
             ->orderByDesc('is_claimed')
-            ->orderByRaw("EXISTS (SELECT 1 FROM facility_images fi WHERE fi.facility_id = facilities.id AND fi.path NOT LIKE 'facilities/demo/%') DESC")
+            ->orderByRaw($turSql.' DESC', $turlar)
+            ->orderByRaw("(facilities.video_path IS NOT NULL AND facilities.video_path <> '') DESC")
+            ->orderByRaw("(SELECT COUNT(*) FROM facility_images fi WHERE fi.facility_id = facilities.id AND fi.path NOT LIKE 'facilities/demo/%') DESC")
             ->orderByDesc('rating');
+    }
+
+    /**
+     * 21 Aralık 2026: sanal turlar veritabanında değil, public/sanal-tur/{slug}/index.html
+     * klasörü olarak durur (yeni tur = klasör yükle). Sıralama için o klasörlerin
+     * adları okunur; istek başına bir kez.
+     */
+    public static function sanalTurSluglari(): array
+    {
+        static $liste = null;
+        if ($liste === null) {
+            $liste = [];
+            foreach (glob(public_path('sanal-tur/*/index.html')) ?: [] as $dosya) {
+                $ad = basename(dirname($dosya));
+                if ($ad !== '' && $ad[0] !== '.') {
+                    $liste[] = $ad;
+                }
+            }
+        }
+
+        return $liste;
     }
 
     public function scopeClaimed($query)
