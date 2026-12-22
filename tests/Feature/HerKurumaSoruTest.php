@@ -54,16 +54,25 @@ class HerKurumaSoruTest extends TestCase
             ->post('/site/bakimevleri/kurumlar/'.$slug.'/soru-sor', ['question' => $soru]);
     }
 
-    public function test_misafir_soru_soramaz_sayfada_hesap_ac_daveti_gorur(): void
+    // 17 Aralık 2026 (kullanıcı kararı): Soru Sor girişsiz açık; misafir ad soyad + telefon yazmadan soru gönderemez,
+    // yazınca soru kaydedilir ve hiçbir aile hesabına bağlanmaz. Hatalar ayrı "soru" torbasında.
+    public function test_misafir_ad_telefonla_soru_sorar_eksikse_uyari_alir(): void
     {
-        $this->post('/site/bakimevleri/kurumlar/papatya-huzurevi/soru-sor', ['question' => 'Boş yeriniz var mı?'])
-            ->assertSessionHasErrors('question');
+        $this->from('/site/bakimevleri/kurumlar/papatya-huzurevi')
+            ->post('/site/bakimevleri/kurumlar/papatya-huzurevi/soru-sor', ['question' => 'Boş yeriniz var mı?'])
+            ->assertSessionHasErrors(['full_name', 'phone'], null, 'soru');
         $this->assertSame(0, FacilityQuestion::count());
 
         $this->get('/site/bakimevleri/kurumlar/papatya-huzurevi')->assertOk()
             ->assertSee('id="sorular"', false)
-            ->assertSee('Bu kuruma sorunuzu iletmek için ücretsiz aile hesabı açın', false)
-            ->assertSee('donus=%2Fsite%2Fbakimevleri%2Fkurumlar%2Fpapatya-huzurevi%23sorular', false);
+            ->assertSee('placeholder="Telefon (05xx xxx xx xx)"', false);
+
+        $this->from('/site/bakimevleri/kurumlar/papatya-huzurevi')
+            ->post('/site/bakimevleri/kurumlar/papatya-huzurevi/soru-sor', ['question' => 'Boş yeriniz var mı?', 'full_name' => 'Misafir Aile', 'phone' => '0555 444 33 22'])
+            ->assertSessionHas('success');
+        $this->assertSame(1, FacilityQuestion::count());
+        $this->assertNull(FacilityQuestion::first()->family_user_id);
+        $this->assertNull(FacilityInterestLead::where('source', 'soru')->firstOrFail()->family_user_id);
     }
 
     public function test_on_kayitli_kuruma_soru_admin_listesine_talep_olarak_duser(): void
@@ -122,7 +131,7 @@ class HerKurumaSoruTest extends TestCase
         $this->assertSame(5, FacilityQuestion::count());
 
         $this->kurumOlustur('kurum-6', $sehir, $kat);
-        $this->sor('kurum-6')->assertSessionHasErrors('question');
+        $this->sor('kurum-6')->assertSessionHasErrors('question', null, 'soru');
         $this->assertSame(5, FacilityQuestion::count());
     }
 

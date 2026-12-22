@@ -9,7 +9,7 @@ use Illuminate\Database\Eloquent\Model;
 class FacilityInterestLead extends Model
 {
     protected $fillable = [
-        'facility_id', 'brand', 'full_name', 'phone', 'email', 'message', 'source', 'status', 'sent_to_facility_at',
+        'facility_id', 'family_user_id', 'brand', 'full_name', 'phone', 'email', 'message', 'source', 'status', 'sent_to_facility_at',
         'admin_whatsapp_at', 'admin_islem_at', 'kurum_mail_at', 'kurum_mail_hata', 'kurum_goruldu_at',
         'benzer_kaynak_id', 'kurum_ozet_at', 'benzer_izni',
     ];
@@ -23,6 +23,7 @@ class FacilityInterestLead extends Model
         'kurum_ozet_at' => 'datetime',
         'benzer_kaynak_id' => 'integer',
         'benzer_izni' => 'boolean',
+        'family_user_id' => 'integer',
     ];
 
     /**
@@ -63,6 +64,12 @@ class FacilityInterestLead extends Model
     public function benzerKaynak()
     {
         return $this->belongsTo(self::class, 'benzer_kaynak_id');
+    }
+
+    /** 22 Aralık 2026: talebi gönderen aile hesabı (misafirse boş). */
+    public function familyUser()
+    {
+        return $this->belongsTo(FamilyUser::class);
     }
 
     public function facility()

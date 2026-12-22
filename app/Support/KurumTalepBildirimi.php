@@ -227,7 +227,7 @@ class KurumTalepBildirimi
                 continue;
             }
             $kopyalar->push(FacilityInterestLead::create([
-                'facility_id' => $k->id, 'brand' => $lead->brand, 'full_name' => $lead->full_name, 'phone' => $lead->phone,
+                'facility_id' => $k->id, 'family_user_id' => $lead->family_user_id, 'brand' => $lead->brand, 'full_name' => $lead->full_name, 'phone' => $lead->phone,
                 'email' => $lead->email, 'message' => $lead->message, 'source' => 'benzer', 'benzer_kaynak_id' => $lead->id,
             ]));
         }

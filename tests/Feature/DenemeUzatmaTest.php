@@ -45,7 +45,8 @@ class DenemeUzatmaTest extends TestCase
         $f = $this->kurum->fresh();
         $this->assertNotNull($f->deneme_uzatma_at);
         $this->assertTrue($f->denemeIlkTalebiBekliyor());
-        $this->assertSame(2099, $f->trial_ends_at->year);
+        // 16 Aralık 2026: TIMESTAMP sınırı yüzünden uzatma bitişi 2099 değil 2037 sonu (bkz. DenemeUzatma::UZATMA_BITIS).
+        $this->assertSame(2037, $f->trial_ends_at->year);
         Mail::assertSent(KurumDenemeHatirlatmaMail::class, fn ($m) => $m->tur === 'uzatildi');
         Mail::assertNotSent(KurumDenemeHatirlatmaMail::class, fn ($m) => $m->tur === 'kaldi');
 

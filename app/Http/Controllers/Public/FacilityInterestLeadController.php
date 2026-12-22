@@ -75,8 +75,12 @@ class FacilityInterestLeadController extends Controller
                 ->with('success', 'Talebiniz zaten alındı — ortalama 30 dakika - 1 saat içinde size dönüş yapılacaktır.');
         }
 
+        // 22 Aralık 2026 (kullanıcı kararı): giriş yapmış aile varsa talep onun hesabına bağlanır (panelinde görünür).
+        $aileId = ($id = $request->session()->get('family_user_id')) && \App\Models\FamilyUser::whereKey($id)->exists() ? (int) $id : null;
+
         $lead = FacilityInterestLead::create([
             'facility_id' => $facility->id,
+            'family_user_id' => $aileId,
             'brand' => $brand['slug'],
             'full_name' => $validated['full_name'],
             'phone' => $validated['phone'],

@@ -48,9 +48,12 @@ class DashboardController extends Controller
 
         // 14 Agustos 2026: kullanicinin talebi - "kayitli arama" ozelligi,
         // bkz. Family\SavedSearchController.
+        // 22 Aralık 2026 (kullanıcı kararı): ön kayıtlı kurumlara gönderilen bilgi/fiyat talepleri de panelde görünür.
+        $ilgiTalepleri = $family->interestLeads()->with('facility:id,name,slug')->latest()->limit(50)->get();
+
         $savedSearches = $family->savedSearches()->where('brand', $brand['slug'])->latest()->get();
 
-        return view("themes.{$brand['theme']}.family.dashboard", compact('family', 'requests', 'stats', 'savedSearches'));
+        return view("themes.{$brand['theme']}.family.dashboard", compact('family', 'requests', 'stats', 'savedSearches', 'ilgiTalepleri'));
     }
 
     public function acceptQuote(Request $request)

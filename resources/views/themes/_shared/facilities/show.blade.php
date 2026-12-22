@@ -1330,6 +1330,8 @@
             <button type="button" data-ilgi-ac="whatsapp" data-kurum-iletisim="whatsapp-istek" style="display:flex;align-items:center;justify-content:center;gap:6px;border-radius:12px;padding:12px 10px;font-weight:900;font-size:14px;color:#fff;background:#1fa855;border:0;cursor:pointer;">💬 WhatsApp</button>
           </div>
           <dialog id="ilgi-pencere" aria-labelledby="ilgi-pencere-baslik" style="border:0;border-radius:18px;padding:0;width:min(92vw,420px);box-shadow:0 30px 80px rgba(0,0,0,.35);">
+            {{-- 22 Aralık 2026 (kullanıcı kararı): giriş yapmış ailenin adı/telefonu/e-postası formlarda dolu gelir. --}}
+            @php $ilgiAilesi ??= session('family_user_id') ? \App\Models\FamilyUser::find(session('family_user_id')) : null; @endphp
             <form method="POST" action="{{ route('facility-interest-leads.store') }}" data-ilgi-formu style="padding:22px;display:grid;gap:10px;">
               @csrf
               <div style="position:absolute;left:-9999px;top:-9999px;" aria-hidden="true"><label for="hp-website-pencere">Web siteniz</label><input type="text" id="hp-website-pencere" name="website" tabindex="-1" autocomplete="off"></div>
@@ -1341,9 +1343,9 @@
               </div>
               <p style="margin:0;font-size:14px;color:#4b5563;line-height:1.5;">Bu kurumun iletişim bilgileri henüz doğrulanmadı. Adınızı ve telefonunuzu bırakın, <b>talebiniz kuruma iletilir</b>.</p>
               <label for="pencere-ad" class="sr-only">Adınız Soyadınız</label>
-              <input type="text" id="pencere-ad" name="full_name" placeholder="Adınız Soyadınız" required autocomplete="name" style="border:1px solid #d1d5db;border-radius:10px;padding:10px 12px;font-size:15px;width:100%;">
+              <input type="text" id="pencere-ad" name="full_name" value="{{ old('full_name', $ilgiAilesi?->name) }}" placeholder="Adınız Soyadınız" required autocomplete="name" style="border:1px solid #d1d5db;border-radius:10px;padding:10px 12px;font-size:15px;width:100%;">
               <label for="pencere-tel" class="sr-only">Telefon</label>
-              <input type="tel" id="pencere-tel" name="phone" placeholder="Telefon (örn. 0532 123 45 67)" required autocomplete="tel" inputmode="tel" style="border:1px solid #d1d5db;border-radius:10px;padding:10px 12px;font-size:15px;width:100%;">
+              <input type="tel" id="pencere-tel" name="phone" value="{{ old('phone', $ilgiAilesi?->phone) }}" placeholder="Telefon (örn. 0532 123 45 67)" required autocomplete="tel" inputmode="tel" style="border:1px solid #d1d5db;border-radius:10px;padding:10px 12px;font-size:15px;width:100%;">
               <label for="pencere-not" class="sr-only">Notunuz (isteğe bağlı)</label>
               <textarea id="pencere-not" name="message" rows="2" placeholder="Notunuz (isteğe bağlı)" style="border:1px solid #d1d5db;border-radius:10px;padding:10px 12px;font-size:15px;width:100%;"></textarea>
               {{-- 6 Aralık 2026 (kullanıcı kararı): varsayılan işaretli; aile kaldırabilir. Talep en yakın 3 benzer kuruma da iletilir. --}}
@@ -1388,6 +1390,7 @@
             <p class="text-sm mt-1" style="color:#15803d;">Ortalama 30 dakika - 1 saat içinde size dönüş yapılacaktır. Bu kurum için yeniden form göndermenize gerek yok.</p>
           </div>
         @else
+        @php $ilgiAilesi ??= session('family_user_id') ? \App\Models\FamilyUser::find(session('family_user_id')) : null; @endphp
         <form method="POST" action="{{ route('facility-interest-leads.store') }}" class="space-y-3" data-ilgi-formu>
           @csrf
           @include('themes._shared.partials.honeypot')
@@ -1398,11 +1401,11 @@
             <div role="alert" class="rounded-lg p-3 text-sm font-semibold" style="background:#fef2f2;color:#b91c1c;">@foreach(['full_name', 'phone', 'email', 'message'] as $hataAlani)@if($errors->has($hataAlani))<div>{{ $errors->first($hataAlani) }}</div>@endif @endforeach</div>
           @endif
           <label for="lead-full-name" class="sr-only">Adınız Soyadınız</label>
-          <input type="text" id="lead-full-name" name="full_name" value="{{ old('full_name') }}" placeholder="Adınız Soyadınız" required class="border rounded-lg px-3 py-2 w-full">
+          <input type="text" id="lead-full-name" name="full_name" value="{{ old('full_name', $ilgiAilesi?->name) }}" placeholder="Adınız Soyadınız" required class="border rounded-lg px-3 py-2 w-full">
           <label for="lead-phone" class="sr-only">Telefon</label>
-          <input type="tel" id="lead-phone" name="phone" value="{{ old('phone') }}" placeholder="Telefon (örn. 0532 123 45 67)" required autocomplete="tel" inputmode="tel" class="border rounded-lg px-3 py-2 w-full">
+          <input type="tel" id="lead-phone" name="phone" value="{{ old('phone', $ilgiAilesi?->phone) }}" placeholder="Telefon (örn. 0532 123 45 67)" required autocomplete="tel" inputmode="tel" class="border rounded-lg px-3 py-2 w-full">
           <label for="lead-email" class="sr-only">E-posta (opsiyonel)</label>
-          <input type="email" id="lead-email" name="email" value="{{ old('email') }}" placeholder="E-posta (opsiyonel)" class="border rounded-lg px-3 py-2 w-full">
+          <input type="email" id="lead-email" name="email" value="{{ old('email', $ilgiAilesi?->email) }}" placeholder="E-posta (opsiyonel)" class="border rounded-lg px-3 py-2 w-full">
           <label for="lead-message" class="sr-only">Mesajınız (opsiyonel)</label>
           <textarea id="lead-message" name="message" placeholder="Mesajınız (opsiyonel)" rows="2" class="border rounded-lg px-3 py-2 w-full">{{ old('message') }}</textarea>
           {{-- 6 Aralık 2026 (kullanıcı kararı): varsayılan işaretli; aile kaldırabilir. Talep en yakın 3 benzer kuruma da iletilir. --}}

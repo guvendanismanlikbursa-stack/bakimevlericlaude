@@ -94,6 +94,7 @@ class FacilityQuestionController extends Controller
         $sahipli = $facility->is_claimed && ! $facility->is_broker_managed;
         $lead = FacilityInterestLead::create([
             'facility_id' => $facility->id,
+            'family_user_id' => $family?->id,
             'brand' => $brand['slug'],
             'full_name' => $ad,
             'phone' => $telefon,

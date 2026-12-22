@@ -575,6 +575,32 @@ class PlatformFeatureTest extends TestCase
             ->assertSee('Bilgi ve Fiyat Talep Et');
     }
 
+    // 22 Aralık 2026 (kullanıcı kararı): giriş yapmış ailenin ilgi talebi hesabına bağlanır, formu dolu gelir ve panelinde görünür;
+    // misafir talebi kimseye bağlanmaz.
+    public function test_logged_in_family_interest_lead_is_linked_and_listed_in_panel(): void
+    {
+        $f = $this->rehabFacility;
+        $sayfa = '/site/bakimevleri/kurumlar/'.$f->slug;
+        $this->withSession(['family_user_id' => $this->family->id])->get($sayfa)->assertOk()
+            ->assertSee('value="Demo Aile"', false)->assertSee('value="05550000000"', false);
+        $this->flushSession();
+        $this->get($sayfa)->assertOk()->assertDontSee('value="Demo Aile"', false);
+
+        $this->withSession(['family_user_id' => $this->family->id])->from($sayfa)
+            ->post('/site/bakimevleri/kurum-ilgi-talebi', ['facility_id' => $f->id, 'full_name' => 'Demo Aile', 'phone' => '0555 000 00 00', 'benzer_kurumlar' => '0'])
+            ->assertRedirect()->assertSessionHas('success');
+        $lead = \App\Models\FacilityInterestLead::where('full_name', 'Demo Aile')->firstOrFail();
+        $this->assertSame($this->family->id, $lead->family_user_id);
+
+        $this->flushSession();
+        $this->from($sayfa)->post('/site/bakimevleri/kurum-ilgi-talebi', ['facility_id' => $f->id, 'full_name' => 'Misafir Veli', 'phone' => '0555 999 88 77', 'benzer_kurumlar' => '0'])
+            ->assertRedirect();
+        $this->assertNull(\App\Models\FacilityInterestLead::where('full_name', 'Misafir Veli')->firstOrFail()->family_user_id);
+
+        $this->withSession(['family_user_id' => $this->family->id])->get('/site/bakimevibul/aile/panel')->assertOk()
+            ->assertSee('Bilgi ve Fiyat Taleplerim')->assertSee($f->name)->assertDontSee('Henüz teklif talebiniz yok');
+    }
+
     // 28 Ekim 2026: bir veli ilgi formunu 37 kez gönderdi - aynı oturumda aynı kuruma tek talep,
     // kişiye "talebiniz alındı" kutusu, bildirim yanıttan sonra ve yalnızca bir kez.
     public function test_interest_lead_is_created_once_per_session_and_shows_sent_box(): void

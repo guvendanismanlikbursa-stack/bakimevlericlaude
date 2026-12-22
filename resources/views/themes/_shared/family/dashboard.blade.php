@@ -115,7 +115,40 @@
     </div>
   @endif
 
-  @if($requests->isEmpty())
+  {{-- 22 Aralık 2026 (kullanıcı kararı): ön kayıtlı kurumlara gönderilen "Bilgi ve Fiyat Talep Et" talepleri. --}}
+  @if(($ilgiTalepleri ?? collect())->isNotEmpty())
+    <div class="bg-white rounded-lg shadow-sm border border-gray-100 p-5 mb-8">
+      <h2 class="font-bold text-lg mb-1">📩 Bilgi ve Fiyat Taleplerim</h2>
+      <p class="text-sm text-gray-500 mb-4">Bu kurumlara bilgi ve fiyat talebiniz iletildi. Kurum ya da ekibimiz sizi telefonla arayacak.</p>
+      <div class="space-y-2">
+        @foreach($ilgiTalepleri as $ilgi)
+          <div class="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-gray-100 bg-gray-50 px-4 py-3">
+            <div class="min-w-0">
+              @if($ilgi->facility)
+                <a href="{{ brand_route('facilities.show', ['slug' => $ilgi->facility->slug]) }}" class="text-sm font-semibold text-gray-900 hover:underline">{{ $ilgi->facility->name }}</a>
+              @else
+                <span class="text-sm font-semibold text-gray-500">Kurum artık yayında değil</span>
+              @endif
+              <div class="text-xs text-gray-500 mt-0.5">
+                {{ $ilgi->created_at?->format('d.m.Y H:i') }}
+                @if($ilgi->source === 'benzer') · benzer kurum olarak iletildi @elseif($ilgi->source === 'soru') · soru @endif
+              </div>
+            </div>
+            @php
+              $ilgiDurum = match ($ilgi->status) {
+                  'iletisime_gecildi', 'anlasmali_oldu' => ['Görüşüldü', 'bg-green-100 text-green-800'],
+                  'ilgilenmiyor' => ['Kapandı', 'bg-gray-200 text-gray-700'],
+                  default => [$ilgi->sent_to_facility_at || $ilgi->kurum_mail_at ? 'Kuruma iletildi' : 'Alındı', 'bg-blue-100 text-blue-800'],
+              };
+            @endphp
+            <span class="text-xs font-semibold rounded-full px-3 py-1 whitespace-nowrap {{ $ilgiDurum[1] }}">{{ $ilgiDurum[0] }}</span>
+          </div>
+        @endforeach
+      </div>
+    </div>
+  @endif
+
+  @if($requests->isEmpty() && ($ilgiTalepleri ?? collect())->isEmpty())
     <div class="bg-white rounded-lg shadow-sm border border-dashed border-gray-300 p-8 text-center">
       <h2 class="font-bold text-lg">Henüz teklif talebiniz yok</h2>
       <p class="text-gray-500 text-sm mt-2">Kurum sayfalarından ücret bilgisi isteyerek uygun kurumlardan teklif alabilirsiniz.</p>

@@ -51,6 +51,12 @@ class FamilyUser extends Model
         return $this->hasMany(FamilySavedFacility::class);
     }
 
+    /** 22 Aralık 2026: ailenin ön kayıtlı kurumlara gönderdiği bilgi/fiyat talepleri. */
+    public function interestLeads()
+    {
+        return $this->hasMany(FacilityInterestLead::class);
+    }
+
     public function savedSearches()
     {
         return $this->hasMany(FamilySavedSearch::class);
