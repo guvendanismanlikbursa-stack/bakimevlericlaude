@@ -4765,6 +4765,37 @@ class PlatformFeatureTest extends TestCase
         ], $overrides);
     }
 
+    // 22 Aralık 2026: kullanıcının talebi - kurum e-postası yönetici formundan ve kurum panelinden yazılabilsin.
+    public function test_kurum_epostasi_admin_ve_kurum_panelinden_guncellenir(): void
+    {
+        $this->withSession(['admin_id' => $this->admin->id])
+            ->get('/admin/kurumlar/'.$this->rehabFacility->id.'/edit')->assertOk()->assertSee('name="email"', false);
+        $this->withSession(['admin_id' => $this->admin->id])
+            ->put('/admin/kurumlar/'.$this->rehabFacility->id, $this->adminFacilityUpdatePayload($this->rehabFacility, ['email' => ' Info@Kurum-Ornek.com ']))
+            ->assertRedirect()->assertSessionHasNoErrors();
+        $this->assertSame('info@kurum-ornek.com', $this->rehabFacility->fresh()->email);
+
+        $this->withSession(['admin_id' => $this->admin->id])
+            ->put('/admin/kurumlar/'.$this->rehabFacility->id, $this->adminFacilityUpdatePayload($this->rehabFacility, ['email' => 'gecersiz-adres']))
+            ->assertSessionHasErrors(['email' => 'E-posta adresi geçerli değil (örnek: info@kurumadi.com).']);
+        $this->assertSame('info@kurum-ornek.com', $this->rehabFacility->fresh()->email);
+
+        // E-posta alanı gönderilmeyen kayıt mevcut adresi silmez.
+        $this->withSession(['admin_id' => $this->admin->id])
+            ->put('/admin/kurumlar/'.$this->rehabFacility->id, $this->adminFacilityUpdatePayload($this->rehabFacility, ['vacancy_general' => '1']))
+            ->assertRedirect();
+        $this->assertSame('info@kurum-ornek.com', $this->rehabFacility->fresh()->email);
+
+        $this->withSession(['facility_user_id' => $this->facilityUser->id])
+            ->get('/site/bakimeviara/kurum-panel/profil')->assertOk()->assertSee('Kurum e-postası');
+        $this->withSession(['facility_user_id' => $this->facilityUser->id])
+            ->put('/site/bakimeviara/kurum-panel/profil', [
+                'name' => $this->childFacility->name, 'city_id' => $this->city->id, 'email' => 'Iletisim@CocukKurum.com',
+            ])->assertRedirect()->assertSessionHasNoErrors();
+        $this->assertSame('iletisim@cocukkurum.com', $this->childFacility->fresh()->email);
+        $this->get('/site/bakimeviara/kurumlar/'.$this->childFacility->slug)->assertDontSee('iletisim@cocukkurum.com');
+    }
+
     public function test_admin_can_set_vacancy_for_facility_with_no_facility_user_account(): void
     {
         // 1 Eylul 2026: kullanicinin bildirdigi denetimde bulunan gercek

@@ -270,6 +270,13 @@
     <input type="text" name="phone" value="{{ old('phone', $facility->phone) }}" class="border rounded-lg px-3 py-2 w-full mt-1">
   </div>
 
+  {{-- 22 Aralık 2026: kullanıcının talebi - kurumun e-postası (talep ve mesaj mailleri buraya gider; sitede gösterilmez). --}}
+  <div>
+    <label class="text-sm font-medium">E-posta</label>
+    <input type="email" name="email" value="{{ old('email', $facility->email) }}" placeholder="info@kurumadi.com" maxlength="150" class="border rounded-lg px-3 py-2 w-full mt-1">
+    @error('email')<p class="text-xs text-red-600 mt-1">{{ $message }}</p>@enderror
+  </div>
+
   {{-- 30 Ekim 2026: kullanıcının talebi - kurumun kendi internet sitesi kayıt kartından girilebilsin. --}}
   <div>
     <label class="text-sm font-medium">İnternet sitesi</label>

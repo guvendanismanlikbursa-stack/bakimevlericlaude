@@ -70,6 +70,13 @@
       <label for="profile-phone" class="text-sm font-medium">Telefon</label>
       <input type="text" id="profile-phone" name="phone" value="{{ old('phone', $facility->phone) }}" class="border rounded-lg px-3 py-2 w-full mt-1">
     </div>
+    {{-- 22 Aralık 2026: kullanıcının talebi - kurum e-postası; aile talepleri ve bildirimler buraya gider, sitede gösterilmez. --}}
+    <div>
+      <label for="profile-email" class="text-sm font-medium">Kurum e-postası</label>
+      <input type="email" id="profile-email" name="email" value="{{ old('email', $facility->email) }}" placeholder="info@kurumadi.com" maxlength="150" class="border rounded-lg px-3 py-2 w-full mt-1">
+      <p class="text-xs text-gray-500 mt-1">Sitede gösterilmez; talep ve bilgilendirme mailleri bu adrese gönderilir.</p>
+      @error('email')<p class="text-xs text-red-600 mt-1">{{ $message }}</p>@enderror
+    </div>
     <div>
       <label for="profile-capacity" class="text-sm font-medium">Kapasite</label>
       <input type="number" id="profile-capacity" name="capacity" value="{{ old('capacity', $facility->capacity) }}" class="border rounded-lg px-3 py-2 w-full mt-1">

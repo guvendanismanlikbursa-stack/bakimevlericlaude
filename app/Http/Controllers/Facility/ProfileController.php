@@ -166,7 +166,12 @@ class ProfileController extends Controller
             'services.*' => 'nullable|string|max:120',
             'section_details' => 'nullable|array',
             'section_details.*' => 'nullable|string|max:1000',
-        ]);
+            // 22 Aralık 2026: kullanıcının talebi - kurum kendi e-postasını panelden güncelleyebilsin (sitede gösterilmez).
+            'email' => 'nullable|email|max:150',
+        ], ['email.email' => 'E-posta adresi geçerli değil (örnek: info@kurumadi.com).']);
+        if (array_key_exists('email', $data)) {
+            $data['email'] = filled($data['email']) ? mb_strtolower(trim($data['email'])) : null;
+        }
 
         $sectionDetailsInput = $data['section_details'] ?? [];
         unset($data['section_details']);

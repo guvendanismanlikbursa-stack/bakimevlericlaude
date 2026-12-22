@@ -381,6 +381,9 @@ class FacilityController extends Controller
         // kuyrugunu belirliyor (bkz. helpers.php classify_phone_type()),
         // once sadece toplu "Veri Denetimi" taramasiyla duzeltiliyordu.
         $data['phone_type'] = classify_phone_type($data['phone'] ?? null);
+        if (array_key_exists('email', $data)) {
+            $data['email'] = filled($data['email']) ? mb_strtolower(trim($data['email'])) : null;
+        }
         // 30 Ekim 2026: internet sitesi adresi girilip durum boş bırakıldıysa "var" sayılır.
         if (filled($data['website_url'] ?? null) && ! filled($data['website_status'] ?? null)) {
             $data['website_status'] = 'var';
@@ -1337,7 +1340,9 @@ class FacilityController extends Controller
             // 23 Kasım 2026: kullanıcının talebi - çalışma saatleri adminden düzenlenebilsin.
             'opening_hours' => 'nullable|array',
             'opening_hours.*' => 'nullable|string|max:60',
-        ]);
+            // 22 Aralık 2026: kullanıcının talebi - kurumun e-postası (talep/mesaj mailleri buraya gider) kayıt kartından yazılabilsin.
+            'email' => 'nullable|email|max:150',
+        ], ['email.email' => 'E-posta adresi geçerli değil (örnek: info@kurumadi.com).']);
     }
 
     /**
