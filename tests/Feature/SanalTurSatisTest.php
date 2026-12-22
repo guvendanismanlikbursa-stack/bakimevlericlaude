@@ -185,6 +185,7 @@ class SanalTurSatisTest extends TestCase
             ->assertSee('15.000 TL', false)->assertSee('30.000 TL', false)->assertSee('45.000 TL', false)
             ->assertSee('Alan adı fiyata dahildir', false)
             ->assertSee('Kurumunuzun sitesi böyle görünür', false)->assertSee('tasarim=sicak', false)
-            ->assertSee('Örnek tanıtım videosu', false)->assertSee('facilities/videos/ornek.mp4', false);
+            ->assertSee('Örnek tanıtım videosu', false)->assertSee('facilities/videos/ornek.mp4', false)
+            ->assertSee('<details class="pbb-akordiyon">', false)->assertSee('@media (max-width:767px){.pbb-akordiyon{display:none}}', false);
     }
 }

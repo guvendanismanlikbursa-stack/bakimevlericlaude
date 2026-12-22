@@ -77,8 +77,12 @@
     <p class="text-sm text-gray-600 mb-6">Tüm paketlerde ortak: 3 sitede yayın, tek kurum paneli, doğrulanmış üye rozeti, <strong>sınırsız ücretsiz teklif</strong> ve bölgenizde kurumunuz dışındaki taleplerin size yönlendirilmesi. Bütün üyelikler yıllıktır.</p>
     @include('themes._shared.membership._tier-cards', ['packages' => $packages, 'showPrice' => true])
     @if($packages->count() === 3)
-      <h3 class="text-lg font-black text-gray-900 mt-10 mb-3">Paketler bir bakışta</h3>
-      @include('themes._shared.membership._compare-table', ['packages' => $packages, 'showPrice' => true])
+      {{-- 22 Aralık 2026 (kullanıcının talebi): karşılaştırma tablosu sayfada çok yer kaplıyordu; kapalı gelen akordiyon oldu, mobilde hiç gösterilmez. --}}
+      <style>.pbb-akordiyon{margin-top:40px;border:1px solid #e5e7eb;border-radius:16px;background:#fff}.pbb-akordiyon>summary{cursor:pointer;list-style:none;padding:14px 18px;font-size:18px;font-weight:900;color:#111827;display:flex;align-items:center;gap:10px}.pbb-akordiyon>summary::-webkit-details-marker{display:none}.pbb-akordiyon>summary::after{content:'▾';font-size:18px;transition:transform .2s}.pbb-akordiyon[open]>summary::after{transform:rotate(180deg)}.pbb-ipucu{margin-left:auto;font-size:13px;font-weight:700;color:#6b7280}.pbb-akordiyon[open] .pbb-ipucu{display:none}.pbb-icerik{padding:0 12px 14px}@media (max-width:767px){.pbb-akordiyon{display:none}}</style>
+      <details class="pbb-akordiyon">
+        <summary>Paketler bir bakışta <span class="pbb-ipucu">karşılaştırmayı aç</span></summary>
+        <div class="pbb-icerik">@include('themes._shared.membership._compare-table', ['packages' => $packages, 'showPrice' => true])</div>
+      </details>
     @endif
     <div class="space-y-6 mt-10">
       @foreach($packages as $package)
