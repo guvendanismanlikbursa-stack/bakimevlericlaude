@@ -95,7 +95,7 @@
 {{-- 22 Aralık 2026 (kullanıcı kararı): üyelik istemeyen kuruma ayrı hizmetler. Fiyatlar App\Support\AyriHizmet. --}}
 @php
   $ah = \App\Support\AyriHizmet::class;
-  $ornekTurlar = collect(['kalamis-yasli-bakim-dinlenme-evi-4', 'bursa-simya-koleji-anaokulu-ucevler-nilufer'])
+  $ornekTurlar = collect(['bursa-simya-koleji-anaokulu-ucevler-nilufer'])
       ->filter(fn ($s) => is_file(public_path('sanal-tur/'.$s.'/index.html')))->values();
   $ahWaText = rawurlencode("Merhaba, {$facility->name} için 360° sanal tur ve tanıtım videosu hakkında bilgi almak istiyorum.");
   $ahKart = 'background:#fff;border:1.5px solid #e0f2fe;border-radius:16px;padding:16px 18px;';
@@ -123,7 +123,7 @@
     <p style="font-size:13px;color:#475569;margin:14px 0 0;">Sonraki yıllarda turun yayını, o yılın güncel tur fiyatının yarısıyla yenilenir. Bursa dışındaki çekimlerde yol ve konaklama ayrıca eklenir. Premium üyelikte 360° sanal tur ve tanıtım videosu zaten dahildir.</p>
     <div style="display:flex;flex-wrap:wrap;gap:10px;margin-top:16px;">
       @foreach($ornekTurlar as $i => $ornek)
-        <a href="/sanal-tur/{{ $ornek }}/" target="_blank" rel="noopener" style="display:inline-block;padding:11px 18px;border-radius:12px;background:#fff;color:#0369a1;font-weight:800;font-size:15px;border:1.5px solid #7dd3fc;text-decoration:none;">Örnek tur {{ $i + 1 }}'i gezin</a>
+        <a href="/sanal-tur/{{ $ornek }}/" target="_blank" rel="noopener" style="display:inline-block;padding:11px 18px;border-radius:12px;background:#fff;color:#0369a1;font-weight:800;font-size:15px;border:1.5px solid #7dd3fc;text-decoration:none;">{{ $ornekTurlar->count() > 1 ? 'Örnek tur '.($i + 1)."'i gezin" : 'Örnek turu gezin' }}</a>
       @endforeach
       @if($platformWhatsapp)
         <a href="https://wa.me/{{ $platformWhatsapp }}?text={{ $ahWaText }}" target="_blank" rel="noopener" style="display:inline-block;padding:11px 18px;border-radius:12px;background:#16a34a;color:#fff;font-weight:900;font-size:15px;text-decoration:none;">WhatsApp'tan bilgi alın</a>
