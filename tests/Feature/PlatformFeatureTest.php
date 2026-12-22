@@ -4877,6 +4877,17 @@ class PlatformFeatureTest extends TestCase
             ->assertSee('Sabit Acilan Huzurevi')->assertSee('Sabit Numarali Huzurevi')->assertDontSee('Sabit Yok Huzurevi')->assertSee('Davet Gönder');
         $git('/admin/kurum-davetleri?group=landline&wa=yok')->assertOk()->assertSee('Sabit Yok Huzurevi')->assertDontSee('Sabit Acilan Huzurevi');
 
+        // 444 çağrı merkezi hattı: sabit hat sayılır, listede görünür ama WhatsApp numarası olamaz.
+        $this->assertSame('landline', classify_phone_type('444 7 686'));
+        $this->assertSame('landline', classify_phone_type('0444 7686'));
+        $this->assertFalse(whatsapp_numarasi_gecerli_mi('444 7 686'));
+        $hat444 = $yap('Cagri Merkezli Huzurevi', '444 7 686');
+        $git('/admin/kurum-davetleri?group=landline')->assertOk()->assertSee('Cagri Merkezli Huzurevi')->assertSee('444 hattı');
+        $this->withSession($admin)->post('/admin/kurum-davetleri/'.$hat444->id.'/whatsapp-sorgu', ['sonuc' => 'numara', 'numara' => '444 7 686'])
+            ->assertSessionHasErrors('numara');
+        $this->withSession($admin)->post('/admin/kurum-davetleri/'.$hat444->id.'/whatsapp-sorgu', ['sonuc' => 'numara', 'numara' => '0532 777 88 99'])->assertRedirect();
+        $this->assertSame('905327778899', kayit_whatsapp_numarasi($hat444->fresh()));
+
         // Geri al: Denenmedi listesine döner, WhatsApp numarası silinir.
         $this->withSession($admin)->post('/admin/kurum-davetleri/'.$acilan->id.'/whatsapp-sorgu', ['sonuc' => 'geri'])->assertRedirect();
         $this->assertNull($acilan->fresh()->whatsapp_sorgu);

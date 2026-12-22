@@ -257,8 +257,8 @@ class FacilityInvitationController extends Controller
      */
     public function whatsappDene(Facility $facility)
     {
-        if (classify_phone_type($facility->phone) === 'none') {
-            return back()->with('error', $facility->name.': kayıtlı telefon geçersiz.');
+        if (! whatsapp_numarasi_gecerli_mi($facility->phone)) {
+            return back()->with('error', $facility->name.': bu hatta WhatsApp denenemez (444 hattı ya da geçersiz numara). Arayıp cep / WhatsApp numarasını sorun.');
         }
 
         return redirect()->away('https://wa.me/'.normalize_whatsapp_number($facility->phone)
@@ -277,7 +277,7 @@ class FacilityInvitationController extends Controller
         $data = $request->validate([
             'sonuc' => 'required|in:acildi,yok,numara,geri',
             'numara' => ['nullable', 'required_if:sonuc,numara', 'string', 'max:30', function ($attr, $deger, $fail) {
-                if (filled($deger) && classify_phone_type($deger) === 'none') {
+                if (filled($deger) && ! whatsapp_numarasi_gecerli_mi($deger)) {
                     $fail('WhatsApp numarası geçerli değil (örnek: 0224 123 45 67 ya da 0532 123 45 67).');
                 }
             }],
@@ -287,6 +287,9 @@ class FacilityInvitationController extends Controller
 
         switch ($data['sonuc']) {
             case 'acildi':
+                if (! whatsapp_numarasi_gecerli_mi($facility->phone)) {
+                    return back()->with('error', $facility->name.': 444 hattında WhatsApp olmaz; verdikleri numarayı kutuya yazıp kaydedin.');
+                }
                 $degisim = ['whatsapp_phone' => $facility->phone, 'whatsapp_sorgu' => 'var', 'whatsapp_sorgu_at' => now()];
                 if (! $ilerlemis) {
                     $degisim += ['invitation_status' => 'sent', 'invitation_status_at' => now()];

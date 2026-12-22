@@ -97,6 +97,14 @@
                 <a href="{{ route('admin.invitations.whatsapp', $facility) }}" target="_blank" rel="noopener" style="{{ $waBtn }}border:0;color:#fff;background:#16a34a;">📨 Davet Gönder</a>
               @elseif($facility->whatsapp_sorgu === 'yok')
                 <span style="font-size:12px;font-weight:700;color:#b91c1c;">❌ WhatsApp yok · {{ $facility->whatsapp_sorgu_at?->format('d.m.Y') }}</span>
+              @elseif(cagri_merkezi_hatti_mi($facility->phone))
+                {{-- 22 Aralık 2026: 444 hattında WhatsApp olmaz; arayıp cep / WhatsApp numarası sorulur. --}}
+                <span style="font-size:12px;font-weight:700;color:#92400e;">📞 444 hattı: arayıp cep / WhatsApp numarası sorun</span>
+                <form method="POST" action="{{ route('admin.invitations.whatsapp-sorgu', $facility) }}" style="display:inline;margin:0;">
+                  @csrf
+                  <input type="hidden" name="sonuc" value="yok">
+                  <button style="{{ $waBtn }}border:1px solid #fecaca;color:#b91c1c;background:#fff;">❌ WhatsApp yok</button>
+                </form>
               @else
                 <a href="{{ route('admin.invitations.whatsapp-dene', $facility) }}" target="_blank" rel="noopener" style="{{ $waBtn }}border:0;color:#fff;background:#25D366;">📱 WhatsApp'ta Dene</a>
                 <form method="POST" action="{{ route('admin.invitations.whatsapp-sorgu', $facility) }}" style="display:inline;margin:0;">

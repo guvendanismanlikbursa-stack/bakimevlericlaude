@@ -918,6 +918,13 @@ if (! function_exists('classify_phone_type')) {
             return 'none';
         }
 
+        // 22 Aralık 2026: kullanıcının talebi - 444'lü çağrı merkezi hatları (444 7 686) de sabit hat sayılır;
+        // "Sabit hatlılar" listesinde aranıp cep/WhatsApp numarası sorulur. WhatsApp'ta kullanılamazlar
+        // (bkz. cagri_merkezi_hatti_mi / kayit_whatsapp_numarasi).
+        if (cagri_merkezi_hatti_mi($phone)) {
+            return 'landline';
+        }
+
         // Basta ulke/sifir on eklerini at: 90XXXXXXXXXX -> XXXXXXXXXX, 0XXXXXXXXXX -> XXXXXXXXXX
         if (str_starts_with($digits, '90') && strlen($digits) === 12) {
             $digits = substr($digits, 2);
@@ -1061,6 +1068,22 @@ if (! function_exists('normalize_whatsapp_number')) {
     }
 }
 
+if (! function_exists('cagri_merkezi_hatti_mi')) {
+    /** 22 Aralık 2026: 444 ile başlayan 7 haneli çağrı merkezi hattı mı (başında 0 / 90 olabilir)? WhatsApp'ta kullanılamaz. */
+    function cagri_merkezi_hatti_mi(?string $phone): bool
+    {
+        return (bool) preg_match('/^(90|0)?444\d{4}$/', preg_replace('/\D+/', '', (string) $phone));
+    }
+}
+
+if (! function_exists('whatsapp_numarasi_gecerli_mi')) {
+    /** 22 Aralık 2026: WhatsApp numarası olarak kaydedilebilir mi (geçerli sabit/cep hat; 444 hattı olamaz). */
+    function whatsapp_numarasi_gecerli_mi(?string $phone): bool
+    {
+        return classify_phone_type($phone) !== 'none' && ! cagri_merkezi_hatti_mi($phone);
+    }
+}
+
 if (! function_exists('kayit_whatsapp_numarasi')) {
     /**
      * 22 Aralık 2026: kullanıcının talebi - bazı kurumlar WhatsApp'ı sabit hatta (ör. 0224...)
@@ -1075,7 +1098,7 @@ if (! function_exists('kayit_whatsapp_numarasi')) {
             return '';
         }
         $ozel = $kayit->getAttribute('whatsapp_phone');
-        if (filled($ozel) && classify_phone_type($ozel) !== 'none') {
+        if (filled($ozel) && whatsapp_numarasi_gecerli_mi($ozel)) {
             return normalize_whatsapp_number($ozel);
         }
         $telefon = $kayit->getAttribute('phone');

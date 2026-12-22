@@ -169,7 +169,7 @@ class ProfileController extends Controller
             // 22 Aralık 2026: kullanıcının talebi - kurum kendi e-postasını panelden güncelleyebilsin (sitede gösterilmez).
             // 22 Aralık 2026: kullanıcının talebi - WhatsApp'ı sabit hatta bağlı kurumlar için (boşsa cep telefonu kullanılır).
             'whatsapp_phone' => ['nullable', 'string', 'max:30', function ($attr, $deger, $fail) {
-                if (filled($deger) && classify_phone_type($deger) === 'none') {
+                if (filled($deger) && ! whatsapp_numarasi_gecerli_mi($deger)) {
                     $fail('WhatsApp numarası geçerli değil (örnek: 0224 123 45 67 ya da 0532 123 45 67).');
                 }
             }],
