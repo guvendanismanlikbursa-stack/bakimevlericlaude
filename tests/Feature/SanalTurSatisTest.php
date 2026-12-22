@@ -184,10 +184,18 @@ class SanalTurSatisTest extends TestCase
             ->assertSee('Üyelik istemiyorsanız sadece internet sitesi ya da internet sitesi + sanal tur', false)
             ->assertSee('15.000 TL', false)->assertSee('30.000 TL', false)->assertSee('45.000 TL', false)
             ->assertSee('Alan adı fiyata dahildir', false)
-            ->assertSee('Kurumunuzun sitesi böyle görünür', false)->assertSee('tasarim=sicak', false)
+            ->assertSee('Kurumunuzun sitesi böyle görünür', false)->assertSee('/kurum-teklifi/'.$this->kurum->offer_token.'/ornek-site', false)
             ->assertSee('Örnek tanıtım videosu', false)->assertSee('facilities/videos/ornek.mp4', false)
             ->assertSee('<details class="pbb-akordiyon">', false)->assertSee('@media (max-width:767px){.pbb-akordiyon{display:none}}', false)
             ->assertDontSee('Örnek 360° sanal tur', false);
+
+        // Sayfayı açmak deneme sitesi kaydı oluşturmaz; yalnız örnek site düğmesi oluşturur.
+        $this->assertDatabaseMissing('facility_websites', ['facility_id' => $this->kurum->id]);
+        $git = $this->get('/kurum-teklifi/'.$this->kurum->offer_token.'/ornek-site');
+        $git->assertRedirect();
+        $this->assertStringContainsString('tasarim=sicak', $git->headers->get('Location'));
+        $this->assertDatabaseHas('facility_websites', ['facility_id' => $this->kurum->id]);
+        $this->get('/kurum-teklifi/kisa/ornek-site')->assertNotFound();
 
         // Örnek turun kart görseli varsa kapak (kayan görsel + el ikonu) görünür.
         $k = public_path('sanal-tur/bursa-simya-koleji-anaokulu-ucevler-nilufer');

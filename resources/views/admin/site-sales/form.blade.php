@@ -102,15 +102,19 @@
     ucret.addEventListener('input', function () { elle = true; });
     function guncelle(doldur) {
       var p = plan.value, sitePlani = site.indexOf(p) !== -1;
+      // 22 Aralık 2026: doktor sitelerinin fiyatı hekim paketlerinden gelir; kurum fiyatı doktora yazılmaz.
+      var doktor = (document.querySelector('[name=owner_type]') || {}).value === 'doktor';
       document.getElementById('js-boyut-kutu').style.display = (p === 'standart' || p === 'profesyonel') ? 'none' : '';
       document.getElementById('js-siteye-uygula').style.display = sitePlani ? 'flex' : 'none';
       document.getElementById('js-tur-not').style.display = tur.indexOf(p) !== -1 ? '' : 'none';
-      if (doldur && !elle && fiyat[p]) ucret.value = fiyat[p][boyut.value];
-      var yz = document.getElementById('js-yenileme'), yarim = ['profesyonel', 'sanal_tur', 'tur_video', 'site_tur', 'site_tur_video'].indexOf(p) !== -1 && fiyat[p];
+      if (doldur && !elle && fiyat[p] && !doktor) ucret.value = fiyat[p][boyut.value];
+      var yz = document.getElementById('js-yenileme'), yarim = ['profesyonel', 'sanal_tur', 'tur_video', 'site_tur', 'site_tur_video'].indexOf(p) !== -1 && fiyat[p] && !doktor;
       yz.style.display = yarim ? '' : 'none';
       if (yarim) yz.textContent = 'Sonraki yıllar: güncel fiyatın yarısı (bugün ' + Math.round((p === 'tur_video' ? fiyat.sanal_tur : fiyat[p])[boyut.value] / 2).toLocaleString('tr-TR') + ' TL + KDV)';
     }
     plan.addEventListener('change', function () { guncelle(true); });
+    var sahipTuru = document.querySelector('[name=owner_type]');
+    if (sahipTuru) sahipTuru.addEventListener('change', function () { guncelle(true); });
     boyut.addEventListener('change', function () { elle = false; guncelle(true); });
     guncelle(false);
   })();

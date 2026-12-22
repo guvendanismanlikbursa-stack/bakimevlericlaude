@@ -99,7 +99,7 @@
 {{-- 22 Aralık 2026 (kullanıcı kararı): yalnız internet sitesi / site + sanal tur paketleri. Örnek site: kurumun kendi Sıcak Yuva deneme sitesi. --}}
 @php
   $ahs = \App\Support\AyriHizmet::class;
-  try { $ornekSite = \App\Models\FacilityWebsite::forFacility($facility)->demoUrl('sicak'); } catch (\Throwable $e) { report($e); $ornekSite = null; }
+  $ornekSite = $facility->offer_token ? '/kurum-teklifi/'.$facility->offer_token.'/ornek-site' : null;
 @endphp
 <section style="background:#fff;">
   <div class="max-w-5xl mx-auto px-4 py-10">

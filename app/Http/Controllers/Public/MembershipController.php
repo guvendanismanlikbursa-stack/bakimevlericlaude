@@ -41,6 +41,19 @@ class MembershipController extends Controller
         ]);
     }
 
+    /**
+     * 22 Aralık 2026: teklif sayfasındaki örnek site düğmesi. Kurumun Sıcak Yuva deneme sitesi kaydı
+     * sayfa her açıldığında değil, yalnız bu düğmeye tıklanınca oluşturulur. Gizli teklif anahtarı yeterlidir.
+     */
+    public function ornekSite(\Illuminate\Http\Request $request)
+    {
+        $token = (string) $request->route('token');
+        abort_if(strlen($token) < 32, 404);
+        $facility = Facility::where('offer_token', $token)->firstOrFail();
+
+        return redirect()->away(\App\Models\FacilityWebsite::forFacility($facility)->demoUrl('sicak'));
+    }
+
     public function offer(\Illuminate\Http\Request $request)
     {
         // Rota hem düz hem /site/{brand} önekli kayıtlı - parametre konumla
