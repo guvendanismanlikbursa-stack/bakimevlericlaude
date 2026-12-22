@@ -169,7 +169,9 @@ class FacilityInvitationController extends Controller
             ]);
             $rakam = $parcalar ? 'Son 30 günde sitemizde '.implode(', ', $parcalar).'. ' : '';
             $message = "Merhaba, {$facility->name}. {$rakam}Kurumunuz için hazırladığımız İyilik Hareketi üyelik teklifini aşağıdaki linkten inceleyebilirsiniz. "
-                ."Bu sayfa yalnızca kurumunuza özeldir; kurumunuzun son 30 günlük ilgi rakamlarını ve üyelik seçeneklerini içerir.\n\n{$url}";
+                ."Bu sayfa yalnızca kurumunuza özeldir; kurumunuzun son 30 günlük ilgi rakamlarını ve üyelik seçeneklerini içerir. "
+                // 22 Aralık 2026: üyelikten ayrı satılan sanal tur / tanıtım videosu.
+                ."Üyelik istemezseniz 360° sanal tur ve tanıtım videosunun fiyatları da aynı sayfadadır.\n\n{$url}";
             $waUrl = facility_whatsapp_url_with_message($facility, $message);
             abort_if(! $waUrl, 404, 'Bu kurumun cep telefonu yok. Linki kopyalayıp başka kanaldan gönderebilirsiniz: '.$url);
             log_admin_event('membership_offer_link_whatsapp', $facility);

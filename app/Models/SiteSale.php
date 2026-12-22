@@ -9,7 +9,17 @@ class SiteSale extends Model
 {
     public const TURLER = ['kurum' => 'Kurum', 'doktor' => 'Doktor'];
 
-    public const PLANLAR = ['standart' => 'Standart Site', 'profesyonel' => 'Profesyonel Site'];
+    public const PLANLAR = [
+        'standart' => 'Standart Site', 'profesyonel' => 'Profesyonel Site',
+        // 22 Aralık 2026: üyelikten ayrı satılan hizmetler (fiyatlar App\Support\AyriHizmet).
+        'sanal_tur' => 'Sanal Tur', 'tur_video' => 'Sanal Tur + Tanıtım Videosu', 'tur_yenileme' => 'Sanal Tur Yenileme',
+        'video' => 'Tanıtım Videosu', 'tablet' => 'Tablet Uygulaması',
+    ];
+
+    public const SITE_PLANLARI = ['standart', 'profesyonel'];
+
+    /** Bu paketlerden biri satılmış kurumun turu, son bitiş tarihi geçince kapanır (bkz. SanalTurSureKontrol). */
+    public const TUR_PLANLARI = ['sanal_tur', 'tur_video', 'tur_yenileme'];
 
     public const ODEME = ['odendi' => 'Ödendi', 'kismi' => 'Kısmen ödendi', 'bekliyor' => 'Ödeme bekleniyor'];
 
@@ -36,6 +46,11 @@ class SiteSale extends Model
     public function aktifMi(): bool
     {
         return ! $this->baslangic->isFuture() && ($this->bitis === null || ! $this->bitis->copy()->endOfDay()->isPast());
+    }
+
+    public function sitePlaniMi(): bool
+    {
+        return in_array($this->plan, self::SITE_PLANLARI, true);
     }
 
     /** Admin'de düzenleme bağlantısı (kurum/doktor sitesi sayfası). */

@@ -92,6 +92,46 @@
   </div>
 </section>
 
+{{-- 22 Aralık 2026 (kullanıcı kararı): üyelik istemeyen kuruma ayrı hizmetler. Fiyatlar App\Support\AyriHizmet. --}}
+@php
+  $ah = \App\Support\AyriHizmet::class;
+  $ornekTurlar = collect(['kalamis-yasli-bakim-dinlenme-evi-4', 'bursa-simya-koleji-anaokulu-ucevler-nilufer'])
+      ->filter(fn ($s) => is_file(public_path('sanal-tur/'.$s.'/index.html')))->values();
+  $ahWaText = rawurlencode("Merhaba, {$facility->name} için 360° sanal tur ve tanıtım videosu hakkında bilgi almak istiyorum.");
+  $ahKart = 'background:#fff;border:1.5px solid #e0f2fe;border-radius:16px;padding:16px 18px;';
+@endphp
+<section style="background:#f0f9ff;">
+  <div class="max-w-5xl mx-auto px-4 py-10">
+    <h2 style="font-size:20px;font-weight:900;color:#0c4a6e;margin:0 0 6px;">Üyelik istemiyorsanız: 360° sanal tur ve tanıtım videosu</h2>
+    <p style="font-size:14px;color:#334155;margin:0 0 16px;">Ekibimiz kurumunuza gelir, tüm alanlarınızı 360° çeker. Tur hem bu sitedeki sayfanızda hem de size vereceğimiz kodla kendi internet sitenizde yayınlanır. Tanıtım videosu aynı çekimden hazırlanan, yaklaşık 1 dakikalık müzikli videodur; dosyası sizde kalır, sosyal medyada kullanabilirsiniz.</p>
+    <div style="display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));">
+      @foreach([['sanal_tur', '🌐 360° sanal tur', 'İlk yıl yayın ve sitenize ekleme kodu dahil'], ['tur_video', '🎬 Sanal tur + tanıtım videosu', 'Aynı çekimden; en çok tercih edilen'], ['video', '🎥 Yalnız tanıtım videosu', 'Çekim dahil'], ['tablet', '📱 Tablet uygulaması', 'Turun internetsiz çalışan hâli; ziyarete gelen ailelere gösterirsiniz']] as [$p, $ad, $acik])
+        <div style="{{ $ahKart }}">
+          <div style="font-weight:900;color:#0f172a;font-size:16px;">{{ $ad }}</div>
+          <div style="font-size:13px;color:#475569;margin-top:2px;">{{ $acik }}</div>
+          <div style="margin-top:10px;font-size:14px;color:#0f172a;">
+            @if($p === 'tablet')
+              <b style="font-size:18px;">+{{ $ah::tl($ah::fiyat($p)) }}</b> <span style="color:#64748b;">+ KDV</span>
+            @else
+              Küçük kurum: <b style="font-size:18px;">{{ $ah::tl($ah::fiyat($p, 'kucuk')) }}</b><br>
+              Büyük kurum: <b style="font-size:18px;">{{ $ah::tl($ah::fiyat($p, 'buyuk')) }}</b> <span style="color:#64748b;">+ KDV</span>
+            @endif
+          </div>
+        </div>
+      @endforeach
+    </div>
+    <p style="font-size:13px;color:#475569;margin:14px 0 0;">Sonraki yıllarda turun yayını, o yılın güncel tur fiyatının yarısıyla yenilenir. Bursa dışındaki çekimlerde yol ve konaklama ayrıca eklenir. Premium üyelikte 360° sanal tur ve tanıtım videosu zaten dahildir.</p>
+    <div style="display:flex;flex-wrap:wrap;gap:10px;margin-top:16px;">
+      @foreach($ornekTurlar as $i => $ornek)
+        <a href="/sanal-tur/{{ $ornek }}/" target="_blank" rel="noopener" style="display:inline-block;padding:11px 18px;border-radius:12px;background:#fff;color:#0369a1;font-weight:800;font-size:15px;border:1.5px solid #7dd3fc;text-decoration:none;">Örnek tur {{ $i + 1 }}'i gezin</a>
+      @endforeach
+      @if($platformWhatsapp)
+        <a href="https://wa.me/{{ $platformWhatsapp }}?text={{ $ahWaText }}" target="_blank" rel="noopener" style="display:inline-block;padding:11px 18px;border-radius:12px;background:#16a34a;color:#fff;font-weight:900;font-size:15px;text-decoration:none;">WhatsApp'tan bilgi alın</a>
+      @endif
+    </div>
+  </div>
+</section>
+
 {{-- NASIL ÜYE OLUNUR --}}
 <section class="text-white" style="background:linear-gradient(135deg,#4a044e 0%,#701a75 100%);">
   <div class="max-w-3xl mx-auto px-4 py-12 text-center">

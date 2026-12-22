@@ -246,6 +246,14 @@ ScheduledJobMonitor::attach(
     60 * 24
 );
 
+// 22 Aralık 2026: satılmış sanal turların süre takibi - bitince yayından kalkar, yenilenince açılır,
+// bitişe 30/7 gün kala admine hatırlatma (bkz. SanalTurSureKontrol).
+ScheduledJobMonitor::attach(
+    Schedule::command('sanal-tur:sure-kontrol')->dailyAt('08:40'),
+    'sanal-tur:sure-kontrol',
+    60 * 24
+);
+
 // 20 Agustos 2026: storage/framework/sessions'ta Laravel'in lottery-tabanli
 // otomatik GC'si calismamis, dosyalar haftalarca birikip hesabin 500.000
 // dosya (inode) sinirini doldurmustu (bkz. App\Console\Commands\

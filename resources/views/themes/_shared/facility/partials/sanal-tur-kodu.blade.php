@@ -6,6 +6,9 @@
   @endphp
   <div style="margin-bottom:18px;padding:20px 22px;border-radius:18px;background:#f0f9ff;border:2px solid #7dd3fc;">
     <div style="font-size:19px;font-weight:900;color:#0c4a6e;">🌐 360° sanal turunuzu kendi sitenize ekleyin</div>
+    {{-- 22 Aralık 2026: turun kaç kez açıldığı (botlar hariç, aynı kişi günde bir kez). --}}
+    @php $turSayi = \App\Http\Controllers\Public\SanalTurSayacController::ozet($facility->slug); @endphp
+    <div style="font-size:15px;font-weight:800;color:#0369a1;margin-top:6px;">📈 Turunuz bu ay {{ number_format($turSayi['bu_ay'], 0, ',', '.') }} kez açıldı@if($turSayi['bu_ay_dis'] > 0) ({{ number_format($turSayi['bu_ay_dis'], 0, ',', '.') }} kez kendi sitenizden)@endif · toplam {{ number_format($turSayi['toplam'], 0, ',', '.') }}</div>
     <div style="font-size:14px;color:#334155;margin-top:4px;">Aşağıdaki kodu kopyalayıp internet sitenizi yapan kişiye verin. Kod sitenize yapıştırıldığında turunuz sayfanızın içinde açılır. Turda yapılan güncellemeler sitenize kendiliğinden yansır.</div>
     <textarea id="js-tur-kodu" readonly rows="3" style="width:100%;margin-top:12px;padding:10px 12px;border-radius:10px;border:1px solid #bae6fd;background:#fff;font-family:monospace;font-size:12px;color:#0f172a;resize:none;">{{ $turKod }}</textarea>
     <div style="display:flex;flex-wrap:wrap;gap:10px;margin-top:10px;">

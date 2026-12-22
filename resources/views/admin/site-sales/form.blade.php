@@ -23,7 +23,7 @@
   @if($satis->exists) @method('PUT') @endif
   <div style="display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));">
     <div>
-      <label style="{{ $etiket }}">Kimin sitesi</label>
+      <label style="{{ $etiket }}">Kime satıldı</label>
       <select name="owner_type" style="{{ $alan }}">
         @foreach(\App\Models\SiteSale::TURLER as $k => $v)<option value="{{ $k }}" @selected(old('owner_type', $satis->owner_type) === $k)>{{ $v }}</option>@endforeach
       </select>
@@ -35,10 +35,24 @@
       @error('owner_id')<div style="{{ $hata }}">{{ $message }}</div>@enderror
     </div>
     <div>
-      <label style="{{ $etiket }}">Paket</label>
-      <select name="plan" style="{{ $alan }}">
-        @foreach(\App\Models\SiteSale::PLANLAR as $k => $v)<option value="{{ $k }}" @selected(old('plan', $satis->plan) === $k)>{{ $v }}</option>@endforeach
+      <label style="{{ $etiket }}">Satılan</label>
+      {{-- 22 Aralık 2026: internet sitesinin yanında üyelikten ayrı satılan hizmetler. --}}
+      <select name="plan" id="js-plan" style="{{ $alan }}">
+        <optgroup label="İnternet sitesi">
+          @foreach(\App\Models\SiteSale::SITE_PLANLARI as $k)<option value="{{ $k }}" @selected(old('plan', $satis->plan) === $k)>{{ \App\Models\SiteSale::PLANLAR[$k] }}</option>@endforeach
+        </optgroup>
+        <optgroup label="Ayrı hizmetler (yalnız kurum)">
+          @foreach(array_diff(array_keys(\App\Models\SiteSale::PLANLAR), \App\Models\SiteSale::SITE_PLANLARI) as $k)<option value="{{ $k }}" @selected(old('plan', $satis->plan) === $k)>{{ \App\Models\SiteSale::PLANLAR[$k] }}</option>@endforeach
+        </optgroup>
       </select>
+      @error('plan')<div style="{{ $hata }}">{{ $message }}</div>@enderror
+    </div>
+    <div id="js-boyut-kutu">
+      <label style="{{ $etiket }}">Kurum büyüklüğü</label>
+      <select id="js-boyut" style="{{ $alan }}">
+        @foreach(\App\Support\AyriHizmet::BOYUTLAR as $k => $v)<option value="{{ $k }}">{{ $v }}</option>@endforeach
+      </select>
+      <div style="font-size:12px;color:#6b7280;margin-top:4px;">Seçince liste fiyatı (+ KDV) ücret alanına gelir; elle değiştirebilirsiniz.</div>
     </div>
     <div>
       <label style="{{ $etiket }}">Başlangıç</label>
@@ -51,7 +65,7 @@
     </div>
     <div>
       <label style="{{ $etiket }}">Alınan ücret (₺)</label>
-      <input type="number" step="0.01" min="0" name="ucret" value="{{ old('ucret', $satis->ucret ?? 0) }}" required style="{{ $alan }}">
+      <input type="number" step="0.01" min="0" name="ucret" id="js-ucret" value="{{ old('ucret', $satis->ucret ?? 0) }}" required style="{{ $alan }}">
       @error('ucret')<div style="{{ $hata }}">{{ $message }}</div>@enderror
     </div>
     <div>
@@ -72,10 +86,29 @@
     <label style="{{ $etiket }}">Notlar</label>
     <textarea name="notlar" rows="4" maxlength="3000" style="{{ $alan }}" placeholder="ör. Havale ile ödedi, alan adı Kasım'da alınacak.">{{ old('notlar', $satis->notlar) }}</textarea>
   </div>
-  <label style="display:flex;gap:8px;align-items:flex-start;font-size:14px;background:#f0fdfa;border-radius:10px;padding:10px 12px;">
+  <label id="js-siteye-uygula" style="display:flex;gap:8px;align-items:flex-start;font-size:14px;background:#f0fdfa;border-radius:10px;padding:10px 12px;">
     <input type="checkbox" name="siteye_uygula" value="1" @checked(old('siteye_uygula', ! $satis->exists)) style="margin-top:3px;">
     <span><b>Siteye uygula:</b> sitenin paketi ve bitiş tarihi bu satışa göre ayarlansın ve site yayına alınsın.</span>
   </label>
+  <div id="js-tur-not" style="font-size:13px;background:#f0f9ff;border-radius:10px;padding:10px 12px;color:#0c4a6e;">🌐 <b>Sanal tur satışlarında bitiş tarihi önemlidir:</b> bitiş geçince tur yayından kalkar (silinmez); bitişe 30 ve 7 gün kala size hatırlatma gelir. Yenilemede "Sanal Tur Yenileme" kaydı girince tur aynı gece yeniden açılır.</div>
   <div><button type="submit" style="background:#0d6e6a;color:#fff;border:0;border-radius:12px;padding:12px 22px;font-weight:800;font-size:15px;cursor:pointer;">Kaydet</button></div>
 </form>
+<script>
+  (function () {
+    var fiyat = @json(\App\Support\AyriHizmet::tablo()), site = @json(\App\Models\SiteSale::SITE_PLANLARI), tur = @json(\App\Models\SiteSale::TUR_PLANLARI);
+    var plan = document.getElementById('js-plan'), boyut = document.getElementById('js-boyut'), ucret = document.getElementById('js-ucret');
+    var elle = {{ $satis->exists ? 'true' : 'false' }};
+    ucret.addEventListener('input', function () { elle = true; });
+    function guncelle(doldur) {
+      var p = plan.value, sitePlani = site.indexOf(p) !== -1;
+      document.getElementById('js-boyut-kutu').style.display = sitePlani ? 'none' : '';
+      document.getElementById('js-siteye-uygula').style.display = sitePlani ? 'flex' : 'none';
+      document.getElementById('js-tur-not').style.display = tur.indexOf(p) !== -1 ? '' : 'none';
+      if (doldur && !elle && fiyat[p]) ucret.value = fiyat[p][boyut.value];
+    }
+    plan.addEventListener('change', function () { guncelle(true); });
+    boyut.addEventListener('change', function () { elle = false; guncelle(true); });
+    guncelle(false);
+  })();
+</script>
 @endsection

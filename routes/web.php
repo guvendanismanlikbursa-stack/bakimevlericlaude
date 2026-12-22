@@ -222,6 +222,8 @@ $siteRoutes = function () {
     // BİLEREK yok: önizleme/yayın durumu her istekte canlı kontrol edilir.
     Route::get('/iyilik-hareketi', [\App\Http\Controllers\Public\MembershipController::class, 'show'])->name('pages.membership');
     Route::get('/kurum-teklifi/{token}', [\App\Http\Controllers\Public\MembershipController::class, 'offer'])->middleware('throttle:public-browse')->name('membership.offer');
+    // 22 Aralık 2026: sanal tur sayfasındaki sayaç betiği (günde bir kez, botlar sayılmaz).
+    Route::post('/sanal-tur-say', \App\Http\Controllers\Public\SanalTurSayacController::class)->middleware('throttle:30,1')->name('sanal-tur.say');
 
     // Kesif / vitrin sayfalari
     Route::get('/dogrulanmis-kurumlar', [DiscoveryController::class, 'verified'])->middleware('static.cache')->name('discovery.verified');

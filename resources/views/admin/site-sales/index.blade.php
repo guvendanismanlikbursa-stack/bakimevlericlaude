@@ -17,7 +17,7 @@
 <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:14px;">
   <div>
     <h1 class="text-2xl font-bold">💰 Site Satışları</h1>
-    <p style="color:#6b7280;font-size:14px;margin-top:4px;">Kurum ve doktor sitelerinin kim tarafından, hangi paketle, hangi tarihler arasında ve kaça satıldığı.</p>
+    <p style="color:#6b7280;font-size:14px;margin-top:4px;">Kurum ve doktor sitelerinin, ayrıca üyelikten ayrı satılan sanal tur, tanıtım videosu ve tablet uygulamasının kim tarafından, hangi tarihler arasında ve kaça satıldığı.</p>
   </div>
   <a href="{{ route('admin.site-sales.create') }}" style="{{ $btn }}background:#0d6e6a;border-color:#0d6e6a;color:#fff;padding:9px 16px;">+ Satış ekle</a>
 </div>
@@ -67,7 +67,7 @@
       <div style="min-width:0;flex:1 1 280px;">
         <div style="font-weight:700;color:#111827;overflow-wrap:anywhere;">{{ $s->owner_type === 'doktor' ? '🩺' : '🏠' }} {{ $s->owner_name }}</div>
         <div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:6px;align-items:center;">
-          <span style="display:inline-block;font-size:11px;font-weight:800;padding:2px 9px;border-radius:9999px;{{ $s->plan === 'profesyonel' ? 'background:#fdf4e3;color:#8a6a35;' : 'background:#e0f2f1;color:#0d6e6a;' }}">{{ $s->plan === 'profesyonel' ? '★ ' : '' }}{{ \App\Models\SiteSale::PLANLAR[$s->plan] ?? $s->plan }}</span>
+          <span style="display:inline-block;font-size:11px;font-weight:800;padding:2px 9px;border-radius:9999px;{{ $s->plan === 'profesyonel' ? 'background:#fdf4e3;color:#8a6a35;' : ($s->sitePlaniMi() ? 'background:#e0f2f1;color:#0d6e6a;' : 'background:#e0f2fe;color:#075985;') }}">{{ $s->plan === 'profesyonel' ? '★ ' : '' }}{{ \App\Models\SiteSale::PLANLAR[$s->plan] ?? $s->plan }}</span>
           <span style="display:inline-block;font-size:11px;font-weight:700;padding:2px 9px;border-radius:9999px;{{ $odemeRenk[$s->odeme] ?? '' }}">{{ \App\Models\SiteSale::ODEME[$s->odeme] ?? $s->odeme }}</span>
           @if($s->aktifMi())<span style="font-size:11px;font-weight:700;color:#166534;">● Aktif</span>@elseif($s->bitis && $s->bitis->isPast())<span style="font-size:11px;font-weight:700;color:#6b7280;">Süresi bitti</span>@endif
         </div>
@@ -75,7 +75,11 @@
         @if($s->notlar)<div style="font-size:12.5px;color:#6b7280;margin-top:4px;white-space:pre-line;overflow-wrap:anywhere;">📝 {{ $s->notlar }}</div>@endif
       </div>
       <div style="display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end;">
-        <a href="{{ $s->siteDuzenleUrl() }}" style="{{ $btn }}">🌐 Site</a>
+        @if($s->sitePlaniMi())
+          <a href="{{ $s->siteDuzenleUrl() }}" style="{{ $btn }}">🌐 Site</a>
+        @elseif($s->owner_type === 'kurum' && ($turSahip = $s->owner()) && is_file(public_path('sanal-tur/'.$turSahip->slug.'/index.html')))
+          <a href="/sanal-tur/{{ $turSahip->slug }}/" target="_blank" rel="noopener" style="{{ $btn }}">🌐 Tur</a>
+        @endif
         <a href="{{ route('admin.site-sales.edit', $s) }}" style="{{ $btn }}border-color:#0d6e6a;color:#0d6e6a;">Düzenle</a>
         <form method="POST" action="{{ route('admin.site-sales.destroy', $s) }}" onsubmit="return confirm('Bu satış kaydı silinsin mi? (Site ayarlarına dokunulmaz)')" style="display:inline;margin:0;">@csrf @method('DELETE')<button type="submit" style="{{ $btn }}cursor:pointer;color:#b91c1c;">Sil</button></form>
       </div>

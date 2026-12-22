@@ -67,7 +67,7 @@ class SiteSaleController extends Controller
         $satis = new SiteSale([
             'owner_type' => $request->query('tur') === 'doktor' ? 'doktor' : 'kurum',
             'owner_id' => (int) $request->query('id') ?: null,
-            'plan' => $request->query('plan') === 'profesyonel' ? 'profesyonel' : 'standart',
+            'plan' => array_key_exists((string) $request->query('plan'), SiteSale::PLANLAR) ? (string) $request->query('plan') : 'standart',
             'baslangic' => now(),
             'bitis' => now()->addYear(),
             'odeme' => 'bekliyor',
@@ -130,6 +130,10 @@ class SiteSaleController extends Controller
         if (! $sahip) {
             throw \Illuminate\Validation\ValidationException::withMessages(['owner_id' => ($data['owner_type'] === 'doktor' ? 'Bu numarada doktor' : 'Bu numarada kurum').' bulunamadı.']);
         }
+        // 22 Aralık 2026: sanal tur / video / tablet yalnız kurumlara satılır (sağlıkta reklam kuralı nedeniyle doktorlara değil).
+        if ($data['owner_type'] === 'doktor' && ! in_array($data['plan'], SiteSale::SITE_PLANLARI, true)) {
+            throw \Illuminate\Validation\ValidationException::withMessages(['plan' => 'Sanal tur, video ve tablet uygulaması yalnız kurumlara satılır.']);
+        }
         $data['owner_name'] = $data['owner_type'] === 'doktor' ? trim(($sahip->title ? $sahip->title.' ' : '').$sahip->name) : $sahip->name;
 
         return [$data, $sahip];
@@ -138,7 +142,7 @@ class SiteSaleController extends Controller
     /** Satıştaki paket ve bitiş tarihini siteye işler, siteyi yayına alır. */
     private function siteyeUygula(Request $request, SiteSale $satis, $sahip): void
     {
-        if (! $request->boolean('siteye_uygula')) {
+        if (! $request->boolean('siteye_uygula') || ! $satis->sitePlaniMi()) {
             return;
         }
         $site = $satis->owner_type === 'doktor' ? ExpertWebsite::forExpert($sahip) : FacilityWebsite::forFacility($sahip);
