@@ -1355,6 +1355,10 @@
                 <span>Talebim bölgemdeki benzer 3 kuruma da iletilsin. <span style="color:#6b7280;">Adınız ve telefonunuz yalnız bu kurumlarla paylaşılır (<a href="{{ brand_route('pages.show', ['slug' => 'kvkk']) }}" target="_blank" style="text-decoration:underline;">KVKK</a>).</span></span>
               </label>
               <button style="border:0;border-radius:12px;padding:12px;font-weight:900;font-size:15px;color:#fff;background:{{ $colors['primary'] }};cursor:pointer;">📩 Talebimi İlet</button>
+              {{-- 22 Aralık 2026 (kullanıcı kararı): misafire ücretsiz aile hesabının faydaları. --}}
+              @unless($ilgiAilesi)
+                <p style="margin:0;font-size:12px;color:#4b5563;line-height:1.5;">⭐ <a href="{{ brand_route('family.register', ['donus' => '/'.ltrim(request()->path(), '/')]) }}" style="font-weight:800;color:{{ $colors['primary'] }};text-decoration:underline;">Ücretsiz aile hesabı açın</a>: talebiniz öncelikli işlensin, fiyatları görün, taleplerinizi panelinizden takip edin.</p>
+              @endunless
             </form>
           </dialog>
           <script>
@@ -1419,6 +1423,10 @@
                anlasmasiz) kurumlarda gercek operasyonel pratik: 30 dakika-1
                saat. --}}
           <p class="text-xs font-semibold mt-1" style="color: {{ $colors['primary'] }};">⚡ Talebiniz ortalama 30 dakika - 1 saat içinde değerlendirilir.</p>
+          {{-- 22 Aralık 2026 (kullanıcı kararı): misafire ücretsiz aile hesabının faydaları. --}}
+          @unless($ilgiAilesi)
+            <p class="text-xs text-gray-600 leading-snug">⭐ <a href="{{ brand_route('family.register', ['donus' => '/'.ltrim(request()->path(), '/')]) }}" class="font-black underline" style="color: {{ $colors['primary'] }};">Ücretsiz aile hesabı açın</a>: talebiniz öncelikli işlensin, fiyatları görün, taleplerinizi panelinizden takip edin.</p>
+          @endunless
         </form>
         <script>
         // 28 Ekim 2026: ilk basışta düğme kilitlenir - art arda basılsa da tek talep gider.

@@ -105,7 +105,7 @@ class FacilityInterestLeadController extends Controller
         // gönderim bitene kadar sayfa bekliyordu ve veli "olmadı" sanıp tekrar basıyordu.
         \Illuminate\Support\defer(fn () => \App\Models\Admin::all()->each(fn ($admin) => notify_user(
             $admin, 'facility_interest_lead', 'Yeni kurum ilgi talebi',
-            "\"{$facility->name}\" (ön kayıtlı kurum) için {$lead->full_name} ".match ($lead->source) { 'arama' => '\"Ara\" düğmesinden', 'whatsapp' => '\"WhatsApp\" düğmesinden', default => '' }." bilgi/fiyat talebi gönderdi."
+            ($lead->family_user_id ? '⭐ Aile üyesi: ' : '')."\"{$facility->name}\" (ön kayıtlı kurum) için {$lead->full_name} ".match ($lead->source) { 'arama' => '\"Ara\" düğmesinden', 'whatsapp' => '\"WhatsApp\" düğmesinden', default => '' }." bilgi/fiyat talebi gönderdi."
                 .($kopyalar->isNotEmpty() ? " Aile izniyle {$kopyalar->count()} benzer kuruma da kopyalandı." : ''),
             ['facility_id' => $facility->id, 'lead_id' => $lead->id]
         )));
@@ -121,6 +121,9 @@ class FacilityInterestLeadController extends Controller
         // yerine, formun kendisinde de gosterilen somut taahhut (bkz.
         // facilities/show.blade.php ayni tarihli "30 dk-1 sa" metni) burada
         // da tekrarlanir - gonderim SONRASI da ayni guven devam etsin.
-        return redirect()->to(url()->previous().'#ilgi-formu')->with('success', 'Talebiniz alındı — ortalama 30 dakika - 1 saat içinde size dönüş yapılacaktır.');
+        // 22 Aralık 2026 (kullanıcı kararı): aile üyesine öncelikli dönüş ayrıcalığı.
+        return redirect()->to(url()->previous().'#ilgi-formu')->with('success', $aileId
+            ? 'Talebiniz alındı ve aile üyemiz olduğunuz için öncelikli işleme alındı. Taleplerinizi panelinizden takip edebilirsiniz.'
+            : 'Talebiniz alındı — ortalama 30 dakika - 1 saat içinde size dönüş yapılacaktır.');
     }
 }

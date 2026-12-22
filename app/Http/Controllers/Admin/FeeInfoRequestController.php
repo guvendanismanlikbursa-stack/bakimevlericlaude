@@ -36,9 +36,11 @@ class FeeInfoRequestController extends Controller
         $f = $this->filtreler($request);
 
         // Seçilen sekme + filtrelere uyan kayıtların yalnız id/tarihleri çekilir, sayfadaki 30 kayıt sonra tam yüklenir.
-        $anahtarlar = $this->sorgu('teklif', $f, $scope)?->get(['id', 'created_at'])->map(fn ($r) => ['tur' => 'teklif', 'id' => $r->id, 'created_at' => $r->created_at]) ?? collect();
-        $anahtarlar = $anahtarlar->concat($this->sorgu('ilgi', $f, $scope)?->get(['id', 'created_at'])->map(fn ($r) => ['tur' => 'ilgi', 'id' => $r->id, 'created_at' => $r->created_at]) ?? collect())
-            ->sortByDesc(fn ($r) => $r['created_at']?->timestamp.'-'.str_pad((string) $r['id'], 10, '0', STR_PAD_LEFT))
+        // 22 Aralık 2026 (kullanıcı kararı): aile üyesinin henüz işlem yapılmamış talebi listenin en üstünde (öncelikli dönüş).
+        $oncelik = fn ($r) => $r->family_user_id && ! $r->sent_to_facility_at ? 1 : 0;
+        $anahtarlar = $this->sorgu('teklif', $f, $scope)?->get(['id', 'created_at', 'family_user_id', 'sent_to_facility_at'])->map(fn ($r) => ['tur' => 'teklif', 'id' => $r->id, 'created_at' => $r->created_at, 'oncelik' => $oncelik($r)]) ?? collect();
+        $anahtarlar = $anahtarlar->concat($this->sorgu('ilgi', $f, $scope)?->get(['id', 'created_at', 'family_user_id', 'sent_to_facility_at'])->map(fn ($r) => ['tur' => 'ilgi', 'id' => $r->id, 'created_at' => $r->created_at, 'oncelik' => $oncelik($r)]) ?? collect())
+            ->sortByDesc(fn ($r) => $r['oncelik'].'-'.str_pad((string) ($r['created_at']?->timestamp ?? 0), 12, '0', STR_PAD_LEFT).'-'.str_pad((string) $r['id'], 10, '0', STR_PAD_LEFT))
             ->values();
 
         $sayilar = [];
@@ -315,6 +317,7 @@ class FeeInfoRequestController extends Controller
         return [
             'tur' => 'teklif',
             'id' => $r->id,
+            'aile_uyesi' => (bool) $r->family_user_id,
             'kurum' => $r->facility,
             'kurum_durumu' => $this->kurumDurumu($r->facility),
             'full_name' => $r->full_name,
@@ -338,6 +341,7 @@ class FeeInfoRequestController extends Controller
         return [
             'tur' => 'ilgi',
             'id' => $l->id,
+            'aile_uyesi' => (bool) $l->family_user_id,
             'kurum' => $l->facility,
             'kurum_durumu' => $this->kurumDurumu($l->facility),
             'full_name' => $l->full_name,

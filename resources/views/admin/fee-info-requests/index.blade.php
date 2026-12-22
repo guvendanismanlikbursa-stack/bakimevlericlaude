@@ -83,7 +83,7 @@
     <div class="p-4 flex flex-col gap-2" id="talep-{{ $r['tur'] }}-{{ $r['id'] }}">
       <div class="flex items-start justify-between gap-3 flex-wrap">
         <div class="min-w-0">
-          <div class="font-bold text-gray-900">{{ $r['full_name'] }} <span class="font-normal text-gray-500">· {{ $r['phone'] }}@if($r['email']) · {{ $r['email'] }}@endif</span></div>
+          <div class="font-bold text-gray-900">@if($r['aile_uyesi'] ?? false)<span title="Giriş yapmış aile üyesi - öncelikli dönüş" style="background:#fef3c7;color:#92400e;border-radius:999px;padding:1px 8px;font-size:11px;font-weight:800;margin-right:4px;">⭐ Aile üyesi</span>@endif{{ $r['full_name'] }} <span class="font-normal text-gray-500">· {{ $r['phone'] }}@if($r['email']) · {{ $r['email'] }}@endif</span></div>
           <div class="text-xs text-gray-500 mt-0.5">
             {{ $r['kurum']->name }} ({{ $r['kurum']->city?->name }}) ·
             <span class="font-semibold {{ $rozet[1] }}">{{ $rozet[0] }}</span> ·
