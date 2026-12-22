@@ -77,11 +77,10 @@ class MembershipController extends Controller
         // 6 Kasım 2026: rakamlar Facility::gercekIlgi()'den; tarayıcı doğrulamalı ziyaret sayımı
         // 14 günlük veri biriktirdikten sonra ana rakam olur, o zamana kadar sunucu ölçümü kullanılır.
         $ilgi = $facility->gercekIlgi(30);
-        $dogrulamaHazir = now()->gte(\Illuminate\Support\Carbon::parse(Facility::GERCEK_ILGI_BASLANGIC)->addDays(14));
         $stats = [
-            // 22 Aralık 2026 (kullanıcının talebi): teklif sayfası, kurum sayfasında ve admin'de görünen "bu ay"
-            // sayısından (eklenen görüntülemeler dahil) az göstermez; önceden eklenenler hiç sayılmıyordu, 0 çıkıyordu.
-            'real_views' => max($dogrulamaHazir ? $ilgi['ziyaret'] : max($ilgi['ziyaret'], $ilgi['sunucu']), $facility->monthlyDisplayViewsCount()),
+            // 22 Aralık 2026 (kullanıcının talebi): kuruma en yüksek görüntüleme gösterilir - doğrulanmış ziyaret,
+            // sunucu ölçümü ve kurum sayfasındaki "bu ay" sayısının (eklenen görüntülemeler dahil) büyüğü.
+            'real_views' => max($ilgi['ziyaret'], $ilgi['sunucu'], $facility->monthlyDisplayViewsCount()),
             'contact_clicks' => $ilgi['arama'] + $ilgi['whatsapp'] + $ilgi['yol'],
             'price_requests' => $ilgi['talep'],
         ];
