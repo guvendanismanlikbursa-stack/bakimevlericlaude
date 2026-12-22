@@ -4835,41 +4835,53 @@ class PlatformFeatureTest extends TestCase
 
     public function test_sabit_hatli_kurumlara_whatsapp_sorgusu_kaydedilir_ve_suzulur(): void
     {
-        // 22 Aralık 2026: sabit hatlı kurum arandı, "WhatsApp var / yok" tek tıkla kaydedilir; süzgeç tekrar aramayı önler.
+        // 22 Aralık 2026: önce "WhatsApp'ta Dene", sonra sonuç: açıldı / yok / ayrı numara / geri al.
         $yap = fn (string $ad, string $tel) => tap(Facility::create([
             'name' => $ad, 'slug' => \Illuminate\Support\Str::slug($ad), 'city_id' => $this->city->id,
             'facility_category_id' => $this->elderlyCategory->id, 'ownership_type' => 'ozel', 'address' => 'Test',
             'phone' => $tel, 'phone_type' => classify_phone_type($tel), 'is_published' => true,
         ]), fn ($f) => $f->forceFill(['created_at' => now()->addHour()])->saveQuietly());
-        $varOlan = $yap('Sabit Var Huzurevi', '0224 222 33 44');
+        $acilan = $yap('Sabit Acilan Huzurevi', '0224 222 33 44');
         $yokOlan = $yap('Sabit Yok Huzurevi', '0224 555 66 77');
-        $cepli = $yap('Cepli Huzurevi', '0532 111 22 33');
+        $numarali = $yap('Sabit Numarali Huzurevi', '0224 888 99 00');
+        $yap('Cepli Huzurevi', '0532 111 22 33');
         $admin = ['admin_id' => $this->admin->id];
+        $git = fn (string $url) => $this->withSession($admin)->get($url);
 
-        $this->withSession($admin)->get('/admin/kurum-davetleri?group=landline')->assertOk()
-            ->assertSee('Sabit Var Huzurevi')->assertSee('Sabit Yok Huzurevi')->assertDontSee('Cepli Huzurevi')
-            ->assertSee('✅ WhatsApp var')->assertSee('📞 Sorulmadı');
+        $git('/admin/kurum-davetleri?group=landline')->assertOk()
+            ->assertSee('Sabit Acilan Huzurevi')->assertDontSee('Cepli Huzurevi')
+            ->assertSee('WhatsApp\'ta Dene', false)->assertSee('📞 Denenmedi');
 
-        $this->withSession($admin)->post('/admin/kurum-davetleri/'.$varOlan->id.'/whatsapp-sorgu', ['sonuc' => 'var'])->assertRedirect();
-        $this->assertSame('0224 222 33 44', $varOlan->fresh()->whatsapp_phone);
-        $this->assertSame('var', $varOlan->fresh()->whatsapp_sorgu);
-        $this->assertSame('902242223344', kayit_whatsapp_numarasi($varOlan->fresh()));
+        // Dene: sabit hat numarası + hazır davet mesajıyla WhatsApp açılır, durum değişmez.
+        $dene = $git('/admin/kurum-davetleri/'.$acilan->id.'/whatsapp-dene');
+        $this->assertStringStartsWith('https://wa.me/902242223344?text=', $dene->headers->get('Location'));
+        $this->assertNull($acilan->fresh()->whatsapp_sorgu);
 
-        $this->withSession($admin)->post('/admin/kurum-davetleri/'.$yokOlan->id.'/whatsapp-sorgu', ['sonuc' => 'var', 'numara' => '12'])
-            ->assertSessionHasErrors('numara');
+        $this->withSession($admin)->post('/admin/kurum-davetleri/'.$acilan->id.'/whatsapp-sorgu', ['sonuc' => 'acildi'])->assertRedirect();
+        $this->assertSame('var', $acilan->fresh()->whatsapp_sorgu);
+        $this->assertSame('sent', $acilan->fresh()->invitation_status);
+        $this->assertSame('902242223344', kayit_whatsapp_numarasi($acilan->fresh()));
+
         $this->withSession($admin)->post('/admin/kurum-davetleri/'.$yokOlan->id.'/whatsapp-sorgu', ['sonuc' => 'yok'])->assertRedirect();
         $this->assertSame('yok', $yokOlan->fresh()->whatsapp_sorgu);
-        $this->assertNull($yokOlan->fresh()->whatsapp_phone);
-        $this->assertNotNull($yokOlan->fresh()->whatsapp_sorgu_at);
 
-        // Varsayılan liste sadece sorulmamışları gösterir; "var" süzgecinde WhatsApp'lı kurum kalır.
-        $this->withSession($admin)->get('/admin/kurum-davetleri?group=landline'); // önceki onay mesajı (kurum adı geçer) burada tüketilir
-        $this->withSession($admin)->get('/admin/kurum-davetleri?group=landline')->assertOk()
-            ->assertDontSee('Sabit Var Huzurevi')->assertDontSee('Sabit Yok Huzurevi');
-        $this->withSession($admin)->get('/admin/kurum-davetleri?group=landline&wa=var')->assertOk()
-            ->assertSee('Sabit Var Huzurevi')->assertDontSee('Sabit Yok Huzurevi')->assertSee('WhatsApp Aç');
-        $this->withSession($admin)->get('/admin/kurum-davetleri?group=landline&wa=yok')->assertOk()
-            ->assertSee('Sabit Yok Huzurevi')->assertDontSee('Sabit Var Huzurevi');
+        $this->withSession($admin)->post('/admin/kurum-davetleri/'.$numarali->id.'/whatsapp-sorgu', ['sonuc' => 'numara', 'numara' => ''])
+            ->assertSessionHasErrors('numara');
+        $this->withSession($admin)->post('/admin/kurum-davetleri/'.$numarali->id.'/whatsapp-sorgu', ['sonuc' => 'numara', 'numara' => '0532 444 55 66'])->assertRedirect();
+        $this->assertSame('905324445566', kayit_whatsapp_numarasi($numarali->fresh()));
+        $this->assertSame('var', $numarali->fresh()->whatsapp_sorgu);
+
+        $git('/admin/kurum-davetleri?group=landline'); // önceki onay mesajı (kurum adı geçer) burada tüketilir
+        $git('/admin/kurum-davetleri?group=landline')->assertOk()->assertDontSee('Sabit Acilan Huzurevi')->assertDontSee('Sabit Yok Huzurevi');
+        $git('/admin/kurum-davetleri?group=landline&wa=var')->assertOk()
+            ->assertSee('Sabit Acilan Huzurevi')->assertSee('Sabit Numarali Huzurevi')->assertDontSee('Sabit Yok Huzurevi')->assertSee('Davet Gönder');
+        $git('/admin/kurum-davetleri?group=landline&wa=yok')->assertOk()->assertSee('Sabit Yok Huzurevi')->assertDontSee('Sabit Acilan Huzurevi');
+
+        // Geri al: Denenmedi listesine döner, WhatsApp numarası silinir.
+        $this->withSession($admin)->post('/admin/kurum-davetleri/'.$acilan->id.'/whatsapp-sorgu', ['sonuc' => 'geri'])->assertRedirect();
+        $this->assertNull($acilan->fresh()->whatsapp_sorgu);
+        $this->assertNull($acilan->fresh()->whatsapp_phone);
+        $this->assertSame('landline_only', $acilan->fresh()->invitation_status);
     }
 
     public function test_admin_can_set_vacancy_for_facility_with_no_facility_user_account(): void

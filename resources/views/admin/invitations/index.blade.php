@@ -27,7 +27,7 @@
 <div class="flex flex-wrap gap-2 mb-5">
   {{-- 22 Aralık 2026: sabit hatlılar aranıp WhatsApp'ı soruluyor - Sorulmadı / Var / Yok süzgeci. --}}
   @if($group === 'landline')
-    @foreach(['sorulmadi' => '📞 Sorulmadı', 'var' => '✅ WhatsApp var', 'yok' => '❌ WhatsApp yok', 'hepsi' => 'Tümü'] as $waKey => $waEtiket)
+    @foreach(['sorulmadi' => '📞 Denenmedi', 'var' => '✅ WhatsApp\'ı olanlar', 'yok' => '❌ WhatsApp\'ı olmayan sabit hatlar', 'hepsi' => 'Tümü'] as $waKey => $waEtiket)
       <a href="{{ route('admin.invitations.index', array_filter(array_merge($filterParams, ['group' => 'landline', 'wa' => $waKey]))) }}"
          class="inline-flex items-center gap-2 rounded-xl border px-4 py-2 text-sm font-semibold {{ $waSorgu === $waKey ? 'bg-gray-900 text-white border-gray-900' : 'bg-white text-gray-700 border-gray-200' }}">
         <span>{{ $waEtiket }}</span>
@@ -87,26 +87,42 @@
             @if($facility->phone_type === 'landline')<span class="text-amber-600 font-semibold">(sabit hat)</span>@endif
           </div>
           @if($facility->phone_type === 'landline')
-            {{-- 22 Aralık 2026: arayınca "WhatsApp'ınız var mı" sorusunun sonucu tek tıkla kaydedilir. --}}
+            {{-- 22 Aralık 2026: önce "WhatsApp'ta Dene" (sabit hat + hazır davet mesajı), sonra sonuç düğmesi. --}}
+            @php
+              $waBtn = 'border-radius:8px;padding:6px 10px;font-size:12px;font-weight:800;cursor:pointer;white-space:nowrap;text-decoration:none;display:inline-block;';
+            @endphp
             <div style="display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:6px;">
               @if($facility->whatsapp_sorgu === 'var')
                 <span style="font-size:12px;font-weight:700;color:#15803d;">✅ WhatsApp var ({{ $facility->whatsapp_phone }}) · {{ $facility->whatsapp_sorgu_at?->format('d.m.Y') }}</span>
+                <a href="{{ route('admin.invitations.whatsapp', $facility) }}" target="_blank" rel="noopener" style="{{ $waBtn }}border:0;color:#fff;background:#16a34a;">📨 Davet Gönder</a>
               @elseif($facility->whatsapp_sorgu === 'yok')
                 <span style="font-size:12px;font-weight:700;color:#b91c1c;">❌ WhatsApp yok · {{ $facility->whatsapp_sorgu_at?->format('d.m.Y') }}</span>
+              @else
+                <a href="{{ route('admin.invitations.whatsapp-dene', $facility) }}" target="_blank" rel="noopener" style="{{ $waBtn }}border:0;color:#fff;background:#25D366;">📱 WhatsApp'ta Dene</a>
+                <form method="POST" action="{{ route('admin.invitations.whatsapp-sorgu', $facility) }}" style="display:inline;margin:0;">
+                  @csrf
+                  <input type="hidden" name="sonuc" value="acildi">
+                  <button style="{{ $waBtn }}border:0;color:#fff;background:#15803d;">✅ Açıldı, davet gönderildi</button>
+                </form>
+                <form method="POST" action="{{ route('admin.invitations.whatsapp-sorgu', $facility) }}" style="display:inline;margin:0;">
+                  @csrf
+                  <input type="hidden" name="sonuc" value="yok">
+                  <button style="{{ $waBtn }}border:1px solid #fecaca;color:#b91c1c;background:#fff;">❌ WhatsApp yok</button>
+                </form>
               @endif
               @if($facility->whatsapp_sorgu !== 'var')
                 <form method="POST" action="{{ route('admin.invitations.whatsapp-sorgu', $facility) }}" style="display:inline-flex;align-items:center;gap:4px;margin:0;">
                   @csrf
-                  <input type="hidden" name="sonuc" value="var">
-                  <input type="text" name="numara" placeholder="Farklı numara ise yazın" maxlength="30" style="border:1px solid #d1d5db;border-radius:8px;padding:5px 8px;font-size:12px;width:170px;">
-                  <button style="border:0;border-radius:8px;padding:6px 10px;font-size:12px;font-weight:800;color:#fff;background:#16a34a;cursor:pointer;">✅ WhatsApp var</button>
+                  <input type="hidden" name="sonuc" value="numara">
+                  <input type="text" name="numara" placeholder="Farklı WhatsApp numarası" maxlength="30" style="border:1px solid #d1d5db;border-radius:8px;padding:5px 8px;font-size:12px;width:170px;">
+                  <button style="{{ $waBtn }}border:1px solid #86efac;color:#166534;background:#fff;">Kaydet</button>
                 </form>
               @endif
-              @if($facility->whatsapp_sorgu !== 'yok')
+              @if($facility->whatsapp_sorgu)
                 <form method="POST" action="{{ route('admin.invitations.whatsapp-sorgu', $facility) }}" style="display:inline;margin:0;">
                   @csrf
-                  <input type="hidden" name="sonuc" value="yok">
-                  <button style="border:1px solid #fecaca;border-radius:8px;padding:6px 10px;font-size:12px;font-weight:800;color:#b91c1c;background:#fff;cursor:pointer;">❌ WhatsApp yok</button>
+                  <input type="hidden" name="sonuc" value="geri">
+                  <button style="{{ $waBtn }}border:0;color:#6b7280;background:transparent;text-decoration:underline;">↩ Geri al</button>
                 </form>
               @endif
             </div>

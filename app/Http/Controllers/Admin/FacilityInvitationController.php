@@ -251,31 +251,64 @@ class FacilityInvitationController extends Controller
     }
 
     /**
-     * 22 Aralık 2026: kullanıcının talebi - sabit hatlı kurum arandı, "WhatsApp'ınız var mı" soruldu.
-     * "var": WhatsApp numarası kaydedilir (ayrı numara yazılmadıysa kurumun sabit hattı);
-     * "yok": kurum tarihle "soruldu, yok" işaretlenir, tekrar aranmasın.
+     * 22 Aralık 2026: kullanıcının talebi - "WhatsApp'ta Dene": sabit hat numarasıyla, hazır davet
+     * mesajıyla WhatsApp açılır. Açılıp açılmadığını site göremez; sonucu admin düğmeyle bildirir
+     * (bkz. whatsappSorgu). Burada hiçbir durum değişmez.
+     */
+    public function whatsappDene(Facility $facility)
+    {
+        if (classify_phone_type($facility->phone) === 'none') {
+            return back()->with('error', $facility->name.': kayıtlı telefon geçersiz.');
+        }
+
+        return redirect()->away('https://wa.me/'.normalize_whatsapp_number($facility->phone)
+            .'?text='.rawurlencode(facility_invitation_message($facility)));
+    }
+
+    /**
+     * 22 Aralık 2026: kullanıcının talebi - sabit hatlı kurumda WhatsApp denemesinin sonucu.
+     * acildi: sabit hatta WhatsApp açıldı ve davet gönderildi -> WhatsApp'ı olanlar, davet "Gönderildi";
+     * yok: WhatsApp açılmadı -> WhatsApp'ı olmayan sabit hatlar;
+     * numara: kurumun verdiği ayrı WhatsApp numarası kaydedilir -> WhatsApp'ı olanlar (davet oradan gönderilir);
+     * geri: yanlış işaretleme geri alınır -> Denenmedi.
      */
     public function whatsappSorgu(Request $request, Facility $facility)
     {
         $data = $request->validate([
-            'sonuc' => 'required|in:var,yok',
-            'numara' => ['nullable', 'string', 'max:30', function ($attr, $deger, $fail) {
+            'sonuc' => 'required|in:acildi,yok,numara,geri',
+            'numara' => ['nullable', 'required_if:sonuc,numara', 'string', 'max:30', function ($attr, $deger, $fail) {
                 if (filled($deger) && classify_phone_type($deger) === 'none') {
                     $fail('WhatsApp numarası geçerli değil (örnek: 0224 123 45 67 ya da 0532 123 45 67).');
                 }
             }],
-        ]);
+        ], ['numara.required_if' => 'Kaydetmek için WhatsApp numarasını kutuya yazın.']);
 
-        if ($data['sonuc'] === 'var') {
-            $numara = filled($data['numara'] ?? null) ? trim($data['numara']) : $facility->phone;
-            if (classify_phone_type($numara) === 'none') {
-                return back()->with('error', $facility->name.': kayıtlı telefon geçersiz, WhatsApp numarasını kutuya yazın.');
-            }
-            $facility->update(['whatsapp_phone' => $numara, 'whatsapp_sorgu' => 'var', 'whatsapp_sorgu_at' => now()]);
-            $mesaj = $facility->name.': WhatsApp var olarak kaydedildi ('.$numara.').';
-        } else {
-            $facility->update(['whatsapp_phone' => null, 'whatsapp_sorgu' => 'yok', 'whatsapp_sorgu_at' => now()]);
-            $mesaj = $facility->name.': WhatsApp yok olarak işaretlendi.';
+        $ilerlemis = in_array($facility->invitation_status, ['claimed', 'approved', 'do_not_contact', 'excluded'], true);
+
+        switch ($data['sonuc']) {
+            case 'acildi':
+                $degisim = ['whatsapp_phone' => $facility->phone, 'whatsapp_sorgu' => 'var', 'whatsapp_sorgu_at' => now()];
+                if (! $ilerlemis) {
+                    $degisim += ['invitation_status' => 'sent', 'invitation_status_at' => now()];
+                }
+                $facility->update($degisim);
+                $mesaj = $facility->name.': WhatsApp açıldı, davet gönderildi olarak kaydedildi.';
+                break;
+            case 'numara':
+                $facility->update(['whatsapp_phone' => trim($data['numara']), 'whatsapp_sorgu' => 'var', 'whatsapp_sorgu_at' => now()]);
+                $mesaj = $facility->name.': WhatsApp numarası kaydedildi ('.trim($data['numara']).'). Daveti "WhatsApp\'ı olanlar" bölümünden gönderebilirsiniz.';
+                break;
+            case 'yok':
+                $facility->update(['whatsapp_phone' => null, 'whatsapp_sorgu' => 'yok', 'whatsapp_sorgu_at' => now()]);
+                $mesaj = $facility->name.': WhatsApp yok olarak işaretlendi.';
+                break;
+            default:
+                $degisim = ['whatsapp_phone' => null, 'whatsapp_sorgu' => null, 'whatsapp_sorgu_at' => null];
+                if (in_array($facility->invitation_status, ['not_started', 'opened', 'sent'], true)) {
+                    $degisim += ['invitation_status' => 'landline_only', 'invitation_status_at' => now()];
+                }
+                $facility->update($degisim);
+                $mesaj = $facility->name.': geri alındı, "Denenmedi" listesine döndü.';
         }
 
         log_admin_event('facility_whatsapp_sorgu', $facility, ['sonuc' => $data['sonuc']]);

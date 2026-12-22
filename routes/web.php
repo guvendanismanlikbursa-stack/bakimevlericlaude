@@ -606,6 +606,7 @@ Route::prefix('admin')->name('admin.')->group(function () {
         Route::get('/kurum-davetleri/{facility}/whatsapp-ac', [AdminFacilityInvitationController::class, 'openWhatsapp'])->name('invitations.whatsapp');
         Route::post('/kurum-davetleri/{facility}/durum', [AdminFacilityInvitationController::class, 'updateStatus'])->name('invitations.update-status');
         // 22 Aralık 2026: sabit hatlı kuruma "WhatsApp'ınız var mı" sorusunun sonucu.
+        Route::get('/kurum-davetleri/{facility}/whatsapp-dene', [AdminFacilityInvitationController::class, 'whatsappDene'])->name('invitations.whatsapp-dene');
         Route::post('/kurum-davetleri/{facility}/whatsapp-sorgu', [AdminFacilityInvitationController::class, 'whatsappSorgu'])->name('invitations.whatsapp-sorgu');
         Route::get('/kurum-davetleri/{facility}/teklif-linki', [AdminFacilityInvitationController::class, 'offerLink'])->name('invitations.offer-link');
 
