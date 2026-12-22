@@ -211,4 +211,11 @@ class SanalTurSatisTest extends TestCase
             @rmdir($k);
         }
     }
+
+    public function test_teklif_sayfasi_eklenen_goruntulemeleri_de_gosterir(): void
+    {
+        $this->kurum->forceFill(['views_count' => 10, 'views_count_at_month_start' => 4, 'boosted_views_count' => 47])->saveQuietly();
+        $url = membership_signed_preview_url('membership.offer', ['token' => $this->kurum->ensureOfferToken()]);
+        $this->get($url)->assertOk()->assertSee('>53<', false);
+    }
 }

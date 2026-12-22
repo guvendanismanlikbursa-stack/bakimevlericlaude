@@ -79,7 +79,9 @@ class MembershipController extends Controller
         $ilgi = $facility->gercekIlgi(30);
         $dogrulamaHazir = now()->gte(\Illuminate\Support\Carbon::parse(Facility::GERCEK_ILGI_BASLANGIC)->addDays(14));
         $stats = [
-            'real_views' => $dogrulamaHazir ? $ilgi['ziyaret'] : max($ilgi['ziyaret'], $ilgi['sunucu']),
+            // 22 Aralık 2026 (kullanıcının talebi): teklif sayfası, kurum sayfasında ve admin'de görünen "bu ay"
+            // sayısından (eklenen görüntülemeler dahil) az göstermez; önceden eklenenler hiç sayılmıyordu, 0 çıkıyordu.
+            'real_views' => max($dogrulamaHazir ? $ilgi['ziyaret'] : max($ilgi['ziyaret'], $ilgi['sunucu']), $facility->monthlyDisplayViewsCount()),
             'contact_clicks' => $ilgi['arama'] + $ilgi['whatsapp'] + $ilgi['yol'],
             'price_requests' => $ilgi['talep'],
         ];
