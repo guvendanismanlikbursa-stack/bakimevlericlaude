@@ -77,7 +77,9 @@
       <div style="display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end;">
         @if($s->sitePlaniMi())
           <a href="{{ $s->siteDuzenleUrl() }}" style="{{ $btn }}">🌐 Site</a>
-        @elseif($s->owner_type === 'kurum' && ($turSahip = $s->owner()) && is_file(public_path('sanal-tur/'.$turSahip->slug.'/index.html')))
+        @endif
+        {{-- 22 Aralık 2026: site + tur paketlerinde iki düğme de görünür. --}}
+        @if(in_array($s->plan, \App\Models\SiteSale::TUR_PLANLARI, true) && $s->owner_type === 'kurum' && ($turSahip = $s->owner()) && is_file(public_path('sanal-tur/'.$turSahip->slug.'/index.html')))
           <a href="/sanal-tur/{{ $turSahip->slug }}/" target="_blank" rel="noopener" style="{{ $btn }}">🌐 Tur</a>
         @endif
         <a href="{{ route('admin.site-sales.edit', $s) }}" style="{{ $btn }}border-color:#0d6e6a;color:#0d6e6a;">Düzenle</a>

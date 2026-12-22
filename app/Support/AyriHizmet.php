@@ -22,6 +22,11 @@ final class AyriHizmet
         'tur_video' => ['kucuk' => 25000, 'buyuk' => 35000],
         'video' => ['kucuk' => 12000, 'buyuk' => 15000],
         'tablet' => ['kucuk' => 3000, 'buyuk' => 3000],
+        // 22 Aralık 2026 (kullanıcı kararı): internet sitesi paketleri; alan adı (ör. kurumadi.com) fiyata dahil,
+        // sonraki yıllar o yılın güncel paket fiyatının yarısı. "profesyonel" = yalnız internet sitesi.
+        'profesyonel' => ['kucuk' => 15000, 'buyuk' => 15000],
+        'site_tur' => ['kucuk' => 30000, 'buyuk' => 40000],
+        'site_tur_video' => ['kucuk' => 35000, 'buyuk' => 45000],
     ];
 
     /** Satış formundaki otomatik fiyat (yenileme dahil); bilinmeyen paket için null. */
@@ -45,7 +50,7 @@ final class AyriHizmet
     public static function tablo(): array
     {
         $t = [];
-        foreach (['sanal_tur', 'tur_video', 'tur_yenileme', 'video', 'tablet'] as $plan) {
+        foreach (['sanal_tur', 'tur_video', 'tur_yenileme', 'video', 'tablet', 'profesyonel', 'site_tur', 'site_tur_video'] as $plan) {
             foreach (array_keys(self::BOYUTLAR) as $boyut) {
                 $t[$plan][$boyut] = self::fiyat($plan, $boyut);
             }

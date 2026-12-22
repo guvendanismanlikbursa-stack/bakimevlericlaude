@@ -148,4 +148,43 @@ class SanalTurSatisTest extends TestCase
             ->assertSee('20.000 TL', false)->assertSee('35.000 TL', false)->assertSee('+ KDV', false)
             ->assertSee('güncel tur fiyatının yarısıyla', false);
     }
+
+    public function test_site_ve_tur_paketi_satilir_site_profesyonel_sicak_yuva_acilir_doktora_satilmaz(): void
+    {
+        $admin = ['admin_id' => $this->admin->id];
+        $this->withSession($admin)->get(route('admin.site-sales.create', ['tur' => 'kurum', 'id' => $this->kurum->id, 'plan' => 'site_tur']))
+            ->assertOk()->assertSee('İnternet Sitesi + Sanal Tur + Tanıtım Videosu', false)
+            ->assertSee('"site_tur":{"kucuk":30000,"buyuk":40000}', false)->assertSee('"profesyonel":{"kucuk":15000,"buyuk":15000}', false);
+
+        $this->withSession($admin)->post(route('admin.site-sales.store'), $this->satis(['plan' => 'site_tur', 'ucret' => 30000, 'siteye_uygula' => 1]))
+            ->assertRedirect(route('admin.site-sales.index'));
+        $site = \App\Models\FacilityWebsite::where('facility_id', $this->kurum->id)->firstOrFail();
+        $this->assertSame('profesyonel', $site->plan);
+        $this->assertSame('sicak', $site->pro_tasarim);
+        $this->assertSame(now()->addDays(30)->toDateString(), $site->pro_until->toDateString());
+
+        // Site + tur paketi de turun süresini belirler: bitiş geçince tur kapanır.
+        SiteSale::query()->update(['bitis' => now()->subDay()->toDateString()]);
+        $this->artisan('sanal-tur:sure-kontrol')->assertSuccessful();
+        $this->assertFalse(is_file(public_path('sanal-tur/'.self::SLUG.'/index.html')));
+
+        $expert = \App\Models\Expert::create(['name' => 'Can Er', 'slug' => 'can-er', 'title' => 'Dr.', 'branch' => 'Pediatri', 'branch_label' => 'Çocuk',
+            'city_id' => $this->kurum->city_id, 'district' => 'Nilüfer', 'phone' => '0533 444 55 77', 'is_published' => true]);
+        $this->withSession($admin)->post(route('admin.site-sales.store'), $this->satis(['owner_type' => 'doktor', 'owner_id' => $expert->id, 'plan' => 'site_tur']))
+            ->assertSessionHasErrors('plan');
+    }
+
+    public function test_teklif_sayfasinda_site_paketleri_ornek_site_ve_ornek_video_gorunur(): void
+    {
+        Facility::create(['name' => 'Simya Örnek', 'slug' => 'bursa-simya-koleji-anaokulu-ucevler-nilufer', 'city_id' => $this->kurum->city_id,
+            'facility_category_id' => $this->kurum->facility_category_id, 'district' => 'Nilüfer', 'phone' => '05550001199',
+            'is_published' => true, 'video_path' => 'facilities/videos/ornek.mp4']);
+        $url = membership_signed_preview_url('membership.offer', ['token' => $this->kurum->ensureOfferToken()]);
+        $this->get($url)->assertOk()
+            ->assertSee('İnternet sitesi ya da internet sitesi + sanal tur', false)
+            ->assertSee('15.000 TL', false)->assertSee('30.000 TL', false)->assertSee('45.000 TL', false)
+            ->assertSee('Alan adı fiyata dahildir', false)
+            ->assertSee('Kurumunuzun sitesi böyle görünür', false)->assertSee('tasarim=sicak', false)
+            ->assertSee('Örnek tanıtım videosu', false)->assertSee('facilities/videos/ornek.mp4', false);
+    }
 }

@@ -14,12 +14,16 @@ class SiteSale extends Model
         // 22 Aralık 2026: üyelikten ayrı satılan hizmetler (fiyatlar App\Support\AyriHizmet).
         'sanal_tur' => 'Sanal Tur', 'tur_video' => 'Sanal Tur + Tanıtım Videosu', 'tur_yenileme' => 'Sanal Tur Yenileme',
         'video' => 'Tanıtım Videosu', 'tablet' => 'Tablet Uygulaması',
+        'site_tur' => 'İnternet Sitesi + Sanal Tur', 'site_tur_video' => 'İnternet Sitesi + Sanal Tur + Tanıtım Videosu',
     ];
 
-    public const SITE_PLANLARI = ['standart', 'profesyonel'];
+    public const SITE_PLANLARI = ['standart', 'profesyonel', 'site_tur', 'site_tur_video'];
+
+    /** Turu olmayan, yalnız internet sitesi paketleri (doktorlara yalnız bunlar satılır). */
+    public const TEK_SITE_PLANLARI = ['standart', 'profesyonel'];
 
     /** Bu paketlerden biri satılmış kurumun turu, son bitiş tarihi geçince kapanır (bkz. SanalTurSureKontrol). */
-    public const TUR_PLANLARI = ['sanal_tur', 'tur_video', 'tur_yenileme'];
+    public const TUR_PLANLARI = ['sanal_tur', 'tur_video', 'tur_yenileme', 'site_tur', 'site_tur_video'];
 
     public const ODEME = ['odendi' => 'Ödendi', 'kismi' => 'Kısmen ödendi', 'bekliyor' => 'Ödeme bekleniyor'];
 

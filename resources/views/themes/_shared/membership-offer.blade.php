@@ -92,6 +92,38 @@
   </div>
 </section>
 
+{{-- 22 Aralık 2026 (kullanıcı kararı): yalnız internet sitesi / site + sanal tur paketleri. Örnek site: kurumun kendi Sıcak Yuva deneme sitesi. --}}
+@php
+  $ahs = \App\Support\AyriHizmet::class;
+  try { $ornekSite = \App\Models\FacilityWebsite::forFacility($facility)->demoUrl('sicak'); } catch (\Throwable $e) { report($e); $ornekSite = null; }
+@endphp
+<section style="background:#fff;">
+  <div class="max-w-5xl mx-auto px-4 py-10">
+    <h2 style="font-size:20px;font-weight:900;color:#0c4a6e;margin:0 0 6px;">İnternet sitesi ya da internet sitesi + sanal tur</h2>
+    <p style="font-size:14px;color:#334155;margin:0 0 16px;">Kurumunuza özel, kendi alan adınızla (ör. kurumadi.com) yayınlanan internet sitesi. Alan adı fiyata dahildir. Sanal turlu paketlerde tur sitenizin içinde açılır.</p>
+    <div style="display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));">
+      @foreach([['profesyonel', '🖥️ İnternet sitesi', '1 yıl yayın, alan adı dahil'], ['site_tur', '🖥️ + 🌐 İnternet sitesi + sanal tur', 'Tur hem sitenizde hem bu sitedeki sayfanızda'], ['site_tur_video', '🖥️ + 🌐 + 🎬 Site + sanal tur + tanıtım videosu', 'Hepsi bir arada; en kapsamlı paket']] as [$p, $ad, $acik])
+        <div style="background:#f8fafc;border:1.5px solid #e0f2fe;border-radius:16px;padding:16px 18px;">
+          <div style="font-weight:900;color:#0f172a;font-size:16px;">{{ $ad }}</div>
+          <div style="font-size:13px;color:#475569;margin-top:2px;">{{ $acik }}</div>
+          <div style="margin-top:10px;font-size:14px;color:#0f172a;">
+            @if($ahs::fiyat($p, 'kucuk') === $ahs::fiyat($p, 'buyuk'))
+              <b style="font-size:18px;">{{ $ahs::tl($ahs::fiyat($p)) }}</b> <span style="color:#64748b;">+ KDV / yıl</span>
+            @else
+              Küçük kurum: <b style="font-size:18px;">{{ $ahs::tl($ahs::fiyat($p, 'kucuk')) }}</b><br>
+              Büyük kurum: <b style="font-size:18px;">{{ $ahs::tl($ahs::fiyat($p, 'buyuk')) }}</b> <span style="color:#64748b;">+ KDV</span>
+            @endif
+          </div>
+        </div>
+      @endforeach
+    </div>
+    <p style="font-size:13px;color:#475569;margin:14px 0 0;">Sonraki yıllarda yayın, o yılın güncel paket fiyatının yarısıyla yenilenir. Bursa dışındaki çekimlerde yol ve konaklama ayrıca eklenir.</p>
+    @if($ornekSite)
+      <div style="margin-top:16px;"><a href="{{ $ornekSite }}" target="_blank" rel="noopener" style="display:inline-block;padding:11px 18px;border-radius:12px;background:#0369a1;color:#fff;font-weight:900;font-size:15px;text-decoration:none;">👁 Kurumunuzun sitesi böyle görünür</a></div>
+    @endif
+  </div>
+</section>
+
 {{-- 22 Aralık 2026 (kullanıcı kararı): üyelik istemeyen kuruma ayrı hizmetler. Fiyatlar App\Support\AyriHizmet. --}}
 @php
   $ah = \App\Support\AyriHizmet::class;
@@ -129,6 +161,14 @@
         <a href="https://wa.me/{{ $platformWhatsapp }}?text={{ $ahWaText }}" target="_blank" rel="noopener" style="display:inline-block;padding:11px 18px;border-radius:12px;background:#16a34a;color:#fff;font-weight:900;font-size:15px;text-decoration:none;">WhatsApp'tan bilgi alın</a>
       @endif
     </div>
+    {{-- 22 Aralık 2026 (kullanıcının talebi): örnek tanıtım videosu (Simya). --}}
+    @php $ornekVideo = \App\Models\Facility::where('slug', 'bursa-simya-koleji-anaokulu-ucevler-nilufer')->value('video_path'); @endphp
+    @if($ornekVideo)
+      <div style="margin-top:18px;">
+        <div style="font-weight:900;color:#0c4a6e;font-size:16px;margin-bottom:8px;">🎬 Örnek tanıtım videosu</div>
+        <video src="{{ facility_asset($ornekVideo) }}" controls playsinline preload="metadata" style="display:block;width:100%;max-width:340px;border-radius:14px;background:#000;"></video>
+      </div>
+    @endif
   </div>
 </section>
 

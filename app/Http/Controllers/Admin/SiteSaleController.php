@@ -131,7 +131,7 @@ class SiteSaleController extends Controller
             throw \Illuminate\Validation\ValidationException::withMessages(['owner_id' => ($data['owner_type'] === 'doktor' ? 'Bu numarada doktor' : 'Bu numarada kurum').' bulunamadı.']);
         }
         // 22 Aralık 2026: sanal tur / video / tablet yalnız kurumlara satılır (sağlıkta reklam kuralı nedeniyle doktorlara değil).
-        if ($data['owner_type'] === 'doktor' && ! in_array($data['plan'], SiteSale::SITE_PLANLARI, true)) {
+        if ($data['owner_type'] === 'doktor' && ! in_array($data['plan'], SiteSale::TEK_SITE_PLANLARI, true)) {
             throw \Illuminate\Validation\ValidationException::withMessages(['plan' => 'Sanal tur, video ve tablet uygulaması yalnız kurumlara satılır.']);
         }
         $data['owner_name'] = $data['owner_type'] === 'doktor' ? trim(($sahip->title ? $sahip->title.' ' : '').$sahip->name) : $sahip->name;
@@ -148,10 +148,14 @@ class SiteSaleController extends Controller
         $site = $satis->owner_type === 'doktor' ? ExpertWebsite::forExpert($sahip) : FacilityWebsite::forFacility($sahip);
         $site->fill([
             'status' => 'yayinda',
-            'plan' => $satis->plan,
-            'pro_until' => $satis->plan === 'profesyonel' ? optional($satis->bitis)->toDateString() : null,
+            // Site + tur paketlerinde site Profesyonel Site olarak açılır.
+            'plan' => $satis->plan === 'standart' ? 'standart' : 'profesyonel',
+            'pro_until' => $satis->plan !== 'standart' ? optional($satis->bitis)->toDateString() : null,
             'pro_yayina_aldi' => false,
         ]);
+        if ($satis->plan !== 'standart' && ! $site->pro_tasarim) {
+            $site->pro_tasarim = 'sicak';
+        }
         $site->published_at ??= now();
         $site->save();
     }

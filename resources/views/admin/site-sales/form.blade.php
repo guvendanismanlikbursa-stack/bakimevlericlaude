@@ -66,6 +66,7 @@
     <div>
       <label style="{{ $etiket }}">Alınan ücret (₺)</label>
       <input type="number" step="0.01" min="0" name="ucret" id="js-ucret" value="{{ old('ucret', $satis->ucret ?? 0) }}" required style="{{ $alan }}">
+      <div id="js-yenileme" style="display:none;font-size:12px;color:#0369a1;margin-top:4px;"></div>
       @error('ucret')<div style="{{ $hata }}">{{ $message }}</div>@enderror
     </div>
     <div>
@@ -101,10 +102,13 @@
     ucret.addEventListener('input', function () { elle = true; });
     function guncelle(doldur) {
       var p = plan.value, sitePlani = site.indexOf(p) !== -1;
-      document.getElementById('js-boyut-kutu').style.display = sitePlani ? 'none' : '';
+      document.getElementById('js-boyut-kutu').style.display = (p === 'standart' || p === 'profesyonel') ? 'none' : '';
       document.getElementById('js-siteye-uygula').style.display = sitePlani ? 'flex' : 'none';
       document.getElementById('js-tur-not').style.display = tur.indexOf(p) !== -1 ? '' : 'none';
       if (doldur && !elle && fiyat[p]) ucret.value = fiyat[p][boyut.value];
+      var yz = document.getElementById('js-yenileme'), yarim = ['profesyonel', 'sanal_tur', 'tur_video', 'site_tur', 'site_tur_video'].indexOf(p) !== -1 && fiyat[p];
+      yz.style.display = yarim ? '' : 'none';
+      if (yarim) yz.textContent = 'Sonraki yıllar: güncel fiyatın yarısı (bugün ' + Math.round((p === 'tur_video' ? fiyat.sanal_tur : fiyat[p])[boyut.value] / 2).toLocaleString('tr-TR') + ' TL + KDV)';
     }
     plan.addEventListener('change', function () { guncelle(true); });
     boyut.addEventListener('change', function () { elle = false; guncelle(true); });
