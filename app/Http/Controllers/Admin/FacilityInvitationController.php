@@ -159,7 +159,8 @@ class FacilityInvitationController extends Controller
         if ($request->query('via') === 'whatsapp') {
             // 6 Kasım 2026: mesajın başında kurumun son 30 günlük gerçek rakamları (varsa) yer alır.
             $ilgi = $facility->gercekIlgi(30);
-            $ziyaret = max($ilgi['ziyaret'], $ilgi['sunucu']);
+            // 22 Aralık 2026 (kullanıcının talebi): kuruma en yüksek görüntüleme yazılır (eklenen görüntülemeler dahil).
+            $ziyaret = max($ilgi['ziyaret'], $ilgi['sunucu'], $facility->monthlyDisplayViewsCount());
             $iletisim = $ilgi['arama'] + $ilgi['whatsapp'] + $ilgi['yol'];
             $parcalar = array_filter([
                 $ziyaret > 0 ? "kurumunuzun sayfası {$ziyaret} kez ziyaret edildi" : null,
