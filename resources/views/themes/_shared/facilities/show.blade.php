@@ -1114,6 +1114,8 @@
         @else
           <div class="mb-4"></div>
         @endif
+        {{-- 22 Aralık 2026 (kullanıcı kararı): giriş yapmış ailenin bilgileri teklif/ziyaret/uygunluk formlarında dolu gelir. --}}
+        @php $formAilesi = session('family_user_id') ? \App\Models\FamilyUser::find(session('family_user_id')) : null; @endphp
         <form method="POST" action="{{ brand_route('offer-requests.store') }}" class="space-y-3">
           @csrf
           @include('themes._shared.partials.honeypot')
@@ -1191,11 +1193,11 @@
             </div>
           </div>
           <label for="offer-full-name" class="sr-only">Adınız Soyadınız</label>
-          <input type="text" id="offer-full-name" name="full_name" value="{{ old('full_name') }}" placeholder="Adınız Soyadınız" required class="border rounded-lg px-3 py-2 w-full">
+          <input type="text" id="offer-full-name" name="full_name" value="{{ old('full_name', $formAilesi?->name) }}" placeholder="Adınız Soyadınız" required class="border rounded-lg px-3 py-2 w-full">
           <label for="offer-phone" class="sr-only">Telefon</label>
-          <input type="text" id="offer-phone" name="phone" value="{{ old('phone') }}" placeholder="Telefon" required class="border rounded-lg px-3 py-2 w-full">
+          <input type="text" id="offer-phone" name="phone" value="{{ old('phone', $formAilesi?->phone) }}" placeholder="Telefon" required class="border rounded-lg px-3 py-2 w-full">
           <label for="offer-email" class="sr-only">E-posta</label>
-          <input type="email" id="offer-email" name="email" value="{{ old('email') }}" placeholder="E-posta" class="border rounded-lg px-3 py-2 w-full">
+          <input type="email" id="offer-email" name="email" value="{{ old('email', $formAilesi?->email) }}" placeholder="E-posta" class="border rounded-lg px-3 py-2 w-full">
           <label for="offer-message" class="sr-only">Mesajınız / ihtiyaç detayı</label>
           <textarea id="offer-message" name="message" placeholder="Mesajınız / ihtiyaç detayı" rows="3" class="border rounded-lg px-3 py-2 w-full">{{ old('message') }}</textarea>
           <button class="btn-primary w-full py-2 rounded-lg font-black">Ücret Bilgisi İste</button>
@@ -1243,11 +1245,11 @@
             @csrf
             @include('themes._shared.partials.honeypot')
             <label for="visit-full-name" class="sr-only">Adınız Soyadınız</label>
-            <input type="text" id="visit-full-name" name="full_name" value="{{ old('full_name') }}" placeholder="Adınız Soyadınız" required class="border rounded-lg px-3 py-2 w-full">
+            <input type="text" id="visit-full-name" name="full_name" value="{{ old('full_name', $formAilesi?->name) }}" placeholder="Adınız Soyadınız" required class="border rounded-lg px-3 py-2 w-full">
             <label for="visit-phone" class="sr-only">Telefon</label>
-            <input type="text" id="visit-phone" name="phone" value="{{ old('phone') }}" placeholder="Telefon" required class="border rounded-lg px-3 py-2 w-full">
+            <input type="text" id="visit-phone" name="phone" value="{{ old('phone', $formAilesi?->phone) }}" placeholder="Telefon" required class="border rounded-lg px-3 py-2 w-full">
             <label for="visit-email" class="sr-only">E-posta</label>
-            <input type="email" id="visit-email" name="email" value="{{ old('email') }}" placeholder="E-posta" class="border rounded-lg px-3 py-2 w-full">
+            <input type="email" id="visit-email" name="email" value="{{ old('email', $formAilesi?->email) }}" placeholder="E-posta" class="border rounded-lg px-3 py-2 w-full">
             <div class="grid grid-cols-2 gap-2">
               <div>
                 <label for="visit-preferred-day" class="sr-only">Tercih edilen gün</label>
@@ -1275,9 +1277,9 @@
             @csrf
             @include('themes._shared.partials.honeypot')
             <label for="avail-full-name" class="sr-only">Adınız</label>
-            <input type="text" id="avail-full-name" name="full_name" value="{{ old('full_name') }}" placeholder="Adınız" required class="border rounded-lg px-3 py-2 w-1/2 text-sm">
+            <input type="text" id="avail-full-name" name="full_name" value="{{ old('full_name', $formAilesi?->name) }}" placeholder="Adınız" required class="border rounded-lg px-3 py-2 w-1/2 text-sm">
             <label for="avail-phone" class="sr-only">Telefon</label>
-            <input type="text" id="avail-phone" name="phone" value="{{ old('phone') }}" placeholder="Telefon" required class="border rounded-lg px-3 py-2 w-1/2 text-sm">
+            <input type="text" id="avail-phone" name="phone" value="{{ old('phone', $formAilesi?->phone) }}" placeholder="Telefon" required class="border rounded-lg px-3 py-2 w-1/2 text-sm">
             <button class="whitespace-nowrap rounded-lg bg-gray-900 text-white font-black px-3 text-sm">Sor</button>
           </form>
         </div>

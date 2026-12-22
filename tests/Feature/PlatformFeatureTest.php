@@ -605,6 +605,22 @@ class PlatformFeatureTest extends TestCase
         $this->assertLessThan(strpos($html, 'Misafir Veli'), strpos($html, 'Demo Aile'));
     }
 
+    // 22 Aralık 2026 (kullanıcı kararı): giriş yapmış ailenin bilgileri sahipli kurumdaki teklif/ziyaret formlarında dolu gelir
+    // ("Kontenjan Sor" bölümü 30 Eylül 2026'dan beri kapalı).
+    public function test_logged_in_family_info_prefills_offer_visit_and_availability_forms(): void
+    {
+        $sayfa = '/site/bakimevleri/kurumlar/'.$this->rehabFacilityClaimed->slug;
+        $html = $this->withSession(['family_user_id' => $this->family->id])->get($sayfa)->assertOk()->getContent();
+        foreach (['offer-full-name', 'visit-full-name'] as $id) {
+            $this->assertMatchesRegularExpression('/id="'.$id.'"[^>]*value="Demo Aile"/', $html, $id);
+        }
+        foreach (['offer-phone', 'visit-phone'] as $id) {
+            $this->assertMatchesRegularExpression('/id="'.$id.'"[^>]*value="05550000000"/', $html, $id);
+        }
+        $this->flushSession();
+        $this->get($sayfa)->assertOk()->assertDontSee('value="Demo Aile"', false);
+    }
+
     // 28 Ekim 2026: bir veli ilgi formunu 37 kez gönderdi - aynı oturumda aynı kuruma tek talep,
     // kişiye "talebiniz alındı" kutusu, bildirim yanıttan sonra ve yalnızca bir kez.
     public function test_interest_lead_is_created_once_per_session_and_shows_sent_box(): void
