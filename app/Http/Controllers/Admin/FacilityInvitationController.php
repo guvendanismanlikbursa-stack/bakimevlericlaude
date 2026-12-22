@@ -36,6 +36,8 @@ class FacilityInvitationController extends Controller
         'sent' => ['title' => 'Gönderildi', 'statuses' => ['sent']],
         'claimed' => ['title' => 'Sahiplenme başlatanlar', 'statuses' => ['claimed', 'approved']],
         'unreachable' => ['title' => 'Ulaşılamayanlar', 'statuses' => ['unreachable', 'wrong_number']],
+        // 22 Aralık 2026: sekme artık davet durumuna değil telefonun sabit hat olmasına bakar (bkz. index());
+        // WhatsApp'ı olduğu kaydedilen sabit hatlı kurum da listeden kaybolmaz.
         'landline' => ['title' => 'Sabit hatlılar', 'statuses' => ['landline_only']],
         'contact_missing' => ['title' => 'Telefonu olmayanlar', 'statuses' => ['contact_missing']],
         'do_not_contact' => ['title' => 'İstemeyenler', 'statuses' => ['do_not_contact']],
@@ -80,7 +82,23 @@ class FacilityInvitationController extends Controller
 
         $query = $baseQuery()->with(['city', 'category']);
 
-        if (self::GROUPS[$group]['statuses'] !== null) {
+        // 22 Aralık 2026: kullanıcının talebi - sabit hatlılar aranıp "WhatsApp'ınız var mı" diye soruluyor.
+        // Sekme telefonu sabit hat olan tüm kurumları gösterir; "Sorulmadı / Var / Yok" süzgeci aynı
+        // kurumun iki kez aranmasını önler (varsayılan: sorulmadı).
+        $waSorgu = null;
+        $waSayilar = [];
+        if ($group === 'landline') {
+            $query->where('phone_type', 'landline');
+            $waSorgu = in_array($request->query('wa'), ['sorulmadi', 'var', 'yok', 'hepsi'], true) ? $request->query('wa') : 'sorulmadi';
+            if ($waSorgu === 'sorulmadi') {
+                $query->whereNull('whatsapp_sorgu');
+            } elseif ($waSorgu !== 'hepsi') {
+                $query->where('whatsapp_sorgu', $waSorgu);
+            }
+            $waSayilar = $baseQuery()->where('phone_type', 'landline')
+                ->selectRaw("coalesce(whatsapp_sorgu, 'sorulmadi') as durum, count(*) as toplam")
+                ->groupBy('durum')->pluck('toplam', 'durum')->all();
+        } elseif (self::GROUPS[$group]['statuses'] !== null) {
             $query->whereIn('invitation_status', self::GROUPS[$group]['statuses']);
         }
 
@@ -106,6 +124,8 @@ class FacilityInvitationController extends Controller
                 : collect($def['statuses'])->sum(fn ($s) => $counts[$s] ?? 0);
         }
 
+        $groupCounts['landline'] = $baseQuery()->where('phone_type', 'landline')->count();
+
         $mobileCount = $baseQuery()->where('phone_type', 'mobile')->count();
 
         $cities = City::orderBy('name')->get();
@@ -116,7 +136,7 @@ class FacilityInvitationController extends Controller
 
         return view('admin.invitations.index', compact(
             'facilities', 'group', 'groups', 'groupCounts', 'mobileCount',
-            'cities', 'categories', 'districtMap', 'statusLabels'
+            'cities', 'categories', 'districtMap', 'statusLabels', 'waSorgu', 'waSayilar'
         ));
     }
 
@@ -228,5 +248,38 @@ class FacilityInvitationController extends Controller
         ]);
 
         return back()->with('success', 'Kurum davet durumu güncellendi.');
+    }
+
+    /**
+     * 22 Aralık 2026: kullanıcının talebi - sabit hatlı kurum arandı, "WhatsApp'ınız var mı" soruldu.
+     * "var": WhatsApp numarası kaydedilir (ayrı numara yazılmadıysa kurumun sabit hattı);
+     * "yok": kurum tarihle "soruldu, yok" işaretlenir, tekrar aranmasın.
+     */
+    public function whatsappSorgu(Request $request, Facility $facility)
+    {
+        $data = $request->validate([
+            'sonuc' => 'required|in:var,yok',
+            'numara' => ['nullable', 'string', 'max:30', function ($attr, $deger, $fail) {
+                if (filled($deger) && classify_phone_type($deger) === 'none') {
+                    $fail('WhatsApp numarası geçerli değil (örnek: 0224 123 45 67 ya da 0532 123 45 67).');
+                }
+            }],
+        ]);
+
+        if ($data['sonuc'] === 'var') {
+            $numara = filled($data['numara'] ?? null) ? trim($data['numara']) : $facility->phone;
+            if (classify_phone_type($numara) === 'none') {
+                return back()->with('error', $facility->name.': kayıtlı telefon geçersiz, WhatsApp numarasını kutuya yazın.');
+            }
+            $facility->update(['whatsapp_phone' => $numara, 'whatsapp_sorgu' => 'var', 'whatsapp_sorgu_at' => now()]);
+            $mesaj = $facility->name.': WhatsApp var olarak kaydedildi ('.$numara.').';
+        } else {
+            $facility->update(['whatsapp_phone' => null, 'whatsapp_sorgu' => 'yok', 'whatsapp_sorgu_at' => now()]);
+            $mesaj = $facility->name.': WhatsApp yok olarak işaretlendi.';
+        }
+
+        log_admin_event('facility_whatsapp_sorgu', $facility, ['sonuc' => $data['sonuc']]);
+
+        return back()->with('success', $mesaj);
     }
 }

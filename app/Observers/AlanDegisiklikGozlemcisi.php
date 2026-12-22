@@ -21,7 +21,7 @@ class AlanDegisiklikGozlemcisi
         'clinic_name' => 'Klinik adı', 'city_id' => 'İl', 'district_id' => 'İlçe', 'district' => 'İlçe (metin)',
         'neighborhood' => 'Mahalle', 'address' => 'Adres', 'lat' => 'Enlem', 'lng' => 'Boylam',
         'facility_category_id' => 'Kategori', 'ownership_type' => 'Sahiplik türü',
-        'phone' => 'Telefon', 'whatsapp_phone' => 'WhatsApp numarası', 'phone_type' => 'Telefon türü', 'email' => 'E-posta',
+        'phone' => 'Telefon', 'whatsapp_phone' => 'WhatsApp numarası', 'whatsapp_sorgu' => 'WhatsApp soruldu', 'phone_type' => 'Telefon türü', 'email' => 'E-posta',
         'description' => 'Açıklama', 'capacity' => 'Kapasite', 'price_min' => 'En düşük fiyat',
         'price_max' => 'En yüksek fiyat', 'services' => 'Hizmetler', 'cover_image' => 'Kapak görseli',
         'is_published' => 'Yayında', 'is_featured' => 'Öne çıkan', 'is_claimed' => 'Sahiplenildi',

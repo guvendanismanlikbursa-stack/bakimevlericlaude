@@ -25,6 +25,16 @@
 </div>
 
 <div class="flex flex-wrap gap-2 mb-5">
+  {{-- 22 Aralık 2026: sabit hatlılar aranıp WhatsApp'ı soruluyor - Sorulmadı / Var / Yok süzgeci. --}}
+  @if($group === 'landline')
+    @foreach(['sorulmadi' => '📞 Sorulmadı', 'var' => '✅ WhatsApp var', 'yok' => '❌ WhatsApp yok', 'hepsi' => 'Tümü'] as $waKey => $waEtiket)
+      <a href="{{ route('admin.invitations.index', array_filter(array_merge($filterParams, ['group' => 'landline', 'wa' => $waKey]))) }}"
+         class="inline-flex items-center gap-2 rounded-xl border px-4 py-2 text-sm font-semibold {{ $waSorgu === $waKey ? 'bg-gray-900 text-white border-gray-900' : 'bg-white text-gray-700 border-gray-200' }}">
+        <span>{{ $waEtiket }}</span>
+        <span class="text-xs {{ $waSorgu === $waKey ? 'text-gray-300' : 'text-gray-400' }}">{{ $waKey === 'hepsi' ? array_sum($waSayilar) : ($waSayilar[$waKey] ?? 0) }}</span>
+      </a>
+    @endforeach
+  @endif
   <a href="{{ route('admin.invitations.index', array_filter(array_merge($filterParams, ['group' => $group, 'has_mobile' => request('has_mobile') ? null : 1]))) }}"
      class="inline-flex items-center gap-2 rounded-xl border px-4 py-2 text-sm font-semibold {{ request('has_mobile') ? 'bg-green-600 text-white border-green-600' : 'bg-white text-gray-700 border-gray-200' }}">
     <span>📱 Cep telefonu olanlar</span>
@@ -34,6 +44,7 @@
 
 <form method="GET" data-district-map='@json($districtMap)' class="js-location-filter mb-4 flex gap-2 flex-wrap">
   <input type="hidden" name="group" value="{{ $group }}">
+  @if($waSorgu)<input type="hidden" name="wa" value="{{ $waSorgu }}">@endif
   @if(request('has_mobile'))<input type="hidden" name="has_mobile" value="1">@endif
   <select name="city" onchange="this.form.submit()" class="js-city border rounded-lg px-3 py-2 text-sm">
     <option value="">Tüm İller</option>
@@ -75,6 +86,31 @@
             📞 {{ $facility->phone ?: '—' }}
             @if($facility->phone_type === 'landline')<span class="text-amber-600 font-semibold">(sabit hat)</span>@endif
           </div>
+          @if($facility->phone_type === 'landline')
+            {{-- 22 Aralık 2026: arayınca "WhatsApp'ınız var mı" sorusunun sonucu tek tıkla kaydedilir. --}}
+            <div style="display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:6px;">
+              @if($facility->whatsapp_sorgu === 'var')
+                <span style="font-size:12px;font-weight:700;color:#15803d;">✅ WhatsApp var ({{ $facility->whatsapp_phone }}) · {{ $facility->whatsapp_sorgu_at?->format('d.m.Y') }}</span>
+              @elseif($facility->whatsapp_sorgu === 'yok')
+                <span style="font-size:12px;font-weight:700;color:#b91c1c;">❌ WhatsApp yok · {{ $facility->whatsapp_sorgu_at?->format('d.m.Y') }}</span>
+              @endif
+              @if($facility->whatsapp_sorgu !== 'var')
+                <form method="POST" action="{{ route('admin.invitations.whatsapp-sorgu', $facility) }}" style="display:inline-flex;align-items:center;gap:4px;margin:0;">
+                  @csrf
+                  <input type="hidden" name="sonuc" value="var">
+                  <input type="text" name="numara" placeholder="Farklı numara ise yazın" maxlength="30" style="border:1px solid #d1d5db;border-radius:8px;padding:5px 8px;font-size:12px;width:170px;">
+                  <button style="border:0;border-radius:8px;padding:6px 10px;font-size:12px;font-weight:800;color:#fff;background:#16a34a;cursor:pointer;">✅ WhatsApp var</button>
+                </form>
+              @endif
+              @if($facility->whatsapp_sorgu !== 'yok')
+                <form method="POST" action="{{ route('admin.invitations.whatsapp-sorgu', $facility) }}" style="display:inline;margin:0;">
+                  @csrf
+                  <input type="hidden" name="sonuc" value="yok">
+                  <button style="border:1px solid #fecaca;border-radius:8px;padding:6px 10px;font-size:12px;font-weight:800;color:#b91c1c;background:#fff;cursor:pointer;">❌ WhatsApp yok</button>
+                </form>
+              @endif
+            </div>
+          @endif
           <span class="inline-block mt-1 rounded-full px-2.5 py-0.5 text-xs font-semibold
             {{ match(true) {
                  in_array($facility->invitation_status, ['claimed','approved']) => 'bg-green-100 text-green-700',
@@ -89,14 +125,14 @@
           {{-- 18 Ekim 2026: İyilik Hareketi kuruma özel teklif linki. --}}
           <a href="{{ route('admin.invitations.offer-link', $facility) }}" target="_blank" rel="noopener"
              class="inline-block rounded-lg border px-3 py-1.5 text-xs font-bold whitespace-nowrap" style="border-color:#e9d5ff;color:#a21caf;">💛 Teklif Sayfasını Gör</a>
-          @if($facility->phone_type === 'mobile')
+          @if(kayit_whatsapp_numarasi($facility) !== '')
             <a href="{{ route('admin.invitations.offer-link', ['facility' => $facility, 'via' => 'whatsapp']) }}" target="_blank" rel="noopener"
                class="inline-block rounded-lg px-3 py-1.5 text-xs font-bold text-white whitespace-nowrap" style="background:#a21caf;">💛 Teklifi WhatsApp'tan Gönder</a>
           @endif
           @if($facility->offer_link_opened_at)
             <span class="text-[11px] font-semibold text-green-700 whitespace-nowrap" title="Kurumun teklif linkini açtığı son tarih">Teklifi açtı: {{ $facility->offer_link_opened_at->format('d.m H:i') }} ({{ $facility->offer_link_open_count }}x)</span>
           @endif
-          @if($facility->phone_type === 'mobile')
+          @if(kayit_whatsapp_numarasi($facility) !== '')
             <a href="{{ route('admin.invitations.whatsapp', $facility) }}" target="_blank" rel="noopener"
                class="inline-block rounded-lg bg-green-600 text-white px-3 py-1.5 text-xs font-bold hover:bg-green-700 whitespace-nowrap">WhatsApp Aç</a>
             @if(in_array($facility->invitation_status, ['not_started', 'opened', 'sent']))

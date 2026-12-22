@@ -13,7 +13,7 @@ class Facility extends Model
     use \App\Models\Concerns\CalismaSaatleri;
     protected $fillable = [
         'name', 'slug', 'old_slug', 'city_id', 'district_id', 'facility_category_id', 'ownership_type', 'district', 'neighborhood',
-        'address', 'lat', 'lng', 'phone', 'whatsapp_phone', 'phone_type', 'email', 'source', 'source_payload', 'description', 'capacity', 'price_min',
+        'address', 'lat', 'lng', 'phone', 'whatsapp_phone', 'whatsapp_sorgu', 'whatsapp_sorgu_at', 'phone_type', 'email', 'source', 'source_payload', 'description', 'capacity', 'price_min',
         'price_max', 'services', 'cover_image', 'is_published',
         'is_featured', 'rating', 'is_claimed', 'claimed_at', 'ministry_verification',
         'free_quote_credits', 'balance', 'quote_price_override', 'views_count', 'boosted_views_count', 'boosted_views_total', 'boosted_views_count_weekly',
@@ -49,6 +49,7 @@ class Facility extends Model
     {
         return [
             'menu_image_updated_at' => 'datetime',
+            'whatsapp_sorgu_at' => 'datetime',
             'website_checked_at' => 'datetime',
             'opening_hours' => 'array',
             'sahip_profili' => 'array',
