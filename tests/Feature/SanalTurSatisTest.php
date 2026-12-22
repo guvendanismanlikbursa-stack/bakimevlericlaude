@@ -186,6 +186,21 @@ class SanalTurSatisTest extends TestCase
             ->assertSee('Alan adı fiyata dahildir', false)
             ->assertSee('Kurumunuzun sitesi böyle görünür', false)->assertSee('tasarim=sicak', false)
             ->assertSee('Örnek tanıtım videosu', false)->assertSee('facilities/videos/ornek.mp4', false)
-            ->assertSee('<details class="pbb-akordiyon">', false)->assertSee('@media (max-width:767px){.pbb-akordiyon{display:none}}', false);
+            ->assertSee('<details class="pbb-akordiyon">', false)->assertSee('@media (max-width:767px){.pbb-akordiyon{display:none}}', false)
+            ->assertDontSee('Örnek 360° sanal tur', false);
+
+        // Örnek turun kart görseli varsa kapak (kayan görsel + el ikonu) görünür.
+        $k = public_path('sanal-tur/bursa-simya-koleji-anaokulu-ucevler-nilufer');
+        @mkdir($k, 0755, true);
+        file_put_contents($k.'/index.html', 'tur');
+        file_put_contents($k.'/kart.jpg', 'x');
+        try {
+            $this->get($url)->assertOk()->assertSee('Örnek 360° sanal tur', false)
+                ->assertSee('/sanal-tur/bursa-simya-koleji-anaokulu-ucevler-nilufer/kart.jpg?v=', false)->assertSee('tur-el-ikon', false)->assertSee('ornekTurKay', false);
+        } finally {
+            @unlink($k.'/index.html');
+            @unlink($k.'/kart.jpg');
+            @rmdir($k);
+        }
     }
 }

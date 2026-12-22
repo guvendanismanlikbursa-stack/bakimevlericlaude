@@ -165,12 +165,31 @@
         <a href="https://wa.me/{{ $platformWhatsapp }}?text={{ $ahWaText }}" target="_blank" rel="noopener" style="display:inline-block;padding:11px 18px;border-radius:12px;background:#16a34a;color:#fff;font-weight:900;font-size:15px;text-decoration:none;">WhatsApp'tan bilgi alın</a>
       @endif
     </div>
-    {{-- 22 Aralık 2026 (kullanıcının talebi): örnek tanıtım videosu (Simya). --}}
-    @php $ornekVideo = \App\Models\Facility::where('slug', 'bursa-simya-koleji-anaokulu-ucevler-nilufer')->value('video_path'); @endphp
-    @if($ornekVideo)
-      <div style="margin-top:18px;">
-        <div style="font-weight:900;color:#0c4a6e;font-size:16px;margin-bottom:8px;">🎬 Örnek tanıtım videosu</div>
-        <video src="{{ facility_asset($ornekVideo) }}" controls playsinline preload="metadata" style="display:block;width:100%;max-width:340px;border-radius:14px;background:#000;"></video>
+    {{-- 22 Aralık 2026 (kullanıcının talebi): örnek turun kapağı (ana sayfadaki kart gibi kayan görsel + ortada el ikonu) ve örnek tanıtım videosu (Simya) yan yana. --}}
+    @php
+      $ornekVideo = \App\Models\Facility::where('slug', 'bursa-simya-koleji-anaokulu-ucevler-nilufer')->value('video_path');
+      $ornekKapakSlug = $ornekTurlar->first(fn ($s) => is_file(public_path('sanal-tur/'.$s.'/kart.jpg')));
+      $ornekKapak = $ornekKapakSlug ? '/sanal-tur/'.$ornekKapakSlug.'/kart.jpg?v='.filemtime(public_path('sanal-tur/'.$ornekKapakSlug.'/kart.jpg')) : null;
+    @endphp
+    @if($ornekKapak || $ornekVideo)
+      <style>@keyframes ornekTurKay{0%{transform:scale(1.2) translateX(-8%)}100%{transform:scale(1.2) translateX(8%)}}@media (prefers-reduced-motion:reduce){.ornek-tur-gorsel{animation:none!important}}</style>
+      <div style="display:flex;flex-wrap:wrap;gap:20px;margin-top:18px;">
+        @if($ornekKapak)
+          <div style="width:100%;max-width:340px;">
+            <div style="font-weight:900;color:#0c4a6e;font-size:16px;margin-bottom:8px;">🌐 Örnek 360° sanal tur</div>
+            <a href="/sanal-tur/{{ $ornekKapakSlug }}/" target="_blank" rel="noopener" aria-label="Örnek sanal turu açın" style="position:relative;display:block;aspect-ratio:16/9;border-radius:14px;overflow:hidden;background:#0f172a;">
+              <img src="{{ $ornekKapak }}" alt="Örnek 360° sanal tur" loading="lazy" class="ornek-tur-gorsel" style="width:100%;height:100%;object-fit:cover;object-position:center 20%;transform-origin:50% 15%;animation:ornekTurKay 8s ease-in-out infinite alternate;">
+              @include('themes._shared.partials.tur-el-ikonu', ['boyut' => 64])
+              <span style="position:absolute;bottom:10px;left:10px;z-index:5;display:inline-flex;align-items:center;gap:5px;padding:4px 10px;border-radius:999px;background:rgba(15,23,42,.8);color:#fff;font-size:12px;font-weight:900;"><span style="width:7px;height:7px;border-radius:50%;background:#ef4444;display:inline-block;"></span>360° Tur · Gezmek için tıklayın</span>
+            </a>
+          </div>
+        @endif
+        @if($ornekVideo)
+          <div style="width:100%;max-width:340px;">
+            <div style="font-weight:900;color:#0c4a6e;font-size:16px;margin-bottom:8px;">🎬 Örnek tanıtım videosu</div>
+            <video src="{{ facility_asset($ornekVideo) }}" controls playsinline preload="metadata" style="display:block;width:100%;border-radius:14px;background:#000;"></video>
+          </div>
+        @endif
       </div>
     @endif
   </div>
