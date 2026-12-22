@@ -134,7 +134,7 @@
   @php
     $doktor = $tur === 'doktor';
     $ad = $doktor ? trim(($k->title ? $k->title.' ' : '').$k->name) : $k->name;
-    $wa = classify_phone_type($k->phone) === 'mobile' ? normalize_whatsapp_number($k->phone) : '';
+    $wa = kayit_whatsapp_numarasi($k);
     $site = $doktor ? ($doktorSiteleri[$k->id] ?? null) : $k->website;
     $notlar = $k->marketingNotes;
     $sonNot = $notlar->first();

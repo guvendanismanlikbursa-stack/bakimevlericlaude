@@ -204,8 +204,8 @@ class FeeInfoRequestController extends Controller
     {
         return $this->cepsizKurumlar ??= Facility::whereIn('id', OfferRequest::whereNotNull('facility_id')->distinct()->pluck('facility_id')
             ->concat(FacilityInterestLead::distinct()->pluck('facility_id'))->unique())
-            ->get(['id', 'phone'])
-            ->filter(fn ($k) => classify_phone_type($k->phone) !== 'mobile')
+            ->get(['id', 'phone', 'whatsapp_phone'])
+            ->filter(fn ($k) => kayit_whatsapp_numarasi($k) === '')
             ->pluck('id')->all();
     }
 

@@ -116,7 +116,7 @@
           @endif
         @endif
         {{-- 29 Ekim 2026: kullanıcının talebi - demo siteyi WhatsApp'tan gönder; 3 tasarımdan istenenler tek mesajda. --}}
-        @php $cepVar = classify_phone_type($f->phone) === 'mobile'; @endphp
+        @php $cepVar = kayit_whatsapp_numarasi($f) !== ''; @endphp
         <form method="GET" action="{{ route('admin.facility-websites.demo', $f->id) }}" target="_blank" style="display:inline-flex;align-items:center;gap:6px;margin:0;border:1.5px solid #86efac;border-radius:10px;padding:3px 6px;background:#f0fdf4;">
           <span style="font-size:12px;font-weight:800;color:#166534;">Demo:</span>
           <label style="font-size:12px;font-weight:700;display:inline-flex;align-items:center;gap:2px;"><input type="checkbox" name="tasarim[]" value="standart" checked>Standart</label>

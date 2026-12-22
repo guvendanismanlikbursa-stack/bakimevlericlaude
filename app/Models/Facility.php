@@ -13,7 +13,7 @@ class Facility extends Model
     use \App\Models\Concerns\CalismaSaatleri;
     protected $fillable = [
         'name', 'slug', 'old_slug', 'city_id', 'district_id', 'facility_category_id', 'ownership_type', 'district', 'neighborhood',
-        'address', 'lat', 'lng', 'phone', 'phone_type', 'email', 'source', 'source_payload', 'description', 'capacity', 'price_min',
+        'address', 'lat', 'lng', 'phone', 'whatsapp_phone', 'phone_type', 'email', 'source', 'source_payload', 'description', 'capacity', 'price_min',
         'price_max', 'services', 'cover_image', 'is_published',
         'is_featured', 'rating', 'is_claimed', 'claimed_at', 'ministry_verification',
         'free_quote_credits', 'balance', 'quote_price_override', 'views_count', 'boosted_views_count', 'boosted_views_total', 'boosted_views_count_weekly',
@@ -122,7 +122,7 @@ class Facility extends Model
     protected static function booted(): void
     {
         static::saving(function (Facility $facility) {
-            if (! $facility->isDirty('phone')) {
+            if (! $facility->isDirty('phone') && ! $facility->isDirty('whatsapp_phone')) {
                 return;
             }
 
@@ -131,7 +131,8 @@ class Facility extends Model
                 return;
             }
 
-            $computed = classify_phone_type($facility->phone);
+            // 22 Aralık 2026: WhatsApp'lı sabit hat (whatsapp_phone) da WhatsApp ile ulaşılabilir sayılır.
+            $computed = kayit_whatsapp_numarasi($facility) !== '' ? 'mobile' : classify_phone_type($facility->phone);
             $desired = match ($computed) {
                 'mobile' => 'not_started',
                 'landline' => 'landline_only',

@@ -270,6 +270,14 @@
     <input type="text" name="phone" value="{{ old('phone', $facility->phone) }}" class="border rounded-lg px-3 py-2 w-full mt-1">
   </div>
 
+  {{-- 22 Aralık 2026: kullanıcının talebi - WhatsApp'ı sabit hatta bağlı kurumlar için. --}}
+  <div>
+    <label class="text-sm font-medium">WhatsApp numarası <span class="text-xs text-gray-400">(isteğe bağlı)</span></label>
+    <input type="text" name="whatsapp_phone" value="{{ old('whatsapp_phone', $facility->whatsapp_phone) }}" placeholder="0224 123 45 67" maxlength="30" class="border rounded-lg px-3 py-2 w-full mt-1">
+    <p class="text-xs text-gray-500 mt-1">Sabit hatta WhatsApp varsa ya da ayrı bir WhatsApp numarası kullanılıyorsa yazın. Boşsa cep telefonu kullanılır.</p>
+    @error('whatsapp_phone')<p class="text-xs text-red-600 mt-1">{{ $message }}</p>@enderror
+  </div>
+
   {{-- 22 Aralık 2026: kullanıcının talebi - kurumun e-postası (talep ve mesaj mailleri buraya gider; sitede gösterilmez). --}}
   <div>
     <label class="text-sm font-medium">E-posta</label>

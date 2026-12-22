@@ -72,7 +72,7 @@ class SiteDemoController extends Controller
         }
         $ad = $tur === 'doktor' ? $site->fullName() : $kayit->name;
         $mesaj = $this->message($ad, $linkler, $site->demo_until, $tur, $site);
-        $wa = classify_phone_type($kayit->phone) === 'mobile' ? normalize_whatsapp_number($kayit->phone) : '';
+        $wa = kayit_whatsapp_numarasi($kayit);
         $waLink = $wa ? 'https://wa.me/'.$wa.'?text='.rawurlencode($mesaj) : '';
 
         if ($request->input('islem') === 'whatsapp' && $waLink) {

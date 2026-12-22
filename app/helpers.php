@@ -1061,14 +1061,36 @@ if (! function_exists('normalize_whatsapp_number')) {
     }
 }
 
+if (! function_exists('kayit_whatsapp_numarasi')) {
+    /**
+     * 22 Aralık 2026: kullanıcının talebi - bazı kurumlar WhatsApp'ı sabit hatta (ör. 0224...)
+     * bağlamış. Kayıtta "WhatsApp numarası" (whatsapp_phone) doluysa, sabit hat da olsa o kullanılır;
+     * boşsa eskisi gibi yalnız cep telefonu (05...) WhatsApp sayılır. Dönen değer wa.me için
+     * 90XXXXXXXXXX biçimindedir; WhatsApp yoksa boş metin döner. Kurum, uzman ve organizasyon
+     * kayıtlarında çalışır (whatsapp_phone sütunu olmayan kayıtta yalnız telefon kontrol edilir).
+     */
+    function kayit_whatsapp_numarasi($kayit): string
+    {
+        if (! $kayit) {
+            return '';
+        }
+        $ozel = $kayit->getAttribute('whatsapp_phone');
+        if (filled($ozel) && classify_phone_type($ozel) !== 'none') {
+            return normalize_whatsapp_number($ozel);
+        }
+        $telefon = $kayit->getAttribute('phone');
+
+        return classify_phone_type($telefon) === 'mobile' ? normalize_whatsapp_number($telefon) : '';
+    }
+}
+
 if (! function_exists('facility_whatsapp_url')) {
     function facility_whatsapp_url(\App\Models\Facility $facility): ?string
     {
-        if (classify_phone_type($facility->phone) !== 'mobile') {
+        $digits = kayit_whatsapp_numarasi($facility);
+        if ($digits === '') {
             return null;
         }
-
-        $digits = normalize_whatsapp_number($facility->phone);
 
         return 'https://wa.me/'.$digits.'?text='.rawurlencode(facility_invitation_message($facility));
     }
@@ -1121,11 +1143,10 @@ if (! function_exists('facility_public_whatsapp_url')) {
             return $digits ? 'https://wa.me/'.$digits.'?text='.rawurlencode($message) : null;
         }
 
-        if (classify_phone_type($facility->phone) !== 'mobile') {
+        $digits = kayit_whatsapp_numarasi($facility);
+        if ($digits === '') {
             return null;
         }
-
-        $digits = normalize_whatsapp_number($facility->phone);
 
         return 'https://wa.me/'.$digits.'?text='.rawurlencode($message);
     }
@@ -1213,11 +1234,10 @@ if (! function_exists('facility_whatsapp_url_with_message')) {
      */
     function facility_whatsapp_url_with_message(\App\Models\Facility $facility, string $message): ?string
     {
-        if (classify_phone_type($facility->phone) !== 'mobile') {
+        $digits = kayit_whatsapp_numarasi($facility);
+        if ($digits === '') {
             return null;
         }
-
-        $digits = normalize_whatsapp_number($facility->phone);
 
         return 'https://wa.me/'.$digits.'?text='.rawurlencode($message);
     }

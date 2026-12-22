@@ -4796,6 +4796,43 @@ class PlatformFeatureTest extends TestCase
         $this->get('/site/bakimeviara/kurumlar/'.$this->childFacility->slug)->assertDontSee('iletisim@cocukkurum.com');
     }
 
+    public function test_sabit_hatta_whatsapp_numarasi_admin_ve_panelden_girilir_ve_kullanilir(): void
+    {
+        // 22 Aralık 2026: WhatsApp'ı sabit hatta bağlı kurum - "WhatsApp numarası" doluysa sabit hat da WhatsApp sayılır.
+        $this->rehabFacility->update(['phone' => '0224 222 33 44', 'whatsapp_phone' => null]);
+        $this->assertSame('', kayit_whatsapp_numarasi($this->rehabFacility->fresh()));
+        $this->assertNull(facility_public_whatsapp_url($this->rehabFacility->fresh()));
+
+        $this->withSession(['admin_id' => $this->admin->id])
+            ->get('/admin/kurumlar/'.$this->rehabFacility->id.'/edit')->assertOk()->assertSee('name="whatsapp_phone"', false);
+        $this->withSession(['admin_id' => $this->admin->id])
+            ->put('/admin/kurumlar/'.$this->rehabFacility->id, $this->adminFacilityUpdatePayload($this->rehabFacility, ['whatsapp_phone' => '123']))
+            ->assertSessionHasErrors(['whatsapp_phone' => 'WhatsApp numarası geçerli değil (örnek: 0224 123 45 67 ya da 0532 123 45 67).']);
+        $this->withSession(['admin_id' => $this->admin->id])
+            ->put('/admin/kurumlar/'.$this->rehabFacility->id, $this->adminFacilityUpdatePayload($this->rehabFacility, ['phone' => '0224 222 33 44', 'whatsapp_phone' => ' 0224 222 33 44 ']))
+            ->assertRedirect()->assertSessionHasNoErrors();
+        $kurum = $this->rehabFacility->fresh();
+        $this->assertSame('0224 222 33 44', $kurum->whatsapp_phone);
+        $this->assertSame('902242223344', kayit_whatsapp_numarasi($kurum));
+        $this->assertStringStartsWith('https://wa.me/902242223344?text=', facility_public_whatsapp_url($kurum));
+        $this->assertStringStartsWith('https://wa.me/902242223344?text=', \App\Support\KurumTalepBildirimi::whatsappAdresi($kurum, 'Deneme'));
+
+        // Boş bırakılınca eski kurala döner: cep telefonu varsa o kullanılır.
+        $this->withSession(['admin_id' => $this->admin->id])
+            ->put('/admin/kurumlar/'.$this->rehabFacility->id, $this->adminFacilityUpdatePayload($this->rehabFacility, ['phone' => '0532 111 22 33', 'whatsapp_phone' => '']))
+            ->assertRedirect()->assertSessionHasNoErrors();
+        $this->assertNull($this->rehabFacility->fresh()->whatsapp_phone);
+        $this->assertSame('905321112233', kayit_whatsapp_numarasi($this->rehabFacility->fresh()));
+
+        $this->withSession(['facility_user_id' => $this->facilityUser->id])
+            ->get('/site/bakimeviara/kurum-panel/profil')->assertOk()->assertSee('WhatsApp numarası');
+        $this->withSession(['facility_user_id' => $this->facilityUser->id])
+            ->put('/site/bakimeviara/kurum-panel/profil', [
+                'name' => $this->childFacility->name, 'city_id' => $this->city->id, 'phone' => '0224 555 66 77', 'whatsapp_phone' => '0224 555 66 77',
+            ])->assertRedirect()->assertSessionHasNoErrors();
+        $this->assertSame('902245556677', kayit_whatsapp_numarasi($this->childFacility->fresh()));
+    }
+
     public function test_admin_can_set_vacancy_for_facility_with_no_facility_user_account(): void
     {
         // 1 Eylul 2026: kullanicinin bildirdigi denetimde bulunan gercek

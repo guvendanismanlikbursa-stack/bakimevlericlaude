@@ -167,10 +167,19 @@ class ProfileController extends Controller
             'section_details' => 'nullable|array',
             'section_details.*' => 'nullable|string|max:1000',
             // 22 Aralık 2026: kullanıcının talebi - kurum kendi e-postasını panelden güncelleyebilsin (sitede gösterilmez).
+            // 22 Aralık 2026: kullanıcının talebi - WhatsApp'ı sabit hatta bağlı kurumlar için (boşsa cep telefonu kullanılır).
+            'whatsapp_phone' => ['nullable', 'string', 'max:30', function ($attr, $deger, $fail) {
+                if (filled($deger) && classify_phone_type($deger) === 'none') {
+                    $fail('WhatsApp numarası geçerli değil (örnek: 0224 123 45 67 ya da 0532 123 45 67).');
+                }
+            }],
             'email' => 'nullable|email|max:150',
         ], ['email.email' => 'E-posta adresi geçerli değil (örnek: info@kurumadi.com).']);
         if (array_key_exists('email', $data)) {
             $data['email'] = filled($data['email']) ? mb_strtolower(trim($data['email'])) : null;
+        }
+        if (array_key_exists('whatsapp_phone', $data)) {
+            $data['whatsapp_phone'] = filled($data['whatsapp_phone']) ? trim($data['whatsapp_phone']) : null;
         }
 
         $sectionDetailsInput = $data['section_details'] ?? [];

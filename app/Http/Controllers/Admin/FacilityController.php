@@ -384,6 +384,9 @@ class FacilityController extends Controller
         if (array_key_exists('email', $data)) {
             $data['email'] = filled($data['email']) ? mb_strtolower(trim($data['email'])) : null;
         }
+        if (array_key_exists('whatsapp_phone', $data)) {
+            $data['whatsapp_phone'] = filled($data['whatsapp_phone']) ? trim($data['whatsapp_phone']) : null;
+        }
         // 30 Ekim 2026: internet sitesi adresi girilip durum boş bırakıldıysa "var" sayılır.
         if (filled($data['website_url'] ?? null) && ! filled($data['website_status'] ?? null)) {
             $data['website_status'] = 'var';
@@ -1341,6 +1344,12 @@ class FacilityController extends Controller
             'opening_hours' => 'nullable|array',
             'opening_hours.*' => 'nullable|string|max:60',
             // 22 Aralık 2026: kullanıcının talebi - kurumun e-postası (talep/mesaj mailleri buraya gider) kayıt kartından yazılabilsin.
+            // 22 Aralık 2026: kullanıcının talebi - WhatsApp'ı sabit hatta bağlı kurumlar için (boşsa cep telefonu kullanılır).
+            'whatsapp_phone' => ['nullable', 'string', 'max:30', function ($attr, $deger, $fail) {
+                if (filled($deger) && classify_phone_type($deger) === 'none') {
+                    $fail('WhatsApp numarası geçerli değil (örnek: 0224 123 45 67 ya da 0532 123 45 67).');
+                }
+            }],
             'email' => 'nullable|email|max:150',
         ], ['email.email' => 'E-posta adresi geçerli değil (örnek: info@kurumadi.com).']);
     }

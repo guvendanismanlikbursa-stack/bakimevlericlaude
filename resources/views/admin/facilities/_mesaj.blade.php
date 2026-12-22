@@ -1,12 +1,12 @@
 {{-- 15 Aralık 2026 (kullanıcının talebi): kuruma talepten bağımsız mesaj - WhatsApp (wa.me, yöneticinin kendi WhatsApp'ı açılır)
      ve/veya mail (sunucudan gider). Ana düzenleme formunun DIŞINDA (iç içe form olmasın). Satır içi stil. --}}
 @php
-  $msjCep = classify_phone_type($facility->phone) === 'mobile' ? normalize_whatsapp_number($facility->phone) : null;
+  $msjCep = kayit_whatsapp_numarasi($facility) ?: null;
   $msjMail = filled($facility->email) && filter_var($facility->email, FILTER_VALIDATE_EMAIL) ? $facility->email : null;
 @endphp
 <details style="margin:-6px 0 18px;max-width:56rem;border:2px solid #25D366;border-radius:14px;background:#fff;" @if($errors->has('mesaj') || $errors->has('konu')) open @endif>
   <summary style="cursor:pointer;padding:10px 14px;font-size:15px;font-weight:900;color:#166534;list-style:none;">💬 Kuruma mesaj gönder
-    <span style="font-weight:600;color:#6b7280;font-size:13px;">· {{ $msjCep ? '📱 '.$facility->phone : 'cep yok' }} · {{ $msjMail ? '✉ '.$msjMail : 'mail yok' }}</span></summary>
+    <span style="font-weight:600;color:#6b7280;font-size:13px;">· {{ $msjCep ? '📱 '.($facility->whatsapp_phone ?: $facility->phone) : 'WhatsApp yok' }} · {{ $msjMail ? '✉ '.$msjMail : 'mail yok' }}</span></summary>
   <form method="POST" action="{{ route('admin.facilities.mesaj.mail', $facility) }}" style="padding:0 14px 14px;margin:0;"
         onsubmit="if(this.dataset.gonderildi){return false;} if(!confirm('Mail {{ $msjMail }} adresine gönderilsin mi?')){return false;} this.dataset.gonderildi=1;">
     @csrf

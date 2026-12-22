@@ -73,7 +73,7 @@
             @if($l->kurum_mail_at)<span style="color:#15803d;font-weight:700;">✉ Mail gitti</span>
             @elseif($l->kurum_mail_hata)<span style="color:#b45309;">✉ {{ $l->kurum_mail_hata }}</span>@endif
             @if($l->admin_whatsapp_at)<span style="color:#15803d;font-weight:700;">📱 WhatsApp açıldı</span>@endif
-            @if($kf && classify_phone_type($kf->phone) === 'mobile')
+            @if(kayit_whatsapp_numarasi($kf) !== '')
               <form method="POST" action="{{ route('admin.facility-interest-leads.whatsapp', $l) }}" target="_blank" style="margin:0;">
                 @csrf
                 <button style="border:0;border-radius:8px;padding:6px 12px;font-size:13px;font-weight:800;background:#25D366;color:#fff;cursor:pointer;">WhatsApp'tan gönder</button>

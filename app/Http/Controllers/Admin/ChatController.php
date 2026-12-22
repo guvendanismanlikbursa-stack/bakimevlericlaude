@@ -128,12 +128,12 @@ class ChatController extends Controller
             $kapsam = self::ILET_TURLERI[$tur][1];
             $tum = \App\Models\Facility::published()->where('city_id', $ilId)
                 ->when($kapsam, fn ($q) => $q->forBrand($kapsam))
-                ->get(['id', 'name', 'district', 'phone', 'email', 'is_claimed', 'is_broker_managed', 'trial_started_at', 'trial_ends_at', 'is_subscribed', 'subscription_paid_until', 'facility_category_id']);
+                ->get(['id', 'name', 'district', 'phone', 'whatsapp_phone', 'email', 'is_claimed', 'is_broker_managed', 'trial_started_at', 'trial_ends_at', 'is_subscribed', 'subscription_paid_until', 'facility_category_id']);
             $ilceler = $tum->pluck('district')->map(fn ($d) => trim((string) $d))->filter()->unique()->sort(fn ($a, $b) => strcoll($a, $b))->values();
             $ilceKucuk = mb_strtolower($ilce, 'UTF-8');
             $adaylar = $tum->map(function ($f) use ($ilceKucuk, $iletilenIdleri) {
                 $f->ilet_mailli = filled($f->email) && filter_var($f->email, FILTER_VALIDATE_EMAIL);
-                $f->ilet_cepli = classify_phone_type($f->phone) === 'mobile';
+                $f->ilet_cepli = kayit_whatsapp_numarasi($f) !== '';
                 $f->ilet_ilcede = $ilceKucuk !== '' && mb_strtolower(trim((string) $f->district), 'UTF-8') === $ilceKucuk;
                 $f->ilet_uye = $f->isTrialActive() || $f->isActiveSubscriber() || $f->is_broker_managed;
                 $f->ilet_iletildi = in_array($f->id, $iletilenIdleri, true);

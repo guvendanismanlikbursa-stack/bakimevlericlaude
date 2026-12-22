@@ -322,7 +322,7 @@ REHBER;
             'paket' => ['required', 'string', 'max:60', Rule::in(array_keys(\App\Support\SiteSozlesmesi::paketler($doktor)))],
             'ucret' => ['required', 'string', 'max:20', 'regex:/^[0-9][0-9.,]*$/'],
         ]);
-        $wa = classify_phone_type($kayit->phone) === 'mobile' ? normalize_whatsapp_number($kayit->phone) : '';
+        $wa = kayit_whatsapp_numarasi($kayit);
         if ($wa === '') {
             return redirect()->to(url()->previous().'#k'.$kayit->id)->with('error', 'Sözleşme gönderilemedi: '.$kayit->name.' için cep telefonu yok.');
         }

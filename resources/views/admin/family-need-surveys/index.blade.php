@@ -74,7 +74,7 @@
                     @endif
                   </div>
                 </div>
-                @php($hasMobile = classify_phone_type($facility->phone) === 'mobile')
+                @php($hasMobile = kayit_whatsapp_numarasi($facility) !== '')
                 @if($hasMobile)
                   <a href="{{ route('admin.family-need-surveys.whatsapp', [$survey, $facility]) }}" target="_blank" rel="noopener" class="inline-block rounded-lg bg-green-600 text-white px-3 py-1.5 text-xs font-bold hover:bg-green-700 whitespace-nowrap">{{ $sentForThis > 0 ? "Tekrar Gönder" : "WhatsApp'tan Gönder" }}</a>
                 @else

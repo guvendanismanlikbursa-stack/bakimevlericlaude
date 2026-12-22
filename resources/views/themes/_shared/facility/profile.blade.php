@@ -70,6 +70,13 @@
       <label for="profile-phone" class="text-sm font-medium">Telefon</label>
       <input type="text" id="profile-phone" name="phone" value="{{ old('phone', $facility->phone) }}" class="border rounded-lg px-3 py-2 w-full mt-1">
     </div>
+    {{-- 22 Aralık 2026: kullanıcının talebi - WhatsApp'ı sabit hatta bağlı kurumlar için. --}}
+    <div>
+      <label for="profile-whatsapp" class="text-sm font-medium">WhatsApp numarası <span class="text-xs text-gray-400">(isteğe bağlı)</span></label>
+      <input type="text" id="profile-whatsapp" name="whatsapp_phone" value="{{ old('whatsapp_phone', $facility->whatsapp_phone) }}" placeholder="0224 123 45 67" maxlength="30" class="border rounded-lg px-3 py-2 w-full mt-1">
+      <p class="text-xs text-gray-500 mt-1">Sabit hattınızda WhatsApp varsa ya da ayrı bir WhatsApp numaranız varsa yazın; ailelerin "WhatsApp'tan Yaz" düğmesi bu numarayı açar. Boşsa cep telefonunuz kullanılır.</p>
+      @error('whatsapp_phone')<p class="text-xs text-red-600 mt-1">{{ $message }}</p>@enderror
+    </div>
     {{-- 22 Aralık 2026: kullanıcının talebi - kurum e-postası; aile talepleri ve bildirimler buraya gider, sitede gösterilmez. --}}
     <div>
       <label for="profile-email" class="text-sm font-medium">Kurum e-postası</label>

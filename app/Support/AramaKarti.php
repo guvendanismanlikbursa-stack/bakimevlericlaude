@@ -146,7 +146,7 @@ class AramaKarti
             'adres' => $f->address,
             'telefon' => $f->phone,
             'telefon_turu' => $f->phone ? classify_phone_type($f->phone) : null,
-            'whatsapp' => $f->phone && classify_phone_type($f->phone) === 'mobile' ? normalize_whatsapp_number($f->phone) : '',
+            'whatsapp' => kayit_whatsapp_numarasi($f),
             'eposta' => $f->email,
             'site' => $f->website_url,
             'site_durumu' => $f->website_status ? (Facility::WEBSITE_STATUSES[$f->website_status] ?? $f->website_status) : null,
@@ -432,8 +432,8 @@ class AramaKarti
         if (! $f->is_claimed && ! $f->is_broker_managed) {
             $liste[] = 'Sayfası sahiplenilmemiş: ailelerin "Ara / WhatsApp" isteği kuruma ulaşmıyor.';
         }
-        if (! $f->phone || classify_phone_type($f->phone) !== 'mobile') {
-            $liste[] = 'Sayfada WhatsApp ile yazılabilecek cep numarası yok.';
+        if (kayit_whatsapp_numarasi($f) === '') {
+            $liste[] = 'Sayfada WhatsApp ile yazılabilecek numara yok.';
         }
 
         return ['puan' => $kalite['score'], 'liste' => $liste, 'foto' => $foto];

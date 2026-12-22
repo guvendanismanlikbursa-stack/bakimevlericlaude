@@ -137,7 +137,7 @@
             @else
               <span class="text-xs font-semibold text-amber-600 whitespace-nowrap">Beklemede</span>
             @endif
-            @php($kurumTelefonTuru = classify_phone_type($r['kurum']->phone))
+            @php($kurumTelefonTuru = kayit_whatsapp_numarasi($r['kurum']) !== '' ? 'mobile' : classify_phone_type($r['kurum']->phone))
             @if($kurumTelefonTuru !== 'mobile')
               <span class="text-xs font-semibold text-red-600 whitespace-nowrap">
                 @if($kurumTelefonTuru === 'landline') ☎️ Sabit hat, WhatsApp gönderilemez @else 📵 Geçerli telefon yok @endif

@@ -148,7 +148,7 @@ class KurumSitesiController extends Controller
         // 23 Ekim 2026: kullanıcının talebi - form, kurumun WhatsApp (cep)
         // hattına yönlendirir; mesaj hazır yazılı gelir. Talep yukarıda yine
         // kaydedilir. Cep hattı yoksa eskisi gibi teşekkür mesajı gösterilir.
-        $wa = classify_phone_type($facility->phone) === 'mobile' ? normalize_whatsapp_number($facility->phone) : '';
+        $wa = kayit_whatsapp_numarasi($facility);
         if ($wa) {
             $metin = 'Merhaba, internet sitenizden yazıyorum.'."\nAdım: ".$data['full_name']."\nTelefonum: ".$data['phone']
                 .(trim((string) ($data['message'] ?? '')) !== '' ? "\n".trim($data['message']) : '');
@@ -198,7 +198,7 @@ class KurumSitesiController extends Controller
             ?? $gallery->first();
         // 28 Ekim 2026: TTB kılavuzu - sağlık kuruluşu sitelerinde hasta yorumu gösterilmez.
         $reviews = $facility->hidesPatientReviews() ? collect() : FacilityWebsite::siteReviews($facility);
-        $whatsapp = classify_phone_type($facility->phone) === 'mobile' ? normalize_whatsapp_number($facility->phone) : '';
+        $whatsapp = kayit_whatsapp_numarasi($facility);
 
         // Profesyonel şablon: paket etkinse, ya da önizlemede ?tasarim=pro ile.
         // 25 Ekim 2026: ?tasarim=hareketli - yeni hareketli Profesyonel tasarımın deneme önizlemesi (yalnızca admin/kurum önizlemesi).
