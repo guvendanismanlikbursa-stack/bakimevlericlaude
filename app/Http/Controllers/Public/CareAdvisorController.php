@@ -45,7 +45,9 @@ class CareAdvisorController extends Controller
         if ($request->boolean('widget')) {
             $isWidget = true;
 
-            return view('themes._shared.care-advisor._quiz-core', compact('sections', 'activeSection', 'cities', 'categories', 'priceTiers', 'isWidget'));
+            // 22 Aralık 2026: Bing bu panel parçasını (/bakim-danismani?widget=1) ayrı sayfa diye dizine almıştı.
+            return response()->view('themes._shared.care-advisor._quiz-core', compact('sections', 'activeSection', 'cities', 'categories', 'priceTiers', 'isWidget'))
+                ->header('X-Robots-Tag', 'noindex, nofollow');
         }
 
         return view("themes.{$brand['theme']}.care-advisor.form", compact('brand', 'sections', 'activeSection', 'cities', 'categories', 'priceTiers'));

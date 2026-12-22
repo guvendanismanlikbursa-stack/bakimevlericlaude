@@ -362,11 +362,18 @@ ScheduledJobMonitor::attach(
     'kurum:deneme-gorevleri',
     60 * 24
 );
-// 16 Aralık 2026: yeni/değişen sayfaları her gün IndexNow ile Bing ve diğer arama motorlarına bildir (bkz. IndexNowGonder).
+// 22 Aralık 2026: site haritaları her 4 saatte bir önceden hazırlanır (bkz. SiteHaritasiHazirla).
 ScheduledJobMonitor::attach(
-    Schedule::command('seo:indexnow')->dailyAt('05:50'),
+    Schedule::command('seo:harita-hazirla')->cron('7 */4 * * *')->withoutOverlapping(30),
+    'seo:harita-hazirla',
+    60 * 6
+);
+// 16 Aralık 2026: yeni/değişen sayfaları IndexNow ile Bing ve diğer arama motorlarına bildir (bkz. IndexNowGonder).
+// 22 Aralık 2026: Bing "batch mode" uyarısı - günde bir yerine saatte bir, yalnız yeni değişiklikler.
+ScheduledJobMonitor::attach(
+    Schedule::command('seo:indexnow')->hourlyAt(50)->withoutOverlapping(30),
     'seo:indexnow',
-    60 * 24
+    90
 );
 // 17 Aralık 2026: kullanıcının bildirdiği admin panel yavaşlığı - Pano, Satış Fırsatları ve
 // Site İstatistikleri'nin ağır rakamları 5 dakikada bir önceden hazırlanır (bkz. AdminPanelOnbellek).

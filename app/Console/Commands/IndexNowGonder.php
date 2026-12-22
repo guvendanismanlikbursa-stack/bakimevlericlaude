@@ -3,6 +3,7 @@
 namespace App\Console\Commands;
 
 use Illuminate\Console\Command;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
 
 /**
@@ -50,18 +51,24 @@ class IndexNowGonder extends Command
                 $kayitlar[] = ['loc' => (string) $u->loc, 'lastmod' => (string) ($u->lastmod ?? '')];
             }
 
+            $adresler = [];
+            $yeniIzler = [];
+            $gonderilen = [];
             if ($this->option('hepsi')) {
                 $adresler = array_column($kayitlar, 'loc');
             } else {
-                // Haritanın oluşturulma anı birçok sabit sayfaya lastmod olarak yazılıyor; o değer "değişti" sayılmaz.
-                $sayim = array_count_values(array_filter(array_column($kayitlar, 'lastmod')));
-                arsort($sayim);
-                $olusturma = array_key_first($sayim);
-                $sinir = now()->subHours(26);
-                $adresler = [];
+                // 22 Aralık 2026: Bing uyarısı "IndexNow is in batch mode" - komut artık saatlik çalışır ve yalnız
+                // son 26 saatte gerçekten değişmiş, aynı değişiklik tarihiyle daha önce gönderilmemiş adresleri
+                // yollar (haritada sahte "şimdi" tarihi artık yok). Gönderilenler adres|tarih izi olarak saklanır.
+                $sinir = now()->subHours(26)->getTimestamp();
+                $gonderilen = array_filter((array) Cache::get('indexnow:gonderilen:'.$alan, []), fn ($t) => $t >= $sinir - 6 * 3600);
                 foreach ($kayitlar as $k) {
-                    if ($k['lastmod'] && $k['lastmod'] !== $olusturma && strtotime($k['lastmod']) >= $sinir->getTimestamp()) {
-                        $adresler[] = $k['loc'];
+                    if ($k['lastmod'] && strtotime($k['lastmod']) >= $sinir) {
+                        $iz = md5($k['loc'].'|'.$k['lastmod']);
+                        if (! isset($gonderilen[$iz])) {
+                            $adresler[] = $k['loc'];
+                            $yeniIzler[$iz] = time();
+                        }
                     }
                 }
             }
@@ -72,6 +79,7 @@ class IndexNowGonder extends Command
                 continue;
             }
 
+            $alanHatasi = false;
             foreach (array_chunk($adresler, 10000) as $parca) {
                 $sonuc = Http::timeout(60)->post('https://api.indexnow.org/indexnow', [
                     'host' => $alan,
@@ -82,8 +90,11 @@ class IndexNowGonder extends Command
                 $this->line($alan.': '.count($parca).' adres gönderildi, yanıt '.$sonuc->status());
                 if (! in_array($sonuc->status(), [200, 202], true)) {
                     $this->error(mb_substr($sonuc->body(), 0, 300));
-                    $hata = true;
+                    $hata = $alanHatasi = true;
                 }
+            }
+            if (! $alanHatasi && $yeniIzler) {
+                Cache::put('indexnow:gonderilen:'.$alan, $gonderilen + $yeniIzler, now()->addDays(3));
             }
         }
 

@@ -43,7 +43,10 @@ class CacheStaticPage
 
         $response = $next($request);
 
-        if ($response->getStatusCode() === 200 && $this->isPlainHtml($response) && $this->hasCsrfToken($request)) {
+        // 22 Aralık 2026: önbellekten yalnız HTML döner, başlıklar dönmez; X-Robots-Tag taşıyan yanıt (ör. Pusula
+        // paneli parçası ?widget=1) önbelleğe yazılmaz ki "dizine alma" bilgisi kaybolmasın.
+        if ($response->getStatusCode() === 200 && $this->isPlainHtml($response) && $this->hasCsrfToken($request)
+            && ! $response->headers->has('X-Robots-Tag')) {
             $html = str_replace(csrf_token(), self::TOKEN_PLACEHOLDER, (string) $response->getContent());
             if (! $staleOnly) {
                 Cache::put($key, $html, now()->addMinutes(self::FRESH_MINUTES));

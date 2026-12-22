@@ -25,6 +25,19 @@ class SitemapController extends Controller
         return response($xml, 200)->header('Content-Type', 'application/xml; charset=UTF-8');
     }
 
+    /**
+     * 22 Aralık 2026: önbellek boşken bakimevleri.com haritası ~21 sn sürüyordu (Bing'de bakimevibul.com haritası
+     * "indirilemedi" hatasındaydı). seo:harita-hazirla her 4 saatte bu metotla haritayı önceden üretir; önbellek
+     * 7 saat tutulur, arama motoru her zaman hazır haritayı alır.
+     */
+    public function onbellegeHazirla(array $brand): int
+    {
+        $xml = $this->buildXml($brand);
+        Cache::put("sitemap:{$brand['slug']}", $xml, now()->addHours(7));
+
+        return substr_count($xml, '<loc>');
+    }
+
     private function buildXml(array $brand): string
     {
         $urls = collect();
@@ -436,7 +449,10 @@ class SitemapController extends Controller
 
         return [
             'loc' => $loc,
-            'lastmod' => optional($lastmod)->toAtomString() ?: now()->toAtomString(),
+            // 22 Aralık 2026: gerçek değişiklik tarihi olmayan sayfaya "şimdi" yazılmaz. Her harita üretiminde
+            // sabit sayfalar "bugün değişti" görünüyordu; Bing lastmod'a güvenmiyor, IndexNow da her gün aynı
+            // sayfaları gönderiyordu (Bing uyarısı: "IndexNow is in batch mode").
+            'lastmod' => optional($lastmod)->toAtomString(),
             'changefreq' => $changefreq,
             'priority' => $priority,
         ];
