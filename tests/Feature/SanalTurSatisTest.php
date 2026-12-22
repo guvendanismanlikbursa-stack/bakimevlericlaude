@@ -181,7 +181,7 @@ class SanalTurSatisTest extends TestCase
             'is_published' => true, 'video_path' => 'facilities/videos/ornek.mp4']);
         $url = membership_signed_preview_url('membership.offer', ['token' => $this->kurum->ensureOfferToken()]);
         $this->get($url)->assertOk()
-            ->assertSee('İnternet sitesi ya da internet sitesi + sanal tur', false)
+            ->assertSee('Üyelik istemiyorsanız sadece internet sitesi ya da internet sitesi + sanal tur', false)
             ->assertSee('15.000 TL', false)->assertSee('30.000 TL', false)->assertSee('45.000 TL', false)
             ->assertSee('Alan adı fiyata dahildir', false)
             ->assertSee('Kurumunuzun sitesi böyle görünür', false)->assertSee('tasarim=sicak', false)
