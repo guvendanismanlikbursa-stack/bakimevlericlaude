@@ -154,6 +154,34 @@ class GoogleVeriServisi
         return ['saatler' => $saatler, 'eksik' => $eksik ? $trSaat($eksik) : null];
     }
 
+    /**
+     * 22 Aralık 2026: il il gösterim için sayfa kırılımlı Search Console verisi. Google tek seferde en çok 25.000 satır
+     * verdiği için sayfalanarak (startRow) hepsi çekilir. $saatlik: ['hour', 'page'] ile son günlerin saatlik verisi.
+     *
+     * @return array<int, array{keys: array<int, string>, clicks: int|float, impressions: int|float}>
+     */
+    public function aramaKonsoluSayfalar(string $site, string $bas, string $son, bool $saatlik = false, int $enCokSatir = 200000): array
+    {
+        $tum = [];
+        for ($bas_satir = 0; $bas_satir < $enCokSatir; $bas_satir += 25000) {
+            $yanit = $this->http()->withToken($this->token('https://www.googleapis.com/auth/webmasters.readonly'))
+                ->post('https://www.googleapis.com/webmasters/v3/sites/'.urlencode('sc-domain:'.$site).'/searchAnalytics/query', [
+                    'startDate' => $bas, 'endDate' => $son, 'dimensions' => $saatlik ? ['hour', 'page'] : ['page'],
+                    'dataState' => $saatlik ? 'hourly_all' : 'all', 'rowLimit' => 25000, 'startRow' => $bas_satir,
+                ]);
+            if (! $yanit->ok()) {
+                throw new \RuntimeException('Search Console hatası: '.$yanit->status().' '.mb_substr($yanit->body(), 0, 200));
+            }
+            $satirlar = $yanit->json('rows') ?? [];
+            array_push($tum, ...$satirlar);
+            if (count($satirlar) < 25000) {
+                break;
+            }
+        }
+
+        return $tum;
+    }
+
     /** Aynı gün içinde tekrar Google'a gitmez; ?yenile ile temizlenir. */
     public function onbellekli(string $anahtar, \Closure $fn, bool $yenile = false)
     {

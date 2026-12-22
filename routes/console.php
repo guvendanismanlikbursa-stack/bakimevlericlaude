@@ -331,6 +331,17 @@ ScheduledJobMonitor::attach(
     // 26 Kasım 2026: haftalık iş - 1500 dk kalınca sağlık ekranı her gün "gecikmede" diyordu.
     60 * 24 * 7
 );
+// 22 Aralık 2026: "Google'da il il gösterim" (bkz. App\Support\IlGosterim): her sabah eksik günler, her saat son 24 saat.
+ScheduledJobMonitor::attach(
+    Schedule::command('google:il-gosterim')->dailyAt('06:45')->withoutOverlapping(30),
+    'google:il-gosterim',
+    1500
+);
+ScheduledJobMonitor::attach(
+    Schedule::command('google:il-gosterim --son24')->hourlyAt(12)->withoutOverlapping(15),
+    'google:il-gosterim --son24',
+    150
+);
 // 18 Kasım 2026: kreş/anaokulu aylık ücret özeti her yıl Ocak ve Temmuz'da yenilenir (kullanıcının kararı).
 // Ayın ilk 5 günü saatte bir 4 dk çalışır, kaldığı yerden devam eder; dönem bitince hemen çıkar.
 ScheduledJobMonitor::attach(

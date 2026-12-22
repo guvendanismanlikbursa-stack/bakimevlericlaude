@@ -513,6 +513,11 @@
     </details>
   </div>
 
+  {{-- 22 Aralık 2026: Google'da il il gösterim. --}}
+  @if(! empty($ilGosterim))
+    @include('admin.site-stats._il_gosterim')
+  @endif
+
   @include('admin.site-stats._seo_firsat')
 
   @php
