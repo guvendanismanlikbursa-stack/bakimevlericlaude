@@ -84,12 +84,12 @@ class FacilityInvitationController extends Controller
 
         // 22 Aralık 2026: kullanıcının talebi - sabit hatlılar aranıp "WhatsApp'ınız var mı" diye soruluyor.
         // Sekme telefonu sabit hat olan tüm kurumları gösterir; "Sorulmadı / Var / Yok" süzgeci aynı
-        // kurumun iki kez aranmasını önler (varsayılan: sorulmadı).
+        // kurumun iki kez aranmasını önler (varsayılan: tümü — sekme sayısıyla liste aynı olsun, 23 Aralık 2026).
         $waSorgu = null;
         $waSayilar = [];
         if ($group === 'landline') {
             $query->where('phone_type', 'landline');
-            $waSorgu = in_array($request->query('wa'), ['sorulmadi', 'var', 'yok', 'hepsi'], true) ? $request->query('wa') : 'sorulmadi';
+            $waSorgu = in_array($request->query('wa'), ['sorulmadi', 'var', 'yok', 'hepsi'], true) ? $request->query('wa') : 'hepsi';
             if ($waSorgu === 'sorulmadi') {
                 $query->whereNull('whatsapp_sorgu');
             } elseif ($waSorgu !== 'hepsi') {

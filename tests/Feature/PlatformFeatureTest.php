@@ -4918,7 +4918,8 @@ class PlatformFeatureTest extends TestCase
         $this->assertSame('var', $numarali->fresh()->whatsapp_sorgu);
 
         $git('/admin/kurum-davetleri?group=landline'); // önceki onay mesajı (kurum adı geçer) burada tüketilir
-        $git('/admin/kurum-davetleri?group=landline')->assertOk()->assertDontSee('Sabit Acilan Huzurevi')->assertDontSee('Sabit Yok Huzurevi');
+        $git('/admin/kurum-davetleri?group=landline')->assertOk()->assertSee('Sabit Acilan Huzurevi')->assertSee('Sabit Yok Huzurevi'); // varsayılan: tümü
+        $git('/admin/kurum-davetleri?group=landline&wa=sorulmadi')->assertOk()->assertDontSee('Sabit Acilan Huzurevi')->assertDontSee('Sabit Yok Huzurevi');
         $git('/admin/kurum-davetleri?group=landline&wa=var')->assertOk()
             ->assertSee('Sabit Acilan Huzurevi')->assertSee('Sabit Numarali Huzurevi')->assertDontSee('Sabit Yok Huzurevi')->assertSee('Davet Gönder');
         $git('/admin/kurum-davetleri?group=landline&wa=yok')->assertOk()->assertSee('Sabit Yok Huzurevi')->assertDontSee('Sabit Acilan Huzurevi');

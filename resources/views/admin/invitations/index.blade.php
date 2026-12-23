@@ -27,7 +27,7 @@
 <div class="flex flex-wrap gap-2 mb-5">
   {{-- 22 Aralık 2026: sabit hatlılar aranıp WhatsApp'ı soruluyor - Sorulmadı / Var / Yok süzgeci. --}}
   @if($group === 'landline')
-    @foreach(['sorulmadi' => '📞 Denenmedi', 'var' => '✅ WhatsApp\'ı olanlar', 'yok' => '❌ WhatsApp\'ı olmayan sabit hatlar', 'hepsi' => 'Tümü'] as $waKey => $waEtiket)
+    @foreach(['hepsi' => 'Tümü', 'sorulmadi' => '📞 Denenmedi', 'var' => '✅ WhatsApp\'ı olanlar', 'yok' => '❌ WhatsApp\'ı olmayan sabit hatlar'] as $waKey => $waEtiket)
       <a href="{{ route('admin.invitations.index', array_filter(array_merge($filterParams, ['group' => 'landline', 'wa' => $waKey]))) }}"
          class="inline-flex items-center gap-2 rounded-xl border px-4 py-2 text-sm font-semibold {{ $waSorgu === $waKey ? 'bg-gray-900 text-white border-gray-900' : 'bg-white text-gray-700 border-gray-200' }}">
         <span>{{ $waEtiket }}</span>
