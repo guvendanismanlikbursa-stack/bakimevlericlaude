@@ -249,7 +249,7 @@
 
 </div>
 
-@include('themes._shared.partials.scroll-restore')
+@include('themes._shared.partials.scroll-restore', ['tumFormlar' => true])
 {{-- 14 Ekim 2026: kullanıcının talebi - admin panelinde hiç sesli bildirim
      uyarısı yoktu (bkz. partial'ın kendi içindeki aynı tarihli yorum). --}}
 @include('themes._shared.partials.panel-notification-alerts')
