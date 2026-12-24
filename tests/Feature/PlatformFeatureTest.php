@@ -9907,7 +9907,8 @@ Metin {standart_fiyat}"])->assertRedirect();
         $this->assertSame(1, $p['24s']['whatsapp']);
 
         $site = ['cocuk' => 'bakimevleri', 'yasli-bakim' => 'bakimevibul', 'rehabilitasyon' => 'bakimeviara'][service_section_for_scope($f->category->brand_scope)['slug']];
-        $this->get("/site/{$site}/kurumlar/".$f->slug)->assertOk()->assertDontSee('Kurum Performansı');
+        $this->get("/site/{$site}/kurumlar/".$f->slug)->assertOk()->assertDontSee('Kurum Performansı')
+            ->assertSee('Son 30 günde ? kez görüntülendi'); // 50'nin altı "?" (25 Aralık 2026)
         $this->withSession(['facility_user_id' => $this->facilityUser->id])->get("/site/{$site}/kurumlar/".$f->slug)->assertOk()
             ->assertSee('Kurum Performansı')->assertSee('Son 30 gün')->assertSee('Telefonla ulaşmak isteyen');
 
