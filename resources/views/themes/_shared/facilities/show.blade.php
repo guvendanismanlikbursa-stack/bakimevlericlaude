@@ -821,7 +821,8 @@
           </tr>
         @endforeach
       </table>
-      <p class="text-xs text-gray-400 mt-2">🔒 Bu kutuyu yalnız kurum yetkilisi görür.@if($iletisimKilit) Telefon, WhatsApp ve yol tarifi sayıları üyelikle açılır.@endif</p>
+      {{-- 25 Aralık 2026 (kullanıcının talebi): "Bu kutuyu yalnız kurum yetkilisi görür" yazısı kaldırıldı. --}}
+      @if($iletisimKilit)<p class="text-xs text-gray-400 mt-2">🔒 Telefon, WhatsApp ve yol tarifi sayıları üyelikle açılır.</p>@endif
       <div class="mt-3 flex gap-2 flex-wrap">
         @if($perf['is_claimed'])
           <span class="bg-green-100 text-green-700 text-xs font-semibold px-2 py-0.5 rounded-full">Yetkilisi tarafından doğrulandı{{ $perf['claimed_at'] ? ' · '.$perf['claimed_at']->format('d.m.Y') : '' }}</span>
