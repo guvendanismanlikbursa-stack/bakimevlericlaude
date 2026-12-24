@@ -803,7 +803,7 @@
       $perfGoster = session('admin_id') || (session('facility_user_id') && (int) (\App\Models\FacilityUser::find(session('facility_user_id'))->facility_id ?? 0) === (int) $facility->id);
     @endphp
     @if($perfGoster)
-    @php $perf = $facility->performanceSummary(); $iletisimKilit = ! session('admin_id') && $facility->iletisimSayilariKilitli(); @endphp
+    @php $perf = $facility->performanceSummary(); $iletisimKilit = $facility->iletisimSayilariKilitli(); @endphp
     <div class="mt-6 bg-white border border-gray-100 rounded-xl p-5 shadow-sm">
       <h3 class="font-black text-gray-950 mb-1">Kurum Performansı</h3>
       {{-- 2 Aralık 2026 (kullanıcının talebi): "bu ay" sayacı ay başında sıfırlandığı için "bu hafta"dan küçük görünüyordu

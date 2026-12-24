@@ -166,12 +166,13 @@ class Facility extends Model
     }
 
     /**
-     * 25 Aralık 2026 (kullanıcının talebi): telefon / WhatsApp / yol tarifi sayıları kurum yetkilisine "?" görünsün
-     * (görüntülenme açık kalır). Sahipli, anlaşmalı, denemedeki ve ücretli üye kurumlar hariç: onlar gerçek sayıyı görür.
+     * 25 Aralık 2026 (kullanıcının talebi): kurum detay sayfasındaki performans kutusunda telefon / WhatsApp / yol tarifi
+     * sayıları "?" görünür (görüntülenme açık kalır). Yalnız ücretli üye kurumda gerçek sayı görünür; sahipli, anlaşmalı
+     * ve denemedeki kurumlar da "?" görür. Gerçek sayılar yönetici için CRM arama kartında durur.
      */
     public function iletisimSayilariKilitli(): bool
     {
-        return ! $this->is_claimed && ! $this->is_broker_managed && ! $this->isTrialActive() && ! $this->isActiveSubscriber();
+        return ! $this->isActiveSubscriber();
     }
 
     public function isTrialActive(): bool
