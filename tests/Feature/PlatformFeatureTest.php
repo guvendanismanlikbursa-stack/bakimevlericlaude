@@ -7378,6 +7378,38 @@ class PlatformFeatureTest extends TestCase
         $this->get('/site/bakimevleri/kurum-teklifi/'.str_repeat('x', 40))->assertNotFound();
     }
 
+    // 25 Aralık 2026: CRM görüşme notunda teklif edilen hizmet + kurumun cevabı, Teklif takibi listesi.
+    public function test_admin_crm_offer_tracking_saves_services_and_answer_and_lists_them()
+    {
+        $f = $this->rehabFacility;
+        $f->update(['is_claimed' => false, 'is_broker_managed' => false, 'is_subscribed' => false, 'phone' => '0532 777 88 99', 'phone_type' => 'mobile']);
+        $f->refresh();
+        $this->withSession(['admin_id' => $this->admin->id]);
+
+        $this->get('/admin/crm?ara=7778899')->assertOk()->assertSee('Teklif edilen hizmet', false)->assertSee('📋 Teklif takibi', false);
+        $this->get('/admin/crm/doktorlar')->assertOk()->assertDontSee('Teklif edilen hizmet', false);
+
+        $this->post(route('admin.crm.store-note', $f), ['status' => 'interested', 'note' => 'Tur ve site anlatıldı',
+            'teklif_hizmetleri' => ['sanal_tur', 'site', 'site'], 'teklif_cevabi' => 'satis'])->assertRedirect();
+        $not = \App\Models\FacilityMarketingNote::where('facility_id', $f->id)->latest('id')->first();
+        $this->assertSame(['sanal_tur', 'site'], $not->teklif_hizmetleri);
+        $this->assertSame('satis', $not->teklif_cevabi);
+
+        // Geçersiz değerler kaydedilmez.
+        $this->post(route('admin.crm.store-note', $f), ['status' => 'called', 'teklif_cevabi' => 'uydurma'])->assertSessionHasErrors('teklif_cevabi');
+        // Teklif alanı boş not listeye düşmez.
+        $this->post(route('admin.crm.store-note', $f), ['status' => 'called', 'note' => 'Sadece arandı'])->assertRedirect();
+
+        $this->get('/admin/crm?ara=7778899')->assertOk()->assertSee('📋 Teklif:', false);
+        $this->get('/admin/crm/teklif-takibi')->assertOk()->assertSee($f->name, false)->assertSee('Satış oldu', false)
+            ->assertSee('Tur ve site anlatıldı', false)->assertDontSee('Sadece arandı', false)
+            ->assertSee(e(route('admin.site-sales.create', ['tur' => 'kurum', 'id' => $f->id, 'plan' => 'sanal_tur'])), false)
+            ->assertSee(e(route('admin.site-sales.create', ['tur' => 'kurum', 'id' => $f->id, 'plan' => 'profesyonel'])), false);
+        $this->get('/admin/crm/teklif-takibi?hizmet=video')->assertOk()->assertDontSee('Tur ve site anlatıldı', false);
+        $this->get('/admin/crm/teklif-takibi?cevap=satis&hizmet=site')->assertOk()->assertSee('Tur ve site anlatıldı', false);
+        $this->get('/admin/crm/teklif-takibi?cevap=ilgilenmedi')->assertOk()->assertDontSee('Tur ve site anlatıldı', false);
+    }
+
     public function test_membership_offer_short_link_uses_name_and_code_and_hides_zero_counts(): void
     {
         // 25 Aralık 2026: kısa, okunur teklif linki (kurum adı + 4 haneli kod); 0 olan sayılar "?" görünür.
@@ -7400,7 +7432,8 @@ class PlatformFeatureTest extends TestCase
             // 25 Aralık 2026: her bölümün altında o bölüme özel hazır mesajlı WhatsApp düğmesi.
             ->assertSee(rawurlencode('Üyelik paketleri ve fiyatları'), false)
             ->assertSee(rawurlencode('Kurumuma özel internet sitesi'), false)
-            ->assertSee(rawurlencode('İyilik Hareketi üyeliği hakkında'), false);
+            ->assertSee('Üyelik için WhatsApp', false)->assertSee('İnternet sitesi için WhatsApp', false)
+            ->assertDontSee(rawurlencode('Kurumuma gelen ilgi'), false);
         $this->assertSame(1, (int) $facility->fresh()->offer_link_open_count);
     }
 

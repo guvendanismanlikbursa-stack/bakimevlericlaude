@@ -12,8 +12,8 @@
   $waText = rawurlencode("Merhaba, {$facility->name} için İyilik Hareketi üyeliği hakkında bilgi almak istiyorum.");
   $contactsHidden = ! $facility->isActiveSubscriber() && ! $facility->is_broker_managed;
   // 25 Aralık 2026 (kullanıcının talebi): her bölümün altında, o bölüme özel açılış mesajıyla WhatsApp düğmesi.
-  $waDugme = fn (string $konu) => $platformWhatsapp
-      ? '<div style="margin-top:18px;"><a href="https://wa.me/'.$platformWhatsapp.'?text='.rawurlencode("Merhaba, {$facility->name} olarak teklif sayfanızı inceledim. {$konu} hakkında bilgi almak istiyorum.").'" target="_blank" rel="noopener" style="display:inline-flex;align-items:center;gap:8px;padding:11px 18px;border-radius:12px;background:#16a34a;color:#fff;font-weight:900;font-size:15px;text-decoration:none;">💬 WhatsApp\'tan yazın</a></div>'
+  $waDugme = fn (string $konu, string $etiket) => $platformWhatsapp
+      ? '<div style="margin-top:18px;"><a href="https://wa.me/'.$platformWhatsapp.'?text='.rawurlencode("Merhaba, {$facility->name} olarak teklif sayfanızı inceledim. {$konu} hakkında bilgi almak istiyorum.").'" target="_blank" rel="noopener" style="display:inline-flex;align-items:center;gap:8px;padding:11px 18px;border-radius:12px;background:#16a34a;color:#fff;font-weight:900;font-size:15px;text-decoration:none;">💬 '.e($etiket).' için WhatsApp\'tan yazın</a></div>'
       : '';
 @endphp
 
@@ -50,7 +50,6 @@
     @if($contactsHidden)
       <p class="text-sm text-gray-700 mt-4 bg-gray-50 rounded-xl p-4">📞 Telefon ve WhatsApp butonlarınız şu an <strong>gizli</strong>; sayfanızı ziyaret eden aileler size doğrudan ulaşamıyor. Üye olduğunuzda butonlarınız görünür olur ve gelen tüm talepler doğrudan size ulaşır.</p>
     @endif
-    {!! $waDugme('Kurumuma gelen ilgi ve aileleri bana yönlendirmeniz') !!}
   </div>
 </section>
 
@@ -69,7 +68,6 @@
       <p class="font-bold" style="color:#701a75;">{{ $impact['period'] }} üyelerimiz sayesinde {{ number_format($impact['patients'], 0, ',', '.') }} hastamızın bakımı üstlenildi.</p>
     @endif
     <p><a href="{{ brand_route('pages.membership') }}" class="underline font-semibold">İyilik Hareketi hakkında ayrıntılı bilgi</a></p>
-    {!! $waDugme('İyilik Hareketi üyeliği') !!}
   </div>
 </section>
 
@@ -99,7 +97,7 @@
       <strong>🌐 3 sitede yayın, tek panel:</strong> Kurumunuz bakimevleri.com, bakimevibul.com ve bakimeviara.com'da aynı anda yayınlanır; üç siteden gelen tüm aile talepleri, mesajlar, ziyaret istekleri ve sorular tek kurum panelinize düşer.
     </div>
     <p class="text-xs text-gray-500 mt-4">Faturanız "Dijital Listeleme, Reklam ve Aracılık Hizmet Bedeli" olarak düzenlenir.</p>
-    {!! $waDugme('Üyelik paketleri ve fiyatları') !!}
+    {!! $waDugme('Üyelik paketleri ve fiyatları', 'Üyelik') !!}
   </div>
 </section>
 
@@ -132,7 +130,7 @@
     @if($ornekSite)
       <div style="margin-top:16px;"><a href="{{ $ornekSite }}" target="_blank" rel="noopener" style="display:inline-block;padding:11px 18px;border-radius:12px;background:#0369a1;color:#fff;font-weight:900;font-size:15px;text-decoration:none;">👁 Kurumunuzun sitesi böyle görünür</a></div>
     @endif
-    {!! $waDugme('Kurumuma özel internet sitesi') !!}
+    {!! $waDugme('Kurumuma özel internet sitesi', 'İnternet sitesi') !!}
   </div>
 </section>
 
@@ -170,7 +168,7 @@
         <a href="/sanal-tur/{{ $ornek }}/" target="_blank" rel="noopener" style="display:inline-block;padding:11px 18px;border-radius:12px;background:#fff;color:#0369a1;font-weight:800;font-size:15px;border:1.5px solid #7dd3fc;text-decoration:none;">{{ $ornekTurlar->count() > 1 ? 'Örnek tur '.($i + 1)."'i gezin" : 'Örnek turu gezin' }}</a>
       @endforeach
       @if($platformWhatsapp)
-        <a href="https://wa.me/{{ $platformWhatsapp }}?text={{ $ahWaText }}" target="_blank" rel="noopener" style="display:inline-block;padding:11px 18px;border-radius:12px;background:#16a34a;color:#fff;font-weight:900;font-size:15px;text-decoration:none;">WhatsApp'tan bilgi alın</a>
+        <a href="https://wa.me/{{ $platformWhatsapp }}?text={{ $ahWaText }}" target="_blank" rel="noopener" style="display:inline-block;padding:11px 18px;border-radius:12px;background:#16a34a;color:#fff;font-weight:900;font-size:15px;text-decoration:none;">💬 Sanal tur ve video için WhatsApp'tan yazın</a>
       @endif
     </div>
     {{-- 22 Aralık 2026 (kullanıcının talebi): örnek turun kapağı (ana sayfadaki kart gibi kayan görsel + ortada el ikonu) ve örnek tanıtım videosu (Simya) yan yana. --}}
@@ -215,7 +213,7 @@
       <a href="{{ brand_route('facility-claim.create', ['slug' => $facility->slug]) }}" class="inline-block bg-white font-black px-6 py-3 rounded-xl" style="color:#701a75;">Sahiplen / Üye Ol</a>
     @endif
     @if($platformWhatsapp)
-      <div class="mt-4"><a href="https://wa.me/{{ $platformWhatsapp }}?text={{ $waText }}" target="_blank" rel="noopener" class="inline-block border font-bold px-5 py-2 rounded-xl text-sm" style="border-color:rgba(255,255,255,.4);">Sorularınız için WhatsApp'tan yazın</a></div>
+      <div class="mt-4"><a href="https://wa.me/{{ $platformWhatsapp }}?text={{ $waText }}" target="_blank" rel="noopener" class="inline-block border font-bold px-5 py-2 rounded-xl text-sm" style="border-color:rgba(255,255,255,.4);">💬 Üyelik için WhatsApp'tan yazın</a></div>
     @endif
   </div>
 </section>

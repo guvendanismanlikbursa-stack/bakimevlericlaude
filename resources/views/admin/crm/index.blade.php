@@ -35,6 +35,7 @@
   <div style="display:flex;gap:6px;">
     <a href="{{ route('admin.crm.index') }}" class="crm-sekme {{ $tur === 'kurum' ? 'aktif' : '' }}">🏠 Kurumlar</a>
     <a href="{{ route('admin.crm.doctors') }}" class="crm-sekme {{ $tur === 'doktor' ? 'aktif' : '' }}">🩺 Doktorlar</a>
+    <a href="{{ route('admin.crm.offers') }}" class="crm-sekme">📋 Teklif takibi</a>
   </div>
 </div>
 
@@ -208,6 +209,7 @@
               @if($doktor && $n->package_interest) · 📦 {{ \App\Models\ExpertMarketingNote::PACKAGES[$n->package_interest] ?? $n->package_interest }}@endif
               @if($n->website_status) · 🌐 {{ \App\Models\FacilityMarketingNote::WEBSITE_STATUSES[$n->website_status] ?? $n->website_status }}@endif
               @if($n->site_offer_interest) · {{ \App\Models\FacilityMarketingNote::SITE_OFFER_INTEREST[$n->site_offer_interest] ?? '' }}@endif
+              @if(! $doktor && ($n->teklif_hizmetleri || $n->teklif_cevabi)) · 📋 Teklif: {{ collect($n->teklif_hizmetleri ?? [])->map(fn ($h) => \App\Models\FacilityMarketingNote::TEKLIF_HIZMETLERI[$h] ?? $h)->join(', ') ?: '—' }}@if($n->teklif_cevabi) → <b>{{ \App\Models\FacilityMarketingNote::TEKLIF_CEVAPLARI[$n->teklif_cevabi] ?? $n->teklif_cevabi }}</b>@endif @endif
               @if($n->brochure_requested !== null) · Broşür: {{ $n->brochure_requested ? 'istiyor' : 'istemiyor' }}@endif
               @if($n->callback_at) · 📅 {{ $n->callback_at->format('d.m.Y H:i') }}@endif
               @if($n->sozlesme)
@@ -274,6 +276,15 @@
           <div><span class="crm-etk">"Size internet sitesi de yapıyoruz" teklifine</span>
             <div style="display:flex;gap:10px;font-size:14px;"><label style="display:inline-flex;gap:4px;align-items:center;"><input type="radio" name="site_offer_interest" value="ilgilendi"> İlgilendi</label><label style="display:inline-flex;gap:4px;align-items:center;"><input type="radio" name="site_offer_interest" value="ilgilenmedi"> İlgilenmedi</label></div>
           </div>
+          @if(! $doktor)
+            {{-- 25 Aralık 2026: satıştan önceki pazarlama aşaması (bkz. Teklif takibi). --}}
+            <div><span class="crm-etk">Teklif edilen hizmet</span>
+              <div style="display:flex;flex-wrap:wrap;gap:10px;font-size:14px;">@foreach(\App\Models\FacilityMarketingNote::TEKLIF_HIZMETLERI as $hv => $hl)<label style="display:inline-flex;gap:4px;align-items:center;"><input type="checkbox" name="teklif_hizmetleri[]" value="{{ $hv }}"> {{ $hl }}</label>@endforeach</div>
+            </div>
+            <div><span class="crm-etk">Kurumun cevabı</span>
+              <div style="display:flex;flex-wrap:wrap;gap:10px;font-size:14px;">@foreach(\App\Models\FacilityMarketingNote::TEKLIF_CEVAPLARI as $cv => $cl)<label style="display:inline-flex;gap:4px;align-items:center;"><input type="radio" name="teklif_cevabi" value="{{ $cv }}"> {{ $cl }}</label>@endforeach</div>
+            </div>
+          @endif
           @if($doktor)
             <div><span class="crm-etk">İlgilendiği paket</span>
               <div style="display:flex;flex-wrap:wrap;gap:10px;font-size:14px;">@foreach(\App\Models\ExpertMarketingNote::PACKAGES as $pv => $pl)<label style="display:inline-flex;gap:4px;align-items:center;"><input type="radio" name="package_interest" value="{{ $pv }}"> {{ $pl }}</label>@endforeach</div>

@@ -186,7 +186,16 @@ REHBER;
     public function storeNote(Request $request, Facility $facility)
     {
         $data = $this->notDogrula($request, false);
-        FacilityMarketingNote::create($this->notAlanlari($request, $data) + ['facility_id' => $facility->id]);
+        $teklif = $request->validate([
+            'teklif_hizmetleri' => 'nullable|array',
+            'teklif_hizmetleri.*' => ['string', Rule::in(array_keys(FacilityMarketingNote::TEKLIF_HIZMETLERI))],
+            'teklif_cevabi' => ['nullable', Rule::in(array_keys(FacilityMarketingNote::TEKLIF_CEVAPLARI))],
+        ]);
+        FacilityMarketingNote::create($this->notAlanlari($request, $data) + [
+            'facility_id' => $facility->id,
+            'teklif_hizmetleri' => array_values(array_unique($teklif['teklif_hizmetleri'] ?? [])) ?: null,
+            'teklif_cevabi' => $teklif['teklif_cevabi'] ?? null,
+        ]);
         $update = $this->kayitGuncelleme($request, $data);
         if ($data['website_status'] ?? null) {
             $update['website_source'] = 'admin';
@@ -195,6 +204,31 @@ REHBER;
         log_admin_event('admin_crm_note', $facility, ['status' => $data['status']]);
 
         return redirect()->to(url()->previous().'#k'.$facility->id)->with('success', 'Not kaydedildi: '.$facility->name);
+    }
+
+    /**
+     * 25 Aralık 2026 (kullanıcının talebi): satıştan önceki pazarlama aşaması - hangi kuruma hangi
+     * hizmet teklif edildi, ne zaman, cevabı ne oldu. Kaynak: görüşme notlarındaki teklif alanları.
+     */
+    public function teklifTakibi(Request $request)
+    {
+        $hizmet = $request->query('hizmet');
+        $cevap = $request->query('cevap');
+        $q = FacilityMarketingNote::query()->with(['facility' => fn ($f) => $f->withTrashed()->with('city'), 'marketer', 'admin'])
+            ->where(fn ($w) => $w->whereNotNull('teklif_cevabi')->orWhereNotNull('teklif_hizmetleri'))
+            ->when(array_key_exists((string) $hizmet, FacilityMarketingNote::TEKLIF_HIZMETLERI), fn ($w) => $w->whereJsonContains('teklif_hizmetleri', $hizmet))
+            ->when(array_key_exists((string) $cevap, FacilityMarketingNote::TEKLIF_CEVAPLARI), fn ($w) => $w->where('teklif_cevabi', $cevap))
+            ->latest();
+
+        $sayilar = FacilityMarketingNote::query()->whereNotNull('teklif_cevabi')
+            ->selectRaw('teklif_cevabi, count(*) as adet')->groupBy('teklif_cevabi')->pluck('adet', 'teklif_cevabi');
+
+        return view('admin.crm.teklif-takibi', [
+            'notlar' => $q->paginate(50)->withQueryString(),
+            'hizmet' => $hizmet,
+            'cevap' => $cevap,
+            'sayilar' => $sayilar,
+        ]);
     }
 
     /** Kuruma özel İyilik Hareketi teklif sayfası (pazarlamacıdaki gibi süreli imzalı link). */

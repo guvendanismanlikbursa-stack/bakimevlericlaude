@@ -8,7 +8,7 @@ use Illuminate\Database\Eloquent\Model;
 // notu gecmisi - bkz. Marketer\CrmController.
 class FacilityMarketingNote extends Model
 {
-    protected $fillable = ['facility_id', 'marketer_id', 'admin_id', 'status', 'contact_name', 'contact_role', 'website_status', 'site_offer_interest', 'note', 'brochure_requested', 'callback_at', 'sozlesme'];
+    protected $fillable = ['facility_id', 'marketer_id', 'admin_id', 'status', 'contact_name', 'contact_role', 'website_status', 'site_offer_interest', 'teklif_hizmetleri', 'teklif_cevabi', 'note', 'brochure_requested', 'callback_at', 'sozlesme'];
 
     // 18 Ekim 2026: görüşülen kişinin kurumdaki konumu.
     public const CONTACT_ROLES = ['calisan' => 'Çalışan', 'mudur' => 'Müdür', 'sahibi' => 'Sahibi'];
@@ -16,6 +16,12 @@ class FacilityMarketingNote extends Model
     // 19 Ekim 2026: "kurum sitesi" fikrinin ölçümü (bkz. migration).
     public const WEBSITE_STATUSES = ['var' => 'Sitesi var', 'yok' => 'Sitesi yok', 'sosyal' => 'Sadece Instagram / Facebook'];
     public const SITE_OFFER_INTEREST = ['ilgilendi' => 'Site teklifiyle ilgilendi', 'ilgilenmedi' => 'Site teklifiyle ilgilenmedi'];
+
+    // 25 Aralık 2026: görüşmede teklif edilen hizmetler ve kurumun cevabı (admin CRM "Teklif takibi").
+    public const TEKLIF_HIZMETLERI = ['uyelik' => 'Üyelik', 'site' => 'İnternet sitesi', 'sanal_tur' => 'Sanal tur', 'video' => 'Tanıtım videosu', 'tur_video' => 'Sanal tur + video'];
+    public const TEKLIF_CEVAPLARI = ['ilgilendi' => 'İlgilendi', 'dusunecek' => 'Düşünecek', 'ilgilenmedi' => 'İlgilenmedi', 'satis' => 'Satış oldu'];
+    // "Satış oldu" denince Site Satışları formunda önceden seçilecek plan.
+    public const SATIS_PLANI = ['site' => 'profesyonel', 'sanal_tur' => 'sanal_tur', 'video' => 'video', 'tur_video' => 'tur_video'];
 
     /**
      * "Ayşe Yılmaz (Müdür)" gibi tek satırlık görüşülen kişi bilgisi; hiçbiri yoksa null.
@@ -34,6 +40,7 @@ class FacilityMarketingNote extends Model
     {
         return [
             'brochure_requested' => 'boolean',
+            'teklif_hizmetleri' => 'array',
             'callback_at' => 'datetime',
             'sozlesme' => 'boolean',
         ];
