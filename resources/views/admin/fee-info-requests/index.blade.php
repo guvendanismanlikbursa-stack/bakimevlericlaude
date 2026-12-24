@@ -71,6 +71,58 @@
     </div>
   </div>
 </form>
+
+{{-- 24 Aralık 2026 (kullanıcı isteği): illere göre talep sayıları; açılıp kapanan kutu, sayılar canlı (her açılışta hesaplanır). --}}
+@php $ilT = $ilTablosu; $sayi = fn ($n) => number_format((int) $n, 0, ',', '.'); @endphp
+<details class="bg-white rounded-xl shadow-sm mb-3" id="il-tablosu">
+  <summary style="cursor:pointer;padding:12px 14px;font-weight:700;font-size:15px;list-style:none;display:flex;justify-content:space-between;align-items:center;gap:8px;">
+    <span>📍 İllere göre talepler <span style="font-weight:400;color:#6b7280;font-size:13px;">({{ $ilT['satirlar']->count() }} il · {{ $sayi($ilT['toplam']['gercek']) }} gerçek talep · {{ $sayi($ilT['toplam']['benzer']) }} benzer kurum kopyası)</span></span>
+    <span style="color:#6b7280;font-size:13px;">Aç / Kapat ▾</span>
+  </summary>
+  <div style="padding:0 10px 12px;">
+    <table style="width:100%;border-collapse:collapse;font-size:13px;table-layout:fixed;">
+      <thead>
+        <tr style="background:#f9fafb;color:#374151;text-align:right;">
+          <th style="text-align:left;padding:7px 6px;width:26%;">İl</th>
+          <th style="padding:7px 6px;">⭐ Gerçek</th>
+          <th style="padding:7px 6px;">🔁 Benzer kurum</th>
+          <th style="padding:7px 6px;">Son 30 gün</th>
+          <th style="padding:7px 6px;">Son 7 gün</th>
+          <th style="padding:7px 6px;">Bekleyen</th>
+        </tr>
+      </thead>
+      <tbody>
+        @forelse($ilT['satirlar'] as $r)
+          <tr style="border-top:1px solid #f3f4f6;text-align:right;{{ (int) $f['il'] === (int) $r['id'] ? 'background:#eff6ff;' : '' }}">
+            <td style="text-align:left;padding:6px;overflow-wrap:anywhere;">
+              <a href="{{ route('admin.fee-info-requests.index', ['il' => $r['id']]) }}" style="color:#1d4ed8;font-weight:600;">{{ $r['ad'] }}</a>
+            </td>
+            <td style="padding:6px;font-weight:700;">{{ $sayi($r['gercek']) }}</td>
+            <td style="padding:6px;">{{ $sayi($r['benzer']) }}</td>
+            <td style="padding:6px;">{{ $sayi($r['g30']) }}</td>
+            <td style="padding:6px;">{{ $sayi($r['g7']) }}</td>
+            <td style="padding:6px;{{ $r['bekleyen'] ? 'color:#b45309;font-weight:700;' : '' }}">{{ $sayi($r['bekleyen']) }}</td>
+          </tr>
+        @empty
+          <tr><td colspan="6" style="padding:10px;color:#6b7280;">Henüz talep yok.</td></tr>
+        @endforelse
+      </tbody>
+      @if($ilT['satirlar']->isNotEmpty())
+        <tfoot>
+          <tr style="border-top:2px solid #e5e7eb;text-align:right;font-weight:700;background:#f9fafb;">
+            <td style="text-align:left;padding:7px 6px;">Türkiye toplamı</td>
+            <td style="padding:7px 6px;">{{ $sayi($ilT['toplam']['gercek']) }}</td>
+            <td style="padding:7px 6px;">{{ $sayi($ilT['toplam']['benzer']) }}</td>
+            <td style="padding:7px 6px;">{{ $sayi($ilT['toplam']['g30']) }}</td>
+            <td style="padding:7px 6px;">{{ $sayi($ilT['toplam']['g7']) }}</td>
+            <td style="padding:7px 6px;">{{ $sayi($ilT['toplam']['bekleyen']) }}</td>
+          </tr>
+        </tfoot>
+      @endif
+    </table>
+    <p style="font-size:12px;color:#6b7280;margin-top:8px;">Gerçek: ailenin seçtiği kuruma gelen talep + teklif talebi. Benzer kurum: aynı talebin otomatik iletildiği benzer kurumlar. Son 30/7 gün gerçek talepleri sayar. Bekleyen: kuruma henüz iletilmemiş talepler (gerçek + benzer). İl adına tıklayınca liste o ile göre süzülür.</p>
+  </div>
+</details>
 <p class="text-sm text-gray-600 mb-2"><strong>{{ number_format($items->total(), 0, ',', '.') }}</strong> talep bulundu{{ $filtreVar ? ' (filtreli)' : '' }}.</p>
 
 {{-- 11 Ekim 2026: kullanicinin talebi - genis <table> yerine flex-wrap

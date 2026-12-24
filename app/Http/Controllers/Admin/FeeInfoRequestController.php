@@ -72,8 +72,62 @@ class FeeInfoRequestController extends Controller
 
         return view('admin.fee-info-requests.index', [
             'items' => $items, 'scope' => $scope, 'sayilar' => $sayilar, 'f' => $f, 'iller' => $iller,
+            'ilTablosu' => $this->ilTablosu(),
             'filtreVar' => collect($f)->filter(fn ($v) => filled($v))->isNotEmpty(),
         ] + FacilityInterestLeadController::denemeOzeti());
+    }
+
+    /**
+     * 24 Aralık 2026 (kullanıcı isteği): illere göre talep sayıları, sayfa her açıldığında canlı hesaplanır.
+     * Gerçek talep = aile talebi + teklif talebi; benzer kurum kopyaları ayrı sütunda sayılır.
+     * Bekleyen = kuruma henüz iletilmemiş, sahipli olmayan kurumdaki talep (sekmedeki "Bekleyen" ile aynı kural).
+     */
+    private function ilTablosu(): array
+    {
+        $otuz = now()->subDays(30);
+        $yedi = now()->subDays(7);
+        $bekleyenKosul = 'f.deleted_at IS NULL AND t.sent_to_facility_at IS NULL AND (f.is_broker_managed = 1 OR f.is_claimed = 0)';
+
+        $satirlar = [];
+        $ekle = function ($sonuc) use (&$satirlar) {
+            foreach ($sonuc as $r) {
+                $id = (int) $r->city_id;
+                $satirlar[$id] ??= ['gercek' => 0, 'benzer' => 0, 'g30' => 0, 'g7' => 0, 'bekleyen' => 0];
+                foreach (['gercek', 'benzer', 'g30', 'g7', 'bekleyen'] as $k) {
+                    $satirlar[$id][$k] += (int) $r->$k;
+                }
+            }
+        };
+
+        $ekle(\DB::table('facility_interest_leads as t')->join('facilities as f', 'f.id', '=', 't.facility_id')
+            ->whereNull('f.deleted_at')->groupBy('f.city_id')
+            ->selectRaw('f.city_id,
+                SUM(t.benzer_kaynak_id IS NULL) as gercek,
+                SUM(t.benzer_kaynak_id IS NOT NULL) as benzer,
+                SUM(t.benzer_kaynak_id IS NULL AND t.created_at >= ?) as g30,
+                SUM(t.benzer_kaynak_id IS NULL AND t.created_at >= ?) as g7,
+                SUM('.$bekleyenKosul.') as bekleyen', [$otuz, $yedi])->get());
+
+        $ekle(\DB::table('offer_requests as t')->join('facilities as f', 'f.id', '=', 't.facility_id')
+            ->whereNull('f.deleted_at')->whereNull('t.deleted_at')->groupBy('f.city_id')
+            ->selectRaw('f.city_id,
+                COUNT(*) as gercek, 0 as benzer,
+                SUM(t.created_at >= ?) as g30,
+                SUM(t.created_at >= ?) as g7,
+                SUM('.$bekleyenKosul.') as bekleyen', [$otuz, $yedi])->get());
+
+        $adlar = City::whereIn('id', array_keys($satirlar))->pluck('name', 'id');
+        $liste = collect($satirlar)->map(fn ($v, $id) => $v + ['id' => $id, 'ad' => $adlar[$id] ?? 'İl belirtilmemiş'])
+            ->sortBy([['gercek', 'desc'], ['benzer', 'desc'], ['ad', 'asc']])->values();
+
+        $toplam = ['gercek' => 0, 'benzer' => 0, 'g30' => 0, 'g7' => 0, 'bekleyen' => 0];
+        foreach ($liste as $r) {
+            foreach ($toplam as $k => $_) {
+                $toplam[$k] += $r[$k];
+            }
+        }
+
+        return ['satirlar' => $liste, 'toplam' => $toplam];
     }
 
     private function filtreler(Request $request): array
