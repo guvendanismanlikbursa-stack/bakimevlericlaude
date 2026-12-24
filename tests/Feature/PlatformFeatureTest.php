@@ -9907,13 +9907,15 @@ Metin {standart_fiyat}"])->assertRedirect();
         $this->assertSame(1, $p['24s']['whatsapp']);
 
         $site = ['cocuk' => 'bakimevleri', 'yasli-bakim' => 'bakimevibul', 'rehabilitasyon' => 'bakimeviara'][service_section_for_scope($f->category->brand_scope)['slug']];
-        $this->get("/site/{$site}/kurumlar/".$f->slug)->assertOk()->assertDontSee('Kurum Performansı')
+        // 25 Aralık 2026: kutu herkese görünür; ziyaretçi yalnız görüntülenme satırını görür.
+        $this->get("/site/{$site}/kurumlar/".$f->slug)->assertOk()->assertSee('Kurum Performansı')->assertSee('Profil görüntüleme')
+            ->assertDontSee('Telefonla ulaşmak isteyen')->assertDontSee('üye olduğunuzda görebilirsiniz')->assertSee('Bu kurumun yetkilisi misiniz?')
             ->assertSee('Son 30 günde ? kez görüntülendi'); // 50'nin altı "?" (25 Aralık 2026)
         $this->withSession(['facility_user_id' => $this->facilityUser->id])->get("/site/{$site}/kurumlar/".$f->slug)->assertOk()
             ->assertSee('Kurum Performansı')->assertSee('Son 30 gün')->assertSee('Telefonla ulaşmak isteyen');
 
         // 25 Aralık 2026: ücretli üye olmayan her kurumda (sahipli / anlaşmalı / denemede dahil) iletişim sayıları "?" görünür.
-        $kilitNotu = 'Telefon, WhatsApp ve yol tarifi sayıları üyelikle açılır.';
+        $kilitNotu = 'Telefon, WhatsApp ve yol tarifi sayılarını üye olduğunuzda görebilirsiniz.';
         foreach ([['is_claimed' => true], ['is_broker_managed' => true], ['trial_started_at' => now()->subDay(), 'trial_ends_at' => now()->addDays(3)], []] as $durum) {
             $f->update(array_merge(['is_claimed' => false, 'is_broker_managed' => false, 'is_subscribed' => false, 'trial_started_at' => null, 'trial_ends_at' => null], $durum));
             $this->assertTrue($f->fresh()->iletisimSayilariKilitli(), json_encode(array_keys($durum)));

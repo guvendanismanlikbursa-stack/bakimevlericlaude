@@ -142,7 +142,8 @@
       $ustEtiketler[] = '<span class="bg-slate-200 text-slate-800 text-xs font-semibold px-2 py-1 rounded-full">🏆 '.e($rankLabel).'</span>';
   }
   // 15 Aralık 2026: üst bilgideki "son 30 günde X kez görüntülendi" (partials/ust-bilgi birden çok yerde, sorgu bir kez).
-  $ust30Gorunum = (int) ($facility->gorunumPencereleri()['30g']['goruntuleme'] ?? 0);
+  $gorunumPencereleri = $facility->gorunumPencereleri();
+  $ust30Gorunum = (int) ($gorunumPencereleri['30g']['goruntuleme'] ?? 0);
   $ustEtiketler = array_slice(array_values(array_filter(array_map('trim', $ustEtiketler))), 0, 3);
   $ustYorumSayisi = $facility->hidesPatientReviews() ? 0 : $facility->totalReviewCount();
   // Kartla aynı kural: kurumun puanı (çoğunlukla Google'dan), yoksa sitedeki onaylı yorumların ortalaması.
@@ -799,11 +800,18 @@
          sadece buyur) kullaniliyor - iki farkli sayi asla gorunmez. --}}
     {{-- 2 Aralık 2026 (kullanıcı onayı): ailelere iç sayaç gösterilmez (üstteki "416+ görüntülenme" ile çelişiyordu);
          yalnız bu kurumun yetkilisi veya yönetici görür. --}}
+    {{-- 25 Aralık 2026 (kullanıcının talebi): kutu herkese görünür. Aile/ziyaretçi yalnız görüntülenme satırını görür;
+         telefon / WhatsApp / yol tarifi satırları yalnız bu kurumun yetkilisine (ve yöneticiye) görünür, kurum ücretli
+         üye değilse "?" ve üyelik sayfasına davet. --}}
     @php
-      $perfGoster = session('admin_id') || (session('facility_user_id') && (int) (\App\Models\FacilityUser::find(session('facility_user_id'))->facility_id ?? 0) === (int) $facility->id);
+      $perfYetkili = session('admin_id') || (session('facility_user_id') && (int) (\App\Models\FacilityUser::find(session('facility_user_id'))->facility_id ?? 0) === (int) $facility->id);
+      $perf = ['pencereler' => $gorunumPencereleri, 'last_updated_at' => $facility->updated_at, 'is_claimed' => $facility->is_claimed, 'claimed_at' => $facility->claimed_at];
+      $iletisimKilit = $facility->iletisimSayilariKilitli();
+      $perfSatirlar = $perfYetkili
+          ? ['goruntuleme' => '👁️ Profil görüntüleme', 'telefon' => '📞 Telefonla ulaşmak isteyen', 'whatsapp' => '💬 WhatsApp\'tan yazmak isteyen', 'yol' => '📍 Yol tarifi alan']
+          : ['goruntuleme' => '👁️ Profil görüntüleme'];
     @endphp
-    @if($perfGoster)
-    @php $perf = $facility->performanceSummary(); $iletisimKilit = $facility->iletisimSayilariKilitli(); @endphp
+    @if(true)
     <div class="mt-6 bg-white border border-gray-100 rounded-xl p-5 shadow-sm">
       <h3 class="font-black text-gray-950 mb-1">Kurum Performansı</h3>
       {{-- 2 Aralık 2026 (kullanıcının talebi): "bu ay" sayacı ay başında sıfırlandığı için "bu hafta"dan küçük görünüyordu
@@ -812,7 +820,7 @@
       <p class="text-xs text-gray-400 mb-3">Son güncelleme: {{ $perf['last_updated_at']->diffForHumans() }}</p>
       <table style="width:100%;border-collapse:collapse;font-size:14px;">
         <tr style="color:#6b7280;font-size:12px;"><td style="padding:4px 6px;"></td><td style="padding:4px 6px;text-align:right;">Son 24 saat</td><td style="padding:4px 6px;text-align:right;">Son 7 gün</td><td style="padding:4px 6px;text-align:right;">Son 30 gün</td></tr>
-        @foreach(['goruntuleme' => '👁️ Profil görüntüleme', 'telefon' => '📞 Telefonla ulaşmak isteyen', 'whatsapp' => '💬 WhatsApp\'tan yazmak isteyen', 'yol' => '📍 Yol tarifi alan'] as $anahtar => $etiket)
+        @foreach($perfSatirlar as $anahtar => $etiket)
           <tr style="border-top:1px solid #f3f4f6;">
             <td style="padding:7px 6px;font-weight:700;color:#374151;">{{ $etiket }}</td>
             @foreach(['24s', '7g', '30g'] as $pencere)
@@ -822,7 +830,13 @@
         @endforeach
       </table>
       {{-- 25 Aralık 2026 (kullanıcının talebi): "Bu kutuyu yalnız kurum yetkilisi görür" yazısı kaldırıldı. --}}
-      @if($iletisimKilit)<p class="text-xs text-gray-400 mt-2">🔒 Telefon, WhatsApp ve yol tarifi sayıları üyelikle açılır.</p>@endif
+      @if($perfYetkili && $iletisimKilit)
+        <p class="text-xs text-gray-500 mt-2">🔒 Telefon, WhatsApp ve yol tarifi sayılarını üye olduğunuzda görebilirsiniz.
+          @if(membership_live())<a href="{{ brand_route('pages.membership') }}" style="font-weight:800;color:#0f766e;text-decoration:underline;">Üye olmak için tıklayın</a>@endif</p>
+      @elseif(! $perfYetkili && ! session('facility_user_id'))
+        {{-- 25 Aralık 2026: giriş yapmamış yetkili de aile gibi görünür; kendi sayfasına bakan yetkiliyi girişe çağırır. --}}
+        <p class="text-xs text-gray-500 mt-2">Bu kurumun yetkilisi misiniz? <a href="{{ brand_route('facility.login') }}" style="font-weight:800;color:#0f766e;text-decoration:underline;">Kurum girişi yapın</a></p>
+      @endif
       <div class="mt-3 flex gap-2 flex-wrap">
         @if($perf['is_claimed'])
           <span class="bg-green-100 text-green-700 text-xs font-semibold px-2 py-0.5 rounded-full">Yetkilisi tarafından doğrulandı{{ $perf['claimed_at'] ? ' · '.$perf['claimed_at']->format('d.m.Y') : '' }}</span>
