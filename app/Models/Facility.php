@@ -165,6 +165,15 @@ class Facility extends Model
         return $slug !== '' && ! static::where('slug', $slug)->exists() && static::onlyTrashed()->where('slug', $slug)->exists();
     }
 
+    /**
+     * 25 Aralık 2026 (kullanıcının talebi): telefon / WhatsApp / yol tarifi sayıları kurum yetkilisine "?" görünsün
+     * (görüntülenme açık kalır). Sahipli, anlaşmalı, denemedeki ve ücretli üye kurumlar hariç: onlar gerçek sayıyı görür.
+     */
+    public function iletisimSayilariKilitli(): bool
+    {
+        return ! $this->is_claimed && ! $this->is_broker_managed && ! $this->isTrialActive() && ! $this->isActiveSubscriber();
+    }
+
     public function isTrialActive(): bool
     {
         return $this->trial_started_at && $this->trial_ends_at && $this->trial_ends_at->isFuture();

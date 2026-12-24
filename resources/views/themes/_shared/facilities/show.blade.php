@@ -803,7 +803,7 @@
       $perfGoster = session('admin_id') || (session('facility_user_id') && (int) (\App\Models\FacilityUser::find(session('facility_user_id'))->facility_id ?? 0) === (int) $facility->id);
     @endphp
     @if($perfGoster)
-    @php $perf = $facility->performanceSummary(); @endphp
+    @php $perf = $facility->performanceSummary(); $iletisimKilit = ! session('admin_id') && $facility->iletisimSayilariKilitli(); @endphp
     <div class="mt-6 bg-white border border-gray-100 rounded-xl p-5 shadow-sm">
       <h3 class="font-black text-gray-950 mb-1">Kurum Performansı</h3>
       {{-- 2 Aralık 2026 (kullanıcının talebi): "bu ay" sayacı ay başında sıfırlandığı için "bu hafta"dan küçük görünüyordu
@@ -816,12 +816,12 @@
           <tr style="border-top:1px solid #f3f4f6;">
             <td style="padding:7px 6px;font-weight:700;color:#374151;">{{ $etiket }}</td>
             @foreach(['24s', '7g', '30g'] as $pencere)
-              <td style="padding:7px 6px;text-align:right;font-weight:900;color:#111827;">{{ number_format($perf['pencereler'][$pencere][$anahtar], 0, ',', '.') }}</td>
+              <td style="padding:7px 6px;text-align:right;font-weight:900;color:#111827;">{{ $iletisimKilit && $anahtar !== 'goruntuleme' ? '?' : number_format($perf['pencereler'][$pencere][$anahtar], 0, ',', '.') }}</td>
             @endforeach
           </tr>
         @endforeach
       </table>
-      <p class="text-xs text-gray-400 mt-2">🔒 Bu kutuyu yalnız kurum yetkilisi görür.</p>
+      <p class="text-xs text-gray-400 mt-2">🔒 Bu kutuyu yalnız kurum yetkilisi görür.@if($iletisimKilit) Telefon, WhatsApp ve yol tarifi sayıları üyelikle açılır.@endif</p>
       <div class="mt-3 flex gap-2 flex-wrap">
         @if($perf['is_claimed'])
           <span class="bg-green-100 text-green-700 text-xs font-semibold px-2 py-0.5 rounded-full">Yetkilisi tarafından doğrulandı{{ $perf['claimed_at'] ? ' · '.$perf['claimed_at']->format('d.m.Y') : '' }}</span>

@@ -9910,6 +9910,22 @@ Metin {standart_fiyat}"])->assertRedirect();
         $this->get("/site/{$site}/kurumlar/".$f->slug)->assertOk()->assertDontSee('Kurum Performansı');
         $this->withSession(['facility_user_id' => $this->facilityUser->id])->get("/site/{$site}/kurumlar/".$f->slug)->assertOk()
             ->assertSee('Kurum Performansı')->assertSee('Son 30 gün')->assertSee('Telefonla ulaşmak isteyen');
+
+        // 25 Aralık 2026: ön kayıtlı (sahipli / anlaşmalı / denemede / üye değil) kurum yetkilisi iletişim sayılarını "?" görür.
+        $kilitNotu = 'Telefon, WhatsApp ve yol tarifi sayıları üyelikle açılır.';
+        $f->update(['is_claimed' => false, 'is_broker_managed' => false, 'is_subscribed' => false, 'trial_started_at' => null, 'trial_ends_at' => null]);
+        $this->assertTrue($f->fresh()->iletisimSayilariKilitli());
+        $this->get("/site/{$site}/kurumlar/".$f->slug)->assertOk()->assertSee($kilitNotu);
+        $this->get('/site/bakimeviara/kurum-panel/panel')->assertOk()->assertSee('Telefon ve WhatsApp sayıları üyelikle açılır.');
+        // Yönetici her zaman gerçek sayıyı görür.
+        $this->withSession(['admin_id' => $this->admin->id])->get("/site/{$site}/kurumlar/".$f->slug)->assertOk()->assertDontSee($kilitNotu);
+        session()->forget('admin_id');
+        foreach ([['is_claimed' => true], ['is_broker_managed' => true], ['trial_started_at' => now()->subDay(), 'trial_ends_at' => now()->addDays(3)],
+                  ['is_subscribed' => true, 'subscription_paid_until' => now()->addMonth()]] as $durum) {
+            $f->update(array_merge(['is_claimed' => false, 'is_broker_managed' => false, 'is_subscribed' => false, 'trial_started_at' => null, 'trial_ends_at' => null], $durum));
+            $this->assertFalse($f->fresh()->iletisimSayilariKilitli(), json_encode(array_keys($durum)));
+        }
+        $this->withSession(['facility_user_id' => $this->facilityUser->id])->get("/site/{$site}/kurumlar/".$f->slug)->assertOk()->assertDontSee($kilitNotu);
     }
 
     // 18 Kasım 2026: aile sayıları + şehir dağılımı Kullanıcılar > Aileler sayfasında; konumsuzlar "Şehri bilinmiyor".

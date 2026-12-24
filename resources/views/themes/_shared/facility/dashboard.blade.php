@@ -162,7 +162,7 @@
        Performans Trendi facility_daily_stats'a (gunluk zamanlanmis goreve)
        bagimliyken, bu bolum Facility::engagementStats30d() ile CANLI ve
        zamanlamaya bagimsiz hesaplanir. --}}
-  @php $contactStats30d = $facility->engagementStats30d(); @endphp
+  @php $contactStats30d = $facility->engagementStats30d(); $iletisimKilit = $facility->iletisimSayilariKilitli(); @endphp
   <div class="mb-8 rounded-xl border border-gray-100 bg-white p-5 shadow-sm">
     <h2 class="font-bold text-lg mb-1">İletişim İlgisi</h2>
     <p class="text-sm text-gray-500 mb-4">Son 30 gün - profilinize gelen doğrudan iletişim ilgisi.</p>
@@ -173,13 +173,14 @@
       </div>
       <div class="rounded-lg bg-gray-50 p-4">
         <div class="text-xs text-gray-500">📞 Telefon tıklaması</div>
-        <div class="text-xl font-black text-gray-950 mt-1">{{ number_format($contactStats30d['phone_clicks'], 0, ',', '.') }}</div>
+        <div class="text-xl font-black text-gray-950 mt-1">{{ $iletisimKilit ? '?' : number_format($contactStats30d['phone_clicks'], 0, ',', '.') }}</div>
       </div>
       <div class="rounded-lg bg-gray-50 p-4">
         <div class="text-xs text-gray-500">💬 WhatsApp tıklaması</div>
-        <div class="text-xl font-black text-gray-950 mt-1">{{ number_format($contactStats30d['whatsapp_clicks'], 0, ',', '.') }}</div>
+        <div class="text-xl font-black text-gray-950 mt-1">{{ $iletisimKilit ? '?' : number_format($contactStats30d['whatsapp_clicks'], 0, ',', '.') }}</div>
       </div>
     </div>
+    @if($iletisimKilit)<p class="text-xs text-gray-400 mt-3">🔒 Telefon ve WhatsApp sayıları üyelikle açılır.</p>@endif
   </div>
 
   {{-- 13 Agustos 2026: kullanicinin talebi - "hangi gorselim daha cok
