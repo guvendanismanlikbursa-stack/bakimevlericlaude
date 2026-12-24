@@ -217,6 +217,12 @@ REHBER;
 
     public function offerPage(Facility $facility)
     {
+        // 25 Aralık 2026: yayındayken kısa linke gider - adres çubuğundan kopyalanıp kuruma gönderilebilir
+        // (admin oturumunda açılış sayılmaz).
+        if (membership_live()) {
+            return redirect()->away(facility_offer_url($facility));
+        }
+
         return redirect()->away(membership_signed_preview_url('membership.offer', ['token' => $facility->ensureOfferToken()]));
     }
 

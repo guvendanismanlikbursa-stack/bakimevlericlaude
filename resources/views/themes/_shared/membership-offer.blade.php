@@ -11,6 +11,10 @@
   $platformWhatsapp = normalize_whatsapp_number(\App\Models\Setting::get('whatsapp_number', config('platform.default_whatsapp.number')));
   $waText = rawurlencode("Merhaba, {$facility->name} için İyilik Hareketi üyeliği hakkında bilgi almak istiyorum.");
   $contactsHidden = ! $facility->isActiveSubscriber() && ! $facility->is_broker_managed;
+  // 25 Aralık 2026 (kullanıcının talebi): her bölümün altında, o bölüme özel açılış mesajıyla WhatsApp düğmesi.
+  $waDugme = fn (string $konu) => $platformWhatsapp
+      ? '<div style="margin-top:18px;"><a href="https://wa.me/'.$platformWhatsapp.'?text='.rawurlencode("Merhaba, {$facility->name} olarak teklif sayfanızı inceledim. {$konu} hakkında bilgi almak istiyorum.").'" target="_blank" rel="noopener" style="display:inline-flex;align-items:center;gap:8px;padding:11px 18px;border-radius:12px;background:#16a34a;color:#fff;font-weight:900;font-size:15px;text-decoration:none;">💬 WhatsApp\'tan yazın</a></div>'
+      : '';
 @endphp
 
 @if($isPreview)
@@ -35,17 +39,18 @@
         <div class="text-sm text-gray-600 mt-1">kişi kurum sayfanızı ziyaret etti</div>
       </div>
       <div class="rounded-2xl p-5 text-center" style="background:#fef3c7;">
-        <div class="text-4xl font-black" style="color:#92400e;">{{ number_format($stats['price_requests'], 0, ',', '.') }}</div>
+        <div class="text-4xl font-black" style="color:#92400e;">{{-- 25 Aralık 2026: 0 yerine merak uyandıran ? --}}{{ $stats['price_requests'] > 0 ? number_format($stats['price_requests'], 0, ',', '.') : '?' }}</div>
         <div class="text-sm text-gray-600 mt-1">aile size ücret veya teklif sordu</div>
       </div>
       <div class="rounded-2xl p-5 text-center bg-gray-50">
-        <div class="text-4xl font-black text-gray-800">{{ number_format($stats['contact_clicks'], 0, ',', '.') }}</div>
+        <div class="text-4xl font-black text-gray-800">{{-- 25 Aralık 2026: 0 yerine merak uyandıran ? --}}{{ $stats['contact_clicks'] > 0 ? number_format($stats['contact_clicks'], 0, ',', '.') : '?' }}</div>
         <div class="text-sm text-gray-600 mt-1">kez telefon / WhatsApp butonunuza tıklandı</div>
       </div>
     </div>
     @if($contactsHidden)
       <p class="text-sm text-gray-700 mt-4 bg-gray-50 rounded-xl p-4">📞 Telefon ve WhatsApp butonlarınız şu an <strong>gizli</strong>; sayfanızı ziyaret eden aileler size doğrudan ulaşamıyor. Üye olduğunuzda butonlarınız görünür olur ve gelen tüm talepler doğrudan size ulaşır.</p>
     @endif
+    {!! $waDugme('Kurumuma gelen ilgi ve aileleri bana yönlendirmeniz') !!}
   </div>
 </section>
 
@@ -64,6 +69,7 @@
       <p class="font-bold" style="color:#701a75;">{{ $impact['period'] }} üyelerimiz sayesinde {{ number_format($impact['patients'], 0, ',', '.') }} hastamızın bakımı üstlenildi.</p>
     @endif
     <p><a href="{{ brand_route('pages.membership') }}" class="underline font-semibold">İyilik Hareketi hakkında ayrıntılı bilgi</a></p>
+    {!! $waDugme('İyilik Hareketi üyeliği') !!}
   </div>
 </section>
 
@@ -93,6 +99,7 @@
       <strong>🌐 3 sitede yayın, tek panel:</strong> Kurumunuz bakimevleri.com, bakimevibul.com ve bakimeviara.com'da aynı anda yayınlanır; üç siteden gelen tüm aile talepleri, mesajlar, ziyaret istekleri ve sorular tek kurum panelinize düşer.
     </div>
     <p class="text-xs text-gray-500 mt-4">Faturanız "Dijital Listeleme, Reklam ve Aracılık Hizmet Bedeli" olarak düzenlenir.</p>
+    {!! $waDugme('Üyelik paketleri ve fiyatları') !!}
   </div>
 </section>
 
@@ -125,6 +132,7 @@
     @if($ornekSite)
       <div style="margin-top:16px;"><a href="{{ $ornekSite }}" target="_blank" rel="noopener" style="display:inline-block;padding:11px 18px;border-radius:12px;background:#0369a1;color:#fff;font-weight:900;font-size:15px;text-decoration:none;">👁 Kurumunuzun sitesi böyle görünür</a></div>
     @endif
+    {!! $waDugme('Kurumuma özel internet sitesi') !!}
   </div>
 </section>
 

@@ -7378,6 +7378,32 @@ class PlatformFeatureTest extends TestCase
         $this->get('/site/bakimevleri/kurum-teklifi/'.str_repeat('x', 40))->assertNotFound();
     }
 
+    public function test_membership_offer_short_link_uses_name_and_code_and_hides_zero_counts(): void
+    {
+        // 25 Aralık 2026: kısa, okunur teklif linki (kurum adı + 4 haneli kod); 0 olan sayılar "?" görünür.
+        $facility = $this->rehabFacility;
+        $yol = $facility->offerKisaYol();
+        $this->assertMatchesRegularExpression('/^'.preg_quote($facility->slug, '/').'-\d{4}$/', $yol);
+        $this->assertStringEndsWith('/teklif/'.$yol, facility_offer_url($facility));
+
+        $this->get('/site/bakimevleri/teklif/'.$yol)->assertNotFound();
+        \App\Models\Setting::set('membership_live', '1');
+
+        $kod = (int) $facility->offerKodu();
+        $yanlis = $facility->slug.'-'.sprintf('%04d', ($kod + 1) % 10000);
+        $this->get('/site/bakimevleri/teklif/'.$yanlis)->assertNotFound();
+        $this->get('/site/bakimevleri/teklif/baska-kurum-'.$facility->offerKodu())->assertNotFound();
+
+        $this->get('/site/bakimevleri/teklif/'.$yol)->assertOk()->assertSee($facility->name, false)
+            ->assertSee('<div class="text-4xl font-black" style="color:#92400e;">?</div>', false)
+            ->assertSee('<div class="text-4xl font-black text-gray-800">?</div>', false)
+            // 25 Aralık 2026: her bölümün altında o bölüme özel hazır mesajlı WhatsApp düğmesi.
+            ->assertSee(rawurlencode('Üyelik paketleri ve fiyatları'), false)
+            ->assertSee(rawurlencode('Kurumuma özel internet sitesi'), false)
+            ->assertSee(rawurlencode('İyilik Hareketi üyeliği hakkında'), false);
+        $this->assertSame(1, (int) $facility->fresh()->offer_link_open_count);
+    }
+
     public function test_facility_panel_shows_membership_packages_only_after_publish(): void
     {
         $this->withSession(['facility_user_id' => $this->facilityUser->id])

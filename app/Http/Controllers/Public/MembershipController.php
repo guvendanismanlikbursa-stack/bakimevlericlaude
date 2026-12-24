@@ -65,6 +65,24 @@ class MembershipController extends Controller
 
         $facility = Facility::with(['city', 'category', 'subscriptionPackage'])->where('offer_token', $token)->firstOrFail();
 
+        return $this->teklifGoster($facility, $signedPreview);
+    }
+
+    /** 25 Aralık 2026: /teklif/{slug}-{kod} - kurum adı + 4 haneli kod; kod tutmazsa 404. */
+    public function offerKisa(\Illuminate\Http\Request $request)
+    {
+        abort_unless(membership_viewable(), 404);
+        $yol = (string) $request->route('yol');
+        abort_unless(preg_match('/^(.+)-(\d{4})$/', $yol, $m), 404);
+
+        $facility = Facility::with(['city', 'category', 'subscriptionPackage'])->where('slug', $m[1])->whereNotNull('offer_token')->firstOrFail();
+        abort_unless(hash_equals($facility->offerKodu(), $m[2]), 404);
+
+        return $this->teklifGoster($facility, false);
+    }
+
+    private function teklifGoster(Facility $facility, bool $signedPreview)
+    {
         // Admin önizlemesi "açıldı" sayılmaz - admin ekranındaki "linki açtı mı"
         // bilgisi yalnızca kurumun gerçek açılışlarını gösterir.
         if (! session('admin_id') && ! $signedPreview) {

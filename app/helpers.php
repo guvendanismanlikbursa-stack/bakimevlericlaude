@@ -1660,15 +1660,16 @@ if (! function_exists('facility_offer_url')) {
      */
     function facility_offer_url(\App\Models\Facility $facility): string
     {
-        $token = $facility->ensureOfferToken();
+        // 25 Aralık 2026: kısa, okunur link (kurum adı + 4 haneli kod) - bkz. Facility::offerKisaYol().
+        $yol = $facility->offerKisaYol();
         $brandSlug = facility_login_brand_slug($facility);
         $domain = config("brands.brands.{$brandSlug}.domains.0");
 
         if (app()->environment(['local', 'testing']) || ! $domain || ! str_ends_with($domain, '.com')) {
-            return route('brand.membership.offer', ['brand' => $brandSlug, 'token' => $token]);
+            return route('brand.membership.offer.short', ['brand' => $brandSlug, 'yol' => $yol]);
         }
 
-        return 'https://'.$domain.'/kurum-teklifi/'.$token;
+        return 'https://'.$domain.'/teklif/'.$yol;
     }
 }
 

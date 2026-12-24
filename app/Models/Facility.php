@@ -377,6 +377,21 @@ class Facility extends Model
     }
 
     /**
+     * 25 Aralık 2026 (kullanıcının talebi): kurumlar karışık harfli linke güvenip tıklamıyor;
+     * teklif linki kurum adı + 4 haneli koddan oluşur (/teklif/{slug}-{kod}). Kod token'dan
+     * türetilir, böylece token yenilenirse eski kısa link de geçersiz olur.
+     */
+    public function offerKodu(): string
+    {
+        return sprintf('%04d', crc32($this->ensureOfferToken()) % 10000);
+    }
+
+    public function offerKisaYol(): string
+    {
+        return $this->slug.'-'.$this->offerKodu();
+    }
+
+    /**
      * 10 Aralık 2026: zincir kurumların şubeleri aynı merkez e-postasını paylaşır; kuruma giden e-postalarda
      * hangi şube olduğu görünsün diye "İlçe / İl" etiketi (bkz. emails/_sube.blade.php).
      */

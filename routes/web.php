@@ -221,6 +221,8 @@ $siteRoutes = function () {
     // yalnızca admin önizlemesi (bkz. MembershipController). static.cache
     // BİLEREK yok: önizleme/yayın durumu her istekte canlı kontrol edilir.
     Route::get('/iyilik-hareketi', [\App\Http\Controllers\Public\MembershipController::class, 'show'])->name('pages.membership');
+    // 25 Aralık 2026: kısa, okunur teklif linki (kurum adı + 4 haneli kod); eski uzun link de çalışır.
+    Route::get('/teklif/{yol}', [\App\Http\Controllers\Public\MembershipController::class, 'offerKisa'])->where('yol', '[a-z0-9-]+-[0-9]{4}')->middleware('throttle:public-browse')->name('membership.offer.short');
     Route::get('/kurum-teklifi/{token}', [\App\Http\Controllers\Public\MembershipController::class, 'offer'])->middleware('throttle:public-browse')->name('membership.offer');
     // 22 Aralık 2026: teklif sayfasındaki "sitesi böyle görünür" düğmesi; deneme sitesi kaydı yalnız tıklanınca açılır.
     Route::get('/kurum-teklifi/{token}/ornek-site', [\App\Http\Controllers\Public\MembershipController::class, 'ornekSite'])->middleware('throttle:public-browse')->name('membership.offer.ornek-site');
