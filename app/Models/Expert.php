@@ -129,12 +129,28 @@ class Expert extends Model
         if (! $idler || ! in_array($alan, ['listelenme', 'acilma', 'arama'], true)) {
             return;
         }
-        try {
-            $gun = now()->toDateString();
-            \Illuminate\Support\Facades\DB::table('expert_card_stats')->insertOrIgnore(array_map(fn ($id) => ['expert_id' => $id, 'gun' => $gun], $idler));
-            \Illuminate\Support\Facades\DB::table('expert_card_stats')->whereIn('expert_id', $idler)->where('gun', $gun)->increment($alan);
-        } catch (\Throwable $e) {
-            report($e);
+        // Aynı anda açılan iki liste satırları farklı sırayla kilitlerse kilitlenme (deadlock) olur;
+        // sıralı yazmak bunu büyük ölçüde önler. Yine de olursa bir kez tekrar dener.
+        sort($idler);
+        $gun = now()->toDateString();
+        for ($deneme = 1; $deneme <= 2; $deneme++) {
+            try {
+                \Illuminate\Support\Facades\DB::table('expert_card_stats')->insertOrIgnore(array_map(fn ($id) => ['expert_id' => $id, 'gun' => $gun], $idler));
+                \Illuminate\Support\Facades\DB::table('expert_card_stats')->whereIn('expert_id', $idler)->where('gun', $gun)->orderBy('expert_id')->increment($alan);
+
+                return;
+            } catch (\Throwable $e) {
+                $kilit = str_contains($e->getMessage(), 'Deadlock') || str_contains($e->getMessage(), 'Lock wait timeout');
+                if ($kilit && $deneme === 1) {
+                    usleep(100000);
+
+                    continue;
+                }
+                // Sayaç kritik değil: kilitlenmede yalnız uyarı yaz, başka hatayı bildir.
+                $kilit ? \Illuminate\Support\Facades\Log::warning('Uzman kart sayacı kilitlenmeye takıldı', ['alan' => $alan]) : report($e);
+
+                return;
+            }
         }
     }
 
