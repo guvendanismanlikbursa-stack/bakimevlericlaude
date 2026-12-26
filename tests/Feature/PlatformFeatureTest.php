@@ -1084,6 +1084,28 @@ class PlatformFeatureTest extends TestCase
             ->assertSee('Veri Cekici Rehab Merkezi');
     }
 
+    public function test_onay_silinmis_kurumun_adresini_tekrar_kullanmaz(): void
+    {
+        // 26 Aralık 2026: çöpteki kurumun adresi doluyken aktarım "Duplicate entry" hatası veriyordu.
+        $silinen = $this->facility('Altin Cocuk Anaokulu', $this->rehabCategory, false);
+        $this->assertSame('altin-cocuk-anaokulu', $silinen->slug);
+        $silinen->delete();
+
+        $batch = DataImportBatch::create([
+            'source' => 'google_maps_veri_cekici_auto', 'admin_id' => $this->admin->id, 'city_id' => $this->city->id,
+            'facility_category_id' => $this->rehabCategory->id, 'file_name' => 'otomatik: cop adres testi',
+            'total_rows' => 1, 'status' => 'pending_review',
+        ]);
+        $row = DataImportRow::create([
+            'data_import_batch_id' => $batch->id, 'row_number' => 1, 'status' => 'pending_review',
+            'name' => 'Altin Cocuk Anaokulu', 'phone' => '02240000777',
+            'payload' => ['name' => 'Altin Cocuk Anaokulu', 'address' => 'Yeni adres', 'district' => 'Merkez', 'phone' => '02240000777'],
+        ]);
+
+        $yeni = app(\App\Services\DataImportRowApprovalService::class)->approve($row);
+        $this->assertSame('altin-cocuk-anaokulu-1', $yeni->slug);
+    }
+
     public function test_admin_can_edit_extracted_row_before_approval(): void
     {
         $batch = DataImportBatch::create([
