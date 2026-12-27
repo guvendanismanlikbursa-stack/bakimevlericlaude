@@ -11,10 +11,13 @@ use Illuminate\Support\Facades\DB;
  * 27 Aralık 2026 (kullanıcının talebi): sanal turun içindeki ek özellikler.
  * - bilgi: tur açılınca kurumun adı, sayfası, iletişim düğmeleri (kurum sayfasındaki kuralla aynı) ve kurumun oda notları.
  * - olay: hangi oda kaç kez ve kaç saniye görüldü; turdan aranma / WhatsApp / bilgi isteme sayısı. Botlar sayılmaz.
+ * - 28 Aralık 2026: ziyaret özeti (süre, gezilen bölüm, kapatılan bölüm, cihaz, nereden) ve rapor(); kişi bilgisi tutulmaz.
  */
 class SanalTurEkController extends Controller
 {
     private const ILETISIM = ['ara', 'whatsapp', 'bilgi'];
+
+    public const KAYNAKLAR = ['site', 'arama', 'gomulu', 'dogrudan', 'diger'];
 
     public function bilgi(string $slug)
     {
@@ -56,9 +59,11 @@ class SanalTurEkController extends Controller
             );
         }
 
+        $gecerli = array_flip(array_column(self::noktalar($slug), 'id'));
+        $this->oturumYaz($request, $slug, $tarih, $gecerli, $ua);
+
         $noktalar = json_decode((string) $request->input('n', ''), true);
         if (is_array($noktalar)) {
-            $gecerli = array_flip(array_column(self::noktalar($slug), 'id'));
             $satirlar = [];
             foreach (array_slice($noktalar, 0, 80, true) as $id => $d) {
                 $id = (string) $id;
@@ -80,6 +85,70 @@ class SanalTurEkController extends Controller
         }
 
         return response()->noContent();
+    }
+
+    /** Ziyaret özeti: aynı açılıştan gelen her gönderimde süre ve bölüm sayısının en büyüğü, son bölüm güncellenir. */
+    private function oturumYaz(Request $request, string $slug, string $tarih, array $gecerli, string $ua): void
+    {
+        $oturum = (string) $request->input('o', '');
+        if (! preg_match('/^[a-z0-9]{12,24}$/', $oturum)) {
+            return;
+        }
+        $sn = max(0, min(7200, (int) $request->input('s', 0)));
+        $bolum = max(0, min(500, (int) $request->input('b', 0)));
+        $son = (string) $request->input('x', '');
+        $son = isset($gecerli[$son]) ? $son : null;
+        $simdi = now();
+        $var = DB::table('sanal_tur_oturumlari')->where('oturum', $oturum)->first(['id', 'slug', 'sure_sn', 'bolum', 'son_nokta']);
+        if ($var) {
+            if ($var->slug === $slug) {
+                DB::table('sanal_tur_oturumlari')->where('id', $var->id)->update(['sure_sn' => max((int) $var->sure_sn, $sn),
+                    'bolum' => max((int) $var->bolum, $bolum), 'son_nokta' => $son ?? $var->son_nokta, 'updated_at' => $simdi]);
+            }
+
+            return;
+        }
+        $kaynak = (string) $request->input('r', '');
+        $cihaz = preg_match('/ipad|tablet|android(?!.*mobile)/', $ua) ? 'tablet' : (preg_match('/mobi|iphone|android/', $ua) ? 'mobil' : 'masaustu');
+        DB::table('sanal_tur_oturumlari')->insertOrIgnore(['slug' => $slug, 'oturum' => $oturum, 'tarih' => $tarih, 'cihaz' => $cihaz,
+            'kaynak' => in_array($kaynak, self::KAYNAKLAR, true) ? $kaynak : 'diger', 'sure_sn' => $sn, 'bolum' => $bolum, 'son_nokta' => $son,
+            'created_at' => $simdi, 'updated_at' => $simdi]);
+    }
+
+    /**
+     * 28 Aralık 2026: kurum paneli ve admin için son $gun günün tur raporu (gerçek sayılar).
+     * kisi: turu açan kişi (aynı tarayıcı günde 1 kez); ziyaret: açılış; süre/bölüm/cihaz/kaynak/çıkış ziyaret özetinden.
+     */
+    public static function rapor(string $slug, int $gun = 30): array
+    {
+        $gun = max(1, min(365, $gun));
+        $bas = now()->subDays($gun - 1)->toDateString();
+        $adlar = collect(self::noktalar($slug))->pluck('ad', 'id');
+        $say = DB::table('sanal_tur_sayaclari')->where('slug', $slug)->where('tarih', '>=', $bas)
+            ->selectRaw('COALESCE(SUM(toplam),0) t, COALESCE(SUM(dis_site),0) d, COALESCE(SUM(ara),0) a, COALESCE(SUM(whatsapp),0) w, COALESCE(SUM(bilgi),0) b')->first();
+        $odalar = DB::table('sanal_tur_nokta_sayaclari')->where('slug', $slug)->where('tarih', '>=', $bas)
+            ->selectRaw('nokta, SUM(gorulme) g, SUM(sure_sn) s')->groupBy('nokta')->orderByDesc('g')->get()
+            ->filter(fn ($r) => isset($adlar[$r->nokta]))
+            ->map(fn ($r) => ['ad' => $adlar[$r->nokta], 'gorulme' => (int) $r->g, 'ort_sn' => $r->g > 0 ? (int) round($r->s / $r->g) : 0])->values()->all();
+        $ot = fn () => DB::table('sanal_tur_oturumlari')->where('slug', $slug)->where('tarih', '>=', $bas);
+        $ziyaret = $ot()->count();
+        $sureli = $ot()->where('sure_sn', '>', 0);
+        $dagilim = fn (string $alan) => $ot()->selectRaw($alan.' a, COUNT(*) c')->groupBy($alan)->orderByDesc('c')->pluck('c', 'a')->map(fn ($c) => (int) $c)->all();
+        $cikis = $ot()->whereNotNull('son_nokta')->selectRaw('son_nokta, COUNT(*) c')->groupBy('son_nokta')->orderByDesc('c')->limit(3)->get()
+            ->filter(fn ($r) => isset($adlar[$r->son_nokta]))->map(fn ($r) => ['ad' => $adlar[$r->son_nokta], 'adet' => (int) $r->c])->values()->all();
+        $gunler = DB::table('sanal_tur_sayaclari')->where('slug', $slug)->where('tarih', '>=', $bas)->pluck('toplam', 'tarih');
+        $seri = [];
+        for ($i = $gun - 1; $i >= 0; $i--) {
+            $t = now()->subDays($i)->toDateString();
+            $seri[$t] = (int) ($gunler[$t] ?? 0);
+        }
+
+        return [
+            'gun' => $gun, 'kisi' => (int) $say->t, 'dis_site' => (int) $say->d, 'ziyaret' => $ziyaret,
+            'ort_sn' => (int) round((float) $sureli->avg('sure_sn')), 'ort_bolum' => round((float) $ot()->where('bolum', '>', 0)->avg('bolum'), 1),
+            'ara' => (int) $say->a, 'whatsapp' => (int) $say->w, 'bilgi' => (int) $say->b,
+            'odalar' => $odalar, 'cikis' => $cikis, 'cihaz' => $dagilim('cihaz'), 'kaynak' => $dagilim('kaynak'), 'seri' => $seri,
+        ];
     }
 
     /** Turun noktaları (id, ad, kat): public/sanal-tur/{slug}/tur-verisi.js içinden okunur. */

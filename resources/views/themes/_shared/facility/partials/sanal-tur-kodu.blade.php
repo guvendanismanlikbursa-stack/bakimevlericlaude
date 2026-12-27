@@ -18,25 +18,14 @@
   </div>
   {{-- 27 Aralık 2026 (kullanıcının talebi): turda hangi odalara bakıldı, turdan kaç kişi iletişime geçti; kurumun oda açıklamaları. --}}
   @php
-    $turIst = \App\Http\Controllers\Public\SanalTurEkController::istatistik($facility->slug);
+    $turRapor = \App\Http\Controllers\Public\SanalTurEkController::rapor($facility->slug, 30);
     $turNoktalar = \App\Http\Controllers\Public\SanalTurEkController::noktalar($facility->slug);
     $turNotlar = \Illuminate\Support\Facades\DB::table('sanal_tur_notlari')->where('facility_id', $facility->id)->pluck('metin', 'nokta');
   @endphp
   <div style="margin-bottom:18px;padding:20px 22px;border-radius:18px;background:#fff;border:1.5px solid #e5e7eb;">
-    <div style="font-size:17px;font-weight:900;color:#0c4a6e;">📊 Turunuzda bu ay en çok bakılan yerler</div>
-    <div style="font-size:14px;font-weight:800;color:#166534;margin-top:6px;">Turun içinden iletişime geçenler: 📞 {{ $turIst['ara'] }} arama · 💬 {{ $turIst['whatsapp'] }} WhatsApp · ✉️ {{ $turIst['bilgi'] }} bilgi isteği</div>
-    @if(count($turIst['odalar']))
-      <div style="display:grid;gap:6px;margin-top:10px;">
-        @foreach($turIst['odalar'] as $oda)
-          <div style="display:flex;flex-wrap:wrap;justify-content:space-between;gap:6px;padding:8px 12px;border-radius:10px;background:#f8fafc;font-size:14px;">
-            <span style="font-weight:800;color:#0f172a;overflow-wrap:anywhere;">{{ $oda['ad'] }}</span>
-            <span style="color:#475569;">{{ $oda['gorulme'] }} kez · ortalama {{ $oda['ort_sn'] >= 60 ? intdiv($oda['ort_sn'], 60).' dk '.($oda['ort_sn'] % 60).' sn' : $oda['ort_sn'].' sn' }}</span>
-          </div>
-        @endforeach
-      </div>
-    @else
-      <div style="font-size:14px;color:#6b7280;margin-top:8px;">Bu ay henüz oda bilgisi oluşmadı. Aileler turu gezdikçe burada görünür.</div>
-    @endif
+    {{-- 28 Aralık 2026: genişletilmiş tur istatistiği (süre, bölüm, cihaz, nereden, kapatılan bölüm, günlük grafik). --}}
+    <div style="font-size:17px;font-weight:900;color:#0c4a6e;margin-bottom:10px;">📊 Turunuzun istatistiği · son 30 gün</div>
+    @include('sanal-tur-rapor._ozet', ['r' => $turRapor, 'kelime' => 'kurum', 'grafik' => true])
   </div>
   @if(count($turNoktalar))
     <div id="tur-notlari" style="margin-bottom:18px;padding:20px 22px;border-radius:18px;background:#fff;border:1.5px solid #e5e7eb;">

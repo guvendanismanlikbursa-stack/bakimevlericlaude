@@ -182,10 +182,22 @@
 
   // ---- oda sayacı ----
   var birikim = {}, aktif = null, basla = Date.now();
+  // 28.12.2026: ziyaret özeti. Bu açılışa rastgele bir numara verilir (kişi bilgisi yok); toplam süre, gezilen bölüm
+  // sayısı, son bakılan bölüm ve turun nereden açıldığı her gönderimde güncel haliyle gider (sunucu en büyüğünü tutar).
+  var oturum = '', toplamSn = 0, gezilen = {}, gezilenSay = 0;
+  for (var oi = 0; oi < 20; oi++) oturum += Math.floor((window.crypto && crypto.getRandomValues ? crypto.getRandomValues(new Uint8Array(1))[0] : Math.random() * 256) % 36).toString(36);
+  function kaynak() {
+    try { if (window.self !== window.top) return 'gomulu'; } catch (e) { return 'gomulu'; }
+    var r = ''; try { r = new URL(document.referrer).hostname.replace(/^www\./, ''); } catch (e) {}
+    if (!r) return 'dogrudan';
+    if (r === location.hostname.replace(/^www\./, '')) return 'site';
+    return /(^|\.)(google|bing|yandex|yahoo|duckduckgo)\./.test(r) ? 'arama' : 'diger';
+  }
+  var nereden = kaynak();
   function kapat() {
     if (aktif && document.visibilityState !== 'hidden') {
       var sn = Math.min(300, Math.round((Date.now() - basla) / 1000));
-      var k = birikim[aktif] || (birikim[aktif] = [0, 0]); k[1] += sn;
+      var k = birikim[aktif] || (birikim[aktif] = [0, 0]); k[1] += sn; toplamSn += sn;
     }
     basla = Date.now();
   }
@@ -193,12 +205,13 @@
     if (id === aktif) return;
     kapat(); aktif = id;
     var k = birikim[id] || (birikim[id] = [0, 0]); k[0] += 1;
+    if (!gezilen[id]) { gezilen[id] = 1; gezilenSay++; }
     notGoster(id);
   }
   function gonder() {
     kapat();
     var dolu = false; for (var k in birikim) { dolu = true; break; }
-    if (dolu) { olay({ n: JSON.stringify(birikim) }); birikim = {}; }
+    if (dolu) { olay({ n: JSON.stringify(birikim), o: oturum, s: toplamSn, b: gezilenSay, x: aktif || '', r: nereden }); birikim = {}; }
   }
   document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'hidden') gonder(); else basla = Date.now(); });
   window.addEventListener('pagehide', gonder);

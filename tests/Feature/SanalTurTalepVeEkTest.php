@@ -88,10 +88,40 @@ class SanalTurTalepVeEkTest extends TestCase
         $u = FacilityUser::create(['facility_id' => $this->kurum->id, 'name' => 'Yetkili', 'email' => 'turlu@ornek.com', 'password' => Hash::make('Kurum12345!'), 'status' => 'active', 'email_verified_at' => now(), 'must_change_password' => false]);
         $oturum = ['facility_user_id' => $u->id];
         $this->withSession($oturum)->get('/site/bakimevleri/kurum-panel/panel')->assertOk()
-            ->assertSee('Turunuzda bu ay en çok bakılan yerler', false)->assertSee('Turdaki odalar için açıklamanız', false)->assertSee('Oda 1', false);
+            ->assertSee('Turunuzun istatistiği', false)->assertSee('Turdaki odalar için açıklamanız', false)->assertSee('Oda 1', false);
         $this->withSession($oturum)->post(route('facility.sanal-tur.notlar'), ['not' => ['002' => 'Odalar iki kişilik.', 'yok' => 'x']])->assertRedirect();
         $this->getJson('/sanal-tur-bilgi/'.self::SLUG)->assertOk()
             ->assertJson(['ok' => true, 'okul' => 'Deneme Turlu Huzurevi', 'notlar' => ['002' => 'Odalar iki kişilik.']]);
         $this->assertSame(1, DB::table('sanal_tur_notlari')->count());
+    }
+
+    // 28 Aralık 2026: ziyaret özeti (süre, bölüm, kapatılan bölüm, cihaz, nereden) ve tur istatistiği sayfaları.
+    public function test_ziyaret_ozeti_rapor_ve_admin_sayfalari(): void
+    {
+        $tel = ['HTTP_USER_AGENT' => 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_0) Mobile/15E148 Safari/604.1'];
+        $o = 'abcdefghij0123456789';
+        // Aynı açılıştan iki gönderim: süre ve bölüm sayısının büyüğü, son bölüm güncel tutulur.
+        $this->withServerVariables($tel)->post('/sanal-tur-olay', ['t' => self::SLUG, 'n' => json_encode(['001' => [1, 30]]), 'o' => $o, 's' => 30, 'b' => 1, 'x' => '001', 'r' => 'site'])->assertNoContent();
+        $this->withServerVariables($tel)->post('/sanal-tur-olay', ['t' => self::SLUG, 'n' => json_encode(['002' => [1, 60]]), 'o' => $o, 's' => 90, 'b' => 2, 'x' => '002', 'r' => 'arama'])->assertNoContent();
+        $this->withServerVariables(self::UA)->post('/sanal-tur-olay', ['t' => self::SLUG, 'n' => json_encode(['001' => [1, 30]]), 'o' => 'zzzzzzzzzzzz00000000', 's' => 30, 'b' => 1, 'x' => 'yok', 'r' => 'kotu'])->assertNoContent();
+        $this->withServerVariables(['HTTP_USER_AGENT' => 'Googlebot/2.1'])->post('/sanal-tur-olay', ['t' => self::SLUG, 'n' => json_encode(['001' => [1, 5]]), 'o' => 'bbbbbbbbbbbb00000000', 's' => 5])->assertNoContent();
+        $this->assertSame(2, DB::table('sanal_tur_oturumlari')->count(), 'bot sayılmaz');
+        $ilk = DB::table('sanal_tur_oturumlari')->where('oturum', $o)->first();
+        $this->assertSame([90, 2, '002', 'mobil', 'site'], [(int) $ilk->sure_sn, (int) $ilk->bolum, $ilk->son_nokta, $ilk->cihaz, $ilk->kaynak]);
+        $ikinci = DB::table('sanal_tur_oturumlari')->where('oturum', 'zzzzzzzzzzzz00000000')->first();
+        $this->assertSame([null, 'masaustu', 'diger'], [$ikinci->son_nokta, $ikinci->cihaz, $ikinci->kaynak]);
+        $this->withServerVariables(self::UA)->post('/sanal-tur-say', ['t' => self::SLUG, 'k' => ''])->assertNoContent();
+
+        $r = \App\Http\Controllers\Public\SanalTurEkController::rapor(self::SLUG, 30);
+        $this->assertSame([1, 2, 60, 1.5], [$r['kisi'], $r['ziyaret'], $r['ort_sn'], $r['ort_bolum']]);
+        $this->assertSame(['mobil' => 1, 'masaustu' => 1], $r['cihaz']);
+        $this->assertSame([['ad' => 'Oda 1', 'adet' => 1]], $r['cikis']);
+        $this->assertCount(30, $r['seri']);
+
+        $admin = ['admin_id' => \App\Models\Admin::create(['name' => 'Admin', 'email' => 'admin@test.local', 'password' => Hash::make('Admin12345!'), 'role' => 'superadmin'])->id];
+        $this->withSession($admin)->get(route('admin.tur-istatistikleri.index'))->assertOk()->assertSee('Deneme Turlu Huzurevi', false)->assertSee('Tur İstatistikleri', false);
+        $this->withSession($admin)->get(route('admin.tur-istatistikleri.show', ['slug' => self::SLUG, 'gun' => 7]))->assertOk()
+            ->assertSee('Turu en çok kapattıkları bölüm', false)->assertSee('Kurum sayfasından', false)->assertSee('Günlük turu açan kişi', false)->assertSee('1 dk 0 sn', false);
+        $this->withSession($admin)->get(route('admin.tur-istatistikleri.show', ['slug' => 'olmayan-tur']))->assertNotFound();
     }
 }
