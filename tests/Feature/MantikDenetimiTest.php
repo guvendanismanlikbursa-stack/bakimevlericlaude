@@ -213,4 +213,27 @@ class MantikDenetimiTest extends TestCase
         $this->artisan('kurum:teklif-hakki-suresi')->assertSuccessful();
         $this->assertTrue((bool) $f->fresh()->is_claimed);
     }
+
+    public function test_listeleme_sirasi_premium_anlasmali_standart_ekonomik_sahipli_on_kayitli(): void
+    {
+        $eko = SubscriptionPackage::create(['kind' => 'membership', 'name' => 'Ekonomik', 'price' => 6000, 'months' => 12, 'is_active' => true, 'sort_order' => 1]);
+        $std = SubscriptionPackage::create(['kind' => 'membership', 'name' => 'Standart', 'price' => 12000, 'months' => 12, 'is_active' => true, 'sort_order' => 2]);
+        $pre = SubscriptionPackage::create(['kind' => 'membership', 'name' => 'Premium', 'price' => 24000, 'months' => 12, 'is_active' => true, 'sort_order' => 3, 'is_premium' => true]);
+        $uye = fn ($p) => ['is_claimed' => true, 'is_subscribed' => true, 'subscription_package_id' => $p->id, 'subscription_paid_until' => now()->addMonths(6)->toDateString()];
+        // Bilerek karışık sırada ve alt katmana avantaj (yüksek puan) verilerek oluşturulur.
+        $ids = [
+            'onkayitli' => $this->kurum(['rating' => 5, 'is_featured' => true])->id,
+            'sahipli' => $this->kurum(['is_claimed' => true, 'rating' => 4.9])->id,
+            'ekonomik' => $this->kurum($uye($eko) + ['rating' => 4.8])->id,
+            'standart' => $this->kurum($uye($std) + ['rating' => 4.1])->id,
+            'anlasmali' => $this->kurum(['is_broker_managed' => true, 'rating' => 3])->id,
+            'premium' => $this->kurum($uye($pre) + ['rating' => 2])->id,
+            'bitmis_premium' => $this->kurum(['is_claimed' => true, 'is_subscribed' => true, 'subscription_package_id' => $pre->id, 'subscription_paid_until' => now()->subDay()->toDateString(), 'rating' => 1])->id,
+        ];
+        $sira = Facility::query()->orderByListingPriority()->pluck('id')->all();
+        $this->assertSame(
+            [$ids['premium'], $ids['anlasmali'], $ids['standart'], $ids['ekonomik'], $ids['sahipli'], $ids['bitmis_premium'], $ids['onkayitli']],
+            $sira
+        );
+    }
 }

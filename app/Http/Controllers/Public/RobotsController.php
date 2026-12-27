@@ -12,9 +12,8 @@ class RobotsController extends Controller
         $sitemapUrl = url('/sitemap.xml');
         // 26 Ekim 2026: yedek (bekleme) sunucusu - hiçbir sayfa taranmasın.
         if (config('app.bekleme')) {
-            return response("User-agent: *
-Disallow: /
-", 200)->header('Content-Type', 'text/plain; charset=UTF-8');
+            // 27 Aralık 2026: satır sonu "\n" ile yazılır; dosya Windows'ta CRLF'e dönünce metin de değişiyordu.
+            return response("User-agent: *\nDisallow: /\n", 200)->header('Content-Type', 'text/plain; charset=UTF-8');
         }
 
         // 16 Kasım 2026: istenmeyen tarayıcı botları (ayrıca BotKalkani ile 403 alırlar).

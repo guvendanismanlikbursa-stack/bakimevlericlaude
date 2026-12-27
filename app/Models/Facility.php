@@ -902,16 +902,26 @@ class Facility extends Model
         // is_claimed katmanlarindan SONRA, rating'den ONCE) - odeme yapan/
         // sahiplenen bir kurumun onune ASLA gecmez, sadece ayni katmandaki
         // kurumlar arasinda gercek fotografi olan hafifce one cikar.
-        // 21 Aralık 2026: kullanıcının talebi - önce kurum türü (anlaşmalı > üye >
-        // sahipli > ön kayıtlı) aynen kalır; HER türün kendi içinde 360° sanal turu
+        // 21 Aralık 2026: kullanıcının talebi - önce kurum türü (27 Aralık'tan beri aşağıdaki sıra) aynen kalır; HER türün kendi içinde 360° sanal turu
         // olan > tanıtım videosu olan > görsel sayısı çok olan > puan sırası uygulanır.
         $turlar = self::sanalTurSluglari();
         $turSql = $turlar ? 'facilities.slug IN ('.implode(',', array_fill(0, count($turlar), '?')).')' : '(1 = 0)';   // düz "0" sütun numarası sanılır
 
+        // 27 Aralık 2026 (kullanıcı kararı, KALICI KURAL): tür sırası Premium üye > Anlaşmalı > Standart üye >
+        // Ekonomik üye > Sahipli > Ön kayıtlı. Üye katmanında paketler fiyata göre (Standart, Ekonomik'ten önce).
+        // Admin'in "öne çıkan" işareti türü aşamaz, yalnız kendi türü içinde öne alır.
+        $bugun = now()->toDateString();
+        $aktifUye = '(facilities.is_subscribed = 1 AND facilities.subscription_paid_until >= ?)';
+
         return $query
-            ->orderByDesc('is_broker_managed')
-            ->orderByRaw('(is_featured OR (is_subscribed AND subscription_paid_until >= ?)) DESC', [now()->toDateString()])
-            ->orderByDesc('is_claimed')
+            ->orderByRaw("CASE
+                WHEN {$aktifUye} AND EXISTS (SELECT 1 FROM subscription_packages sp WHERE sp.id = facilities.subscription_package_id AND sp.is_premium = 1) THEN 6
+                WHEN facilities.is_broker_managed = 1 THEN 5
+                WHEN {$aktifUye} THEN 4
+                WHEN facilities.is_claimed = 1 THEN 2
+                ELSE 1 END DESC", [$bugun, $bugun])
+            ->orderByRaw("(SELECT sp.price FROM subscription_packages sp WHERE sp.id = facilities.subscription_package_id AND {$aktifUye}) DESC", [$bugun])
+            ->orderByDesc('is_featured')
             ->orderByRaw($turSql.' DESC', $turlar)
             ->orderByRaw("(facilities.video_path IS NOT NULL AND facilities.video_path <> '') DESC")
             ->orderByRaw("(SELECT COUNT(*) FROM facility_images fi WHERE fi.facility_id = facilities.id AND fi.path NOT LIKE 'facilities/demo/%') DESC")

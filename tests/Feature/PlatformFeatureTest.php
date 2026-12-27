@@ -5214,7 +5214,7 @@ class PlatformFeatureTest extends TestCase
         // 15 Aralık 2026: soru için aile girişi şart; ad alanı kalktı, hatalı soru metni korunmalı.
         $this->withSession(['family_user_id' => $this->family->id])->post('/site/bakimevleri/kurumlar/'.$this->rehabFacilityClaimed->slug.'/soru-sor', [
             'question' => 'Yer?',
-        ])->assertSessionHasErrors('question');
+        ])->assertSessionHasErrors('question', null, 'soru'); // 17 Aralık 2026: soru hataları ayrı "soru" torbasında
 
         $questionPage = $this->get('/site/bakimevleri/kurumlar/'.$this->rehabFacilityClaimed->slug);
         $questionPage->assertSee('value="Yer?"', false);
@@ -9184,8 +9184,7 @@ class PlatformFeatureTest extends TestCase
     {
         $this->get('/robots.txt')->assertOk()->assertSee('Sitemap:', false)->assertHeaderMissing('X-Robots-Tag');
         config(['app.bekleme' => true]);
-        $this->get('/robots.txt')->assertOk()->assertSee("Disallow: /\n", false)   /* 2 Aralık 2026: satır sonu metin içine gömülüydü, Windows'ta 
- olup eşleşmiyordu */->assertDontSee('Sitemap:', false)
+        $this->get('/robots.txt')->assertOk()->assertSee("Disallow: /\n", false)->assertDontSee('Sitemap:', false)
             ->assertHeader('X-Robots-Tag', 'noindex, nofollow');
         $this->get('/site/bakimevleri/')->assertOk()->assertHeader('X-Robots-Tag', 'noindex, nofollow');
     }
@@ -9874,7 +9873,8 @@ Metin {standart_fiyat}"])->assertRedirect();
         $f->forceFill(['facility_category_id' => $fzt->id])->save();
         \Illuminate\Support\Facades\Cache::flush();
         $this->get('/site/bakimeviara/rehber/rehabilitasyon/'.$sehir->slug)->assertOk()
-            ->assertSee('<title>'.$sehir->name.' Fizik Tedavi ve Rehabilitasyon Merkezleri: Fiyatlar ve Yorumlar', false);
+            // 16 Aralık 2026 SEO çalışmasından beri başlıkta yıl var.
+            ->assertSee('<title>'.$sehir->name.' Fizik Tedavi ve Rehabilitasyon Merkezleri '.now()->year, false);
         $this->get('/site/bakimeviara/rehber/rehabilitasyon/'.$sehir->slug.'/kategori/fizik-tedavi-ve-rehabilitasyon')->assertOk()
             ->assertSee('<link rel="canonical" href="https://bakimeviara.com/rehber/rehabilitasyon/'.$sehir->slug.'">', false);
         $harita = $this->get('http://bakimeviara.com/sitemap.xml')->assertOk()->getContent();
