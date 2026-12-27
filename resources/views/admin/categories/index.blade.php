@@ -31,7 +31,7 @@
       <div class="flex items-center gap-3">
         {{-- 19 Ekim 2026: kategoriyi sitede tamamen gizle / aç (kayıtlar silinmez). --}}
         @php $isHidden = in_array($category->id, $hiddenIds, true); @endphp
-        <form method="POST" action="{{ route('admin.categories.visibility', $category) }}" onsubmit="return confirm('{{ $isHidden ? $category->name.' tekrar sitede görünsün mü?' : $category->name.' ve tüm kurumları sitede gizlensin mi? (Kayıtlar silinmez, admin panelinde görünmeye devam eder.)' }}');">
+        <form method="POST" action="{{ route('admin.categories.visibility', $category) }}" onsubmit="return confirm('{{ $isHidden ? addslashes($category->name).' tekrar sitede görünsün mü?' : addslashes($category->name).' ve tüm kurumları sitede gizlensin mi? (Kayıtlar silinmez, admin panelinde görünmeye devam eder.)' }}');">
           @csrf
           <button class="text-sm font-semibold whitespace-nowrap" style="color:{{ $isHidden ? '#15803d' : '#b45309' }};">{{ $isHidden ? 'Sitede Göster' : 'Sitede Gizle' }}</button>
         </form>

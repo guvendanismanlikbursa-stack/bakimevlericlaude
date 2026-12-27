@@ -362,5 +362,7 @@
     window.adminTabloKontrol = kontrol;
   })();
 </script>
+{{-- 27 Aralık 2026: 2 MB yükleme sınırı için fotoğraf küçültme, uyarı ve yükleme durumu göstergesi. --}}
+@include('partials.dosya-siniri')
 </body>
 </html>

@@ -98,6 +98,7 @@ class Facility extends Model
             'deneme_uzatma_at' => 'datetime',
             'deneme_ilk_talep_at' => 'datetime',
             'trial_ends_at' => 'datetime',
+            'uyelik_donemleri' => 'array',
             'talep_bildirim_iptal_at' => 'datetime',
             'subscription_paid_until' => 'date',
             'offer_link_opened_at' => 'datetime',
@@ -189,6 +190,16 @@ class Facility extends Model
     /** Talebin içeriğini görebilir mi: denemeden önceki 7 gün + deneme süresinde gelenler, üyeyse üyelikten 7 gün öncesinden beri gelenler; anlaşmalı hepsi. */
     public function talepAcikMi(FacilityInterestLead $lead): bool
     {
+        return $this->kayitAcikMi($lead);
+    }
+
+    /**
+     * 27 Aralık 2026 (mantık denetimi): aile kaydının (ilgi talebi, ziyaret/kontenjan talebi)
+     * adı ve telefonu kurum panelinde açık mı. Ücretli üyelik dönemlerinde gelen kayıtlar üyelik bittikten sonra da
+     * açık kalır (deneme döneminde gelenler gibi); eskiden üyelik bitince bu kayıtlar yeniden kilitleniyordu.
+     */
+    public function kayitAcikMi(\Illuminate\Database\Eloquent\Model $lead): bool
+    {
         if ($this->is_broker_managed) {
             return true;
         }
@@ -201,6 +212,14 @@ class Facility extends Model
         if ($this->trial_started_at && $this->trial_ends_at && $t >= $this->trial_started_at->copy()->subDays(7) && $t <= $this->trial_ends_at) {
             return true;
         }
+        if (! $t) {
+            return false;
+        }
+        foreach ($this->uyelikDonemleri() as [$bas, $bit]) {
+            if ($t >= $bas->copy()->subDays(7) && $t <= $bit) {
+                return true;
+            }
+        }
         if ($this->isActiveSubscriber()) {
             $bas = ($this->subscription_started_at ?? now())->copy()->subDays(7);
 
@@ -211,9 +230,96 @@ class Facility extends Model
     }
 
     /**
-     * Ailenin adını / telefonunu / mailini görebilir mi. 6 Aralık 2026 kullanıcı kararı: deneme süresinde talebin
-     * TAMAMI açık (kurumu üyeliğe teşvik için); denemede açılan talep deneme bitince de açık kalır.
+     * 27 Aralık 2026: ücretli üyelik dönemleri [[başlangıç, bitiş], ...] (bitiş gün sonu). Kayıt yoksa eski alanlardan
+     * (subscription_started_at → subscription_paid_until) tek dönem üretilir.
+     *
+     * @return array<int, array{0: \Illuminate\Support\Carbon, 1: \Illuminate\Support\Carbon}>
      */
+    public function uyelikDonemleri(): array
+    {
+        $liste = [];
+        foreach ((array) ($this->uyelik_donemleri ?? []) as $d) {
+            if (! empty($d[0]) && ! empty($d[1])) {
+                $liste[] = [\Illuminate\Support\Carbon::parse($d[0]), \Illuminate\Support\Carbon::parse($d[1])->endOfDay()];
+            }
+        }
+        if (! $liste && $this->subscription_started_at && $this->subscription_paid_until) {
+            $liste[] = [$this->subscription_started_at->copy(), $this->subscription_paid_until->copy()->endOfDay()];
+        }
+
+        return $liste;
+    }
+
+    /**
+     * 27 Aralık 2026: ödeme alınınca üyelik dönemini kaydeder. Önceki dönemle kesintisiz devam ediyorsa (bitişi bugünden
+     * en çok 1 gün önceyse) o dönem uzatılır, aksi halde yeni dönem açılır.
+     */
+    public function uyelikDoneminiKaydet(\Carbon\CarbonInterface $bas, \Carbon\CarbonInterface $bit): void
+    {
+        $liste = array_values(array_filter((array) ($this->uyelik_donemleri ?? []), fn ($d) => ! empty($d[0]) && ! empty($d[1])));
+        $son = $liste ? count($liste) - 1 : null;
+        if ($son !== null && \Illuminate\Support\Carbon::parse($liste[$son][1])->gte($bas->copy()->startOfDay()->subDay())) {
+            if (\Illuminate\Support\Carbon::parse($liste[$son][1])->lt($bit)) {
+                $liste[$son][1] = $bit->toDateString();
+            }
+        } else {
+            $liste[] = [$bas->toDateTimeString(), $bit->toDateString()];
+        }
+        $this->forceFill(['uyelik_donemleri' => $liste])->save();
+    }
+
+    /** 27 Aralık 2026: üyelik iptal edilince süren dönem bugün kapanır (iptalden sonra gelen kayıtlar açılmaz). */
+    public function uyelikDoneminiKapat(): void
+    {
+        $liste = array_values((array) ($this->uyelik_donemleri ?? []));
+        if (! $liste && $this->subscription_started_at && $this->subscription_paid_until) {
+            $liste[] = [$this->subscription_started_at->toDateTimeString(), $this->subscription_paid_until->toDateString()];
+        }
+        if ($liste) {
+            $son = count($liste) - 1;
+            if (\Illuminate\Support\Carbon::parse($liste[$son][1])->gt(now())) {
+                $liste[$son][1] = now()->toDateString();
+            }
+            $this->forceFill(['uyelik_donemleri' => $liste])->save();
+        }
+    }
+
+    /** 27 Aralık 2026: şu an gelen yeni bir aile kaydı kuruma açık mı (bildirimlere telefon yazılsın mı). */
+    public function yeniKayitAcikMi(): bool
+    {
+        return $this->is_broker_managed || $this->isActiveSubscriber() || $this->isTrialActive();
+    }
+
+    /**
+     * 27 Aralık 2026 (mantık denetimi): "sahipli" bilgisi (is_claimed) gerçek kurum yetkilisi hesaplarıyla eşitlenir.
+     * Etkin (silinmemiş, askıya alınmamış) yetkili varsa is_claimed açılır; yoksa kapanır ve kurum ön kayıtlı olur
+     * (yeni sahiplenme başvurusu onaylanabilir). Son hesap silinince süren deneme de durdurulur (hiç talep almamış
+     * deneme tamamen sıfırlanır, kurum yeniden hesap açarsa denemesi baştan başlar).
+     */
+    public function panelDurumunuEsitle(): void
+    {
+        $taze = static::query()->find($this->id);
+        // Bakımevleri: anlaşmalı kurumun paneli yönetici tarafından yürütülür, sahiplik durumu değiştirilmez.
+        if (! $taze || $taze->is_broker_managed) {
+            return;
+        }
+        $kullanicilar = FacilityUser::where('facility_id', $taze->id)->where('status', '!=', 'deleted');
+        $var = (clone $kullanicilar)->where('status', '!=', 'suspended')->exists();
+        // Panel hesabı sahiplenme demek değildir (ön kayıtlı kurumun deneme hesabı olabilir): aktif hesap varken
+        // sahiplik durumuna dokunulmaz, yalnız son hesap da gidince sahipli kurum ön kayıtlıya döner.
+        if ($var) {
+            return;
+        }
+        $degisim = ['is_claimed' => false, 'claimed_at' => null];
+        // Askıya alınmış hesap geri açılabilir; deneme yalnız hiç kullanıcı kalmayınca durdurulur.
+        if ($taze->isTrialActive() && ! $kullanicilar->exists()) {
+            $degisim += $taze->deneme_ilk_talep_at
+                ? ['trial_ends_at' => now()]
+                : ['trial_started_at' => null, 'trial_ends_at' => null, 'deneme_uzatma_at' => null];
+        }
+        $taze->forceFill($degisim)->save();
+    }
+
     public function talepIletisimGorebilir(FacilityInterestLead $lead): bool
     {
         return $this->talepAcikMi($lead);
@@ -336,6 +442,7 @@ class Facility extends Model
             $update['subscription_started_at'] = now();
         }
         $this->update($update);
+        $this->uyelikDoneminiKaydet(now(), \Illuminate\Support\Carbon::parse($update['subscription_paid_until'])); // 27 Aralık 2026
         $this->grantOwnerFeaturesForMembership();
     }
 
@@ -909,7 +1016,8 @@ class Facility extends Model
         // 18 Ekim 2026: üyelik süresince teklif ücretsiz ve sınırsız.
         // 9 Aralık 2026 (kullanıcı kararı): talep başına bakiye ile ödeme kaldırıldı - teklif yalnız üyeye,
         // ücretsiz deneme süresindeki kuruma ve daha önce hediye edilmiş ücretsiz hakkı olan kuruma açık.
-        if ($this->isMember() || $this->isTrialActive()) {
+        // 27 Aralık 2026 (mantık denetimi): anlaşmalı kurum üye olmasa da teklif verir (talepleri yönetici yürütür).
+        if ($this->is_broker_managed || $this->isMember() || $this->isTrialActive()) {
             return true;
         }
 
@@ -921,7 +1029,7 @@ class Facility extends Model
      */
     public function chargeForQuote(): void
     {
-        if ($this->isMember() || $this->isTrialActive()) {
+        if ($this->is_broker_managed || $this->isMember() || $this->isTrialActive()) {
             BalanceLog::create([
                 'facility_id' => $this->id,
                 'type' => 'quote_charge_membership',

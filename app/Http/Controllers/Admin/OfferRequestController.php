@@ -125,6 +125,7 @@ class OfferRequestController extends Controller
         }
 
         FacilityUser::where('facility_id', $facility->id)->update(['status' => 'suspended']);
+        $facility->panelDurumunuEsitle(); // 27 Aralık 2026: son yetkili askıya alınınca kurum ön kayıtlıya döner
 
         log_admin_event('facility_users_suspended', $facility, ['offer_request_id' => $offerRequest->id]);
 

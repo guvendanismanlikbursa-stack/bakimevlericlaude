@@ -162,7 +162,7 @@
         @unless($package->is_active)<div class="text-xs font-bold text-gray-500 mt-1">Pasif</div>@endunless
         <div class="mt-auto pt-3 flex items-center justify-between">
           <a href="{{ route('admin.packages.index', ['edit' => $package->id]) }}" class="bg-gray-900 text-white px-3 py-1.5 rounded-lg text-xs font-bold">Düzenle</a>
-          <form method="POST" action="{{ route('admin.packages.destroy', $package) }}" onsubmit="return confirm('{{ $package->name }} silinsin mi?');">@csrf @method('DELETE')<button class="text-red-600 text-xs font-semibold">Sil</button></form>
+          <form method="POST" action="{{ route('admin.packages.destroy', $package) }}" onsubmit="return confirm('{{ addslashes($package->name) }} silinsin mi?');">@csrf @method('DELETE')<button class="text-red-600 text-xs font-semibold">Sil</button></form>
         </div>
       </div>
     @empty
@@ -190,7 +190,7 @@
         </div>
         <div class="flex items-center gap-3">
           <a href="{{ route('admin.packages.index', ['edit' => $package->id]) }}" class="bg-gray-900 text-white px-3 py-1.5 rounded-lg text-xs font-bold">Düzenle</a>
-          <form method="POST" action="{{ route('admin.packages.destroy', $package) }}" onsubmit="return confirm('{{ $package->name }} silinsin mi?');">@csrf @method('DELETE')<button class="text-red-600 text-xs font-semibold">Sil</button></form>
+          <form method="POST" action="{{ route('admin.packages.destroy', $package) }}" onsubmit="return confirm('{{ addslashes($package->name) }} silinsin mi?');">@csrf @method('DELETE')<button class="text-red-600 text-xs font-semibold">Sil</button></form>
         </div>
       </div>
     @empty

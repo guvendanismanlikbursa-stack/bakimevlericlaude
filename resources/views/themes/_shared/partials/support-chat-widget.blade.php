@@ -110,7 +110,7 @@
   <div class="border-t border-gray-100 p-2 shrink-0">
     <div id="js-chat-attach-preview" class="hidden px-2 pb-2 text-xs text-gray-500"></div>
     <div class="flex items-end gap-1.5">
-      <input type="file" id="js-chat-file" class="hidden" accept="image/jpeg,image/png,image/webp,video/mp4,.pdf,.doc,.docx">
+      <input type="file" data-kendi-sinir id="js-chat-file" class="hidden" accept="image/jpeg,image/png,image/webp,video/mp4,.pdf,.doc,.docx">
       <button type="button" id="js-chat-attach-btn" aria-label="Dosya ekle" class="shrink-0 w-9 h-9 flex items-center justify-center rounded-full text-gray-500 hover:bg-gray-100">
         <svg viewBox="0 0 24 24" class="w-5 h-5 fill-current"><path d="M17.5 6.5v9a4 4 0 1 1-8 0v-8a2.5 2.5 0 1 1 5 0v7a1 1 0 1 1-2 0v-7a.5.5 0 0 0-1 0v8a2.5 2.5 0 1 0 5 0v-9a4 4 0 0 0-8 0v8a5.5 5.5 0 1 0 11 0v-9h-2Z"/></svg>
       </button>
@@ -566,14 +566,14 @@
   fileInput.addEventListener('change', function () {
     var file = fileInput.files[0];
     if (!file) return;
-    if (file.size > 20 * 1024 * 1024) {
-      alert('Dosya çok büyük (en fazla 20 MB).');
+    // 27 Aralık 2026: sunucu en fazla 2 MB kabul eder; fotoğraf küçültülür, küçültülemeyen büyük dosyada uyarı çıkar.
+    (window.dosyaSiniri ? window.dosyaSiniri.hazirla(file) : Promise.resolve(file.size <= 2 * 1024 * 1024 ? file : null)).then(function (hazir) {
       fileInput.value = '';
-      return;
-    }
-    pendingFile = file;
-    attachPreview.textContent = '📎 ' + file.name;
-    attachPreview.classList.remove('hidden');
+      if (!hazir) return;
+      pendingFile = hazir;
+      attachPreview.textContent = '📎 ' + hazir.name;
+      attachPreview.classList.remove('hidden');
+    });
   });
 
   // Sesli yaziya dokme - tarayici yerlisi, sunucuya hicbir sey gitmez.

@@ -63,7 +63,7 @@ class VisitServiceController extends Controller
         $data = $request->validate([
             'visited_at' => 'required|date|before_or_equal:today',
             'note' => 'required|string|max:2000',
-            'photo' => 'nullable|file|max:5120',
+            'photo' => 'nullable|file|max:2048',
         ]);
 
         $photoPath = null;

@@ -192,7 +192,7 @@ class OfferRequestNotificationService
     public function recipients(OfferRequest $offerRequest)
     {
         if ($offerRequest->facility_id) {
-            return FacilityUser::where('facility_id', $offerRequest->facility_id)->get();
+            return FacilityUser::where('facility_id', $offerRequest->facility_id)->where('status', 'active')->get(); // 27 Aralık 2026: askıdaki/silinen hesaba gitmez
         }
 
         // Yayin (broadcast) talebi: sehir+kategori eslesen, sahiplenilmis
@@ -206,6 +206,6 @@ class OfferRequestNotificationService
             $query->where('city_id', $offerRequest->city_id)
                 ->where('facility_category_id', $offerRequest->facility_category_id)
                 ->where('is_claimed', true);
-        })->get();
+        })->where('status', 'active')->get(); // 27 Aralık 2026: yalnız etkin hesaplar
     }
 }

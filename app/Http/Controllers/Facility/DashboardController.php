@@ -70,6 +70,10 @@ class DashboardController extends Controller
         // themes._shared.partials.image-lightbox'taki sayac artirma.
         $topImages = $facility->images()->where('views_count', '>', 0)->orderByDesc('views_count')->limit(3)->get();
 
+        // 27 Aralık 2026 (mantık denetimi): ziyaret / randevu ve kontenjan talepleri panelde hiç görünmüyordu; kurum
+        // yalnız "talep geldi" bildirimi alıp aileye dönemiyordu. Ad ve telefon ilgi talepleriyle aynı kilide bağlı.
+        $visitRequests = $facility->visitRequests()->latest()->limit(30)->get();
+
         return view("themes.{$brand['theme']}.facility.dashboard", compact(
             'user',
             'facility',
@@ -80,8 +84,22 @@ class DashboardController extends Controller
             'stats',
             'performance',
             'trend',
-            'topImages'
+            'topImages',
+            'visitRequests'
         ));
+    }
+
+    /** 27 Aralık 2026: kurum kendi ziyaret / kontenjan talebini "arandı" olarak işaretler. */
+    public function markVisitContacted(\Illuminate\Http\Request $request)
+    {
+        $user = FacilityUser::findOrFail(session('facility_user_id'));
+        $visitRequest = \App\Models\VisitRequest::where('facility_id', $user->facility_id)->findOrFail($request->route('visitRequest'));
+        abort_unless($user->facility && $user->facility->kayitAcikMi($visitRequest), 403);
+        if ($visitRequest->status === 'new') {
+            $visitRequest->update(['status' => 'contacted']);
+        }
+
+        return redirect(brand_route('facility.dashboard').'#ziyaretler')->with('success', 'Talep "arandı" olarak işaretlendi.');
     }
 
     /**

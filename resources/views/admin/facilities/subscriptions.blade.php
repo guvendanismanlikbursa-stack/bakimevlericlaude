@@ -82,12 +82,12 @@
           </div>
         </div>
         <div class="flex items-center gap-2 flex-wrap justify-end">
-          <form method="POST" action="{{ route('admin.facilities.subscription.extend', $f) }}" class="inline-flex items-center gap-1 flex-wrap" onsubmit="return confirm('{{ $f->name }} için ödeme alındı mı? {{ $f->subscription_paid_until ? 'Bitiş tarihi '.$planDuration.' uzatılacak.' : 'Abonelik süresi bu ödemeyle başlayıp '.$planDuration.' geçerli olacak.' }}');">
+          <form method="POST" action="{{ route('admin.facilities.subscription.extend', $f) }}" class="inline-flex items-center gap-1 flex-wrap" onsubmit="return confirm('{{ addslashes($f->name) }} için ödeme alındı mı? {{ $f->subscription_paid_until ? 'Bitiş tarihi '.$planDuration.' uzatılacak.' : 'Abonelik süresi bu ödemeyle başlayıp '.$planDuration.' geçerli olacak.' }}');">
             @csrf
             <input type="number" name="amount" step="0.01" min="0" value="{{ $f->subscription_amount }}" placeholder="TL" class="text-xs border rounded w-20">
             <button class="text-green-700 text-sm font-semibold whitespace-nowrap">Ödeme Aldım</button>
           </form>
-          <form method="POST" action="{{ route('admin.facilities.subscription.cancel', $f) }}" class="inline" onsubmit="return confirm('{{ $f->name }} aboneliği iptal edilsin mi?');">
+          <form method="POST" action="{{ route('admin.facilities.subscription.cancel', $f) }}" class="inline" onsubmit="return confirm('{{ addslashes($f->name) }} aboneliği iptal edilsin mi?');">
             @csrf
             <button class="text-sm font-semibold whitespace-nowrap" style="color:#a21caf;">İptal Et</button>
           </form>

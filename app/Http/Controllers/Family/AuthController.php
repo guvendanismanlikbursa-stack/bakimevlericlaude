@@ -212,6 +212,13 @@ class AuthController extends Controller
             $pending['family_user_id'] = session('family_user_id');
 
             if ($this->pendingOfferRequestIsStillValid($pending)) {
+                // 27 Aralık 2026: kurum bu arada teklif hakkını kaybettiyse talep ilgi talebi olarak yöneticiye düşer.
+                $kurum = ! empty($pending['facility_id']) ? Facility::find($pending['facility_id']) : null;
+                if ($kurum && ! $kurum->canSendQuote()) {
+                    \App\Http\Controllers\Public\OfferRequestController::ilgiTalebineCevir($kurum, $pending, (int) session('family_user_id'));
+
+                    return redirect(brand_route('family.dashboard'))->with('success', 'Hesabınız oluşturuldu ve talebiniz ekibimize ulaştı; kuruma iletilip en kısa sürede sizinle iletişime geçilecek.');
+                }
                 $offerRequest = OfferRequest::create($pending);
                 $notifier->notify($offerRequest);
 

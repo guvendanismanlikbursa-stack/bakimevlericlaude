@@ -226,9 +226,9 @@ class ProfileController extends Controller
         // testi asagida ImageCompressionService'in decode denemesiyle yapilir
         // (GD'nin derlemesinin destekledigi HERHANGI bir formati kabul eder).
         $request->validate([
-            'image' => 'nullable|file|max:5120',
+            'image' => 'nullable|file|max:2048',
             'images' => 'nullable|array|max:10',
-            'images.*' => 'file|max:5120',
+            'images.*' => 'file|max:2048',
         ]);
 
         $files = collect($request->file('images', []));
@@ -382,7 +382,7 @@ class ProfileController extends Controller
         $facility = $user->facility;
 
         $request->validate([
-            'menu_image' => 'required|file|mimes:jpg,jpeg,png,webp,pdf|max:5120',
+            'menu_image' => 'required|file|mimes:jpg,jpeg,png,webp,pdf|max:2048',
         ]);
 
         $file = $request->file('menu_image');
@@ -467,10 +467,11 @@ class ProfileController extends Controller
             return back()->withErrors(['video' => 'Video yalnızca anlaşmalı kurumlar ve Standart / Premium üyeler tarafından eklenebilir. Detaylı bilgi için yöneticinizle (admin) iletişime geçin.']);
         }
 
-        $request->validate(['video' => 'required|file']);
+        $request->validate(['video' => 'required|file'], ['video.required' => 'Video en fazla 2 MB olabilir. Lütfen videoyu kısaltıp/sıkıştırıp tekrar yükleyin.']);
 
-        if ($request->file('video')->getSize() > 200 * 1024 * 1024) {
-            return back()->withErrors(['video' => 'Video 200MB sınırını aşıyor, eklenemedi.']);
+        // 27 Aralık 2026: sunucu web üzerinden en fazla 2 MB kabul eder (sınır yükseltilmez).
+        if (! $request->file('video')->isValid() || $request->file('video')->getSize() > 2 * 1024 * 1024) {
+            return back()->withErrors(['video' => 'Video en fazla 2 MB olabilir. Lütfen videoyu kısaltıp/sıkıştırıp tekrar yükleyin.']);
         }
 
         // 25 Ekim 2026: süresiz çalışan ortamda (komut satırı/testler) sınır koyma.

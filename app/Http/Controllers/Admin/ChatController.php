@@ -244,7 +244,7 @@ class ChatController extends Controller
     {
         $data = $request->validate([
             'body' => 'nullable|string|max:4000',
-            'attachment' => 'nullable|file|mimes:jpg,jpeg,png,webp,mp4,pdf,doc,docx|max:20480',
+            'attachment' => 'nullable|file|mimes:jpg,jpeg,png,webp,mp4,pdf,doc,docx|max:2048',
         ]);
 
         abort_if(empty($data['body']) && ! $request->hasFile('attachment'), 422, 'Mesaj veya dosya gerekli.');

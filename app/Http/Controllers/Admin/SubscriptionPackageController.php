@@ -160,7 +160,7 @@ class SubscriptionPackageController extends Controller
         $data = $request->validate([
             'impact_patients' => 'nullable|integer|min:0|max:100000',
             'impact_period' => 'nullable|string|max:60',
-            'office_image' => 'nullable|mimes:jpg,jpeg,png,webp|max:6144',
+            'office_image' => 'nullable|mimes:jpg,jpeg,png,webp|max:2048',
             'remove_office_image' => 'boolean',
             'launch_notice' => 'nullable|string|max:200',
         ]);

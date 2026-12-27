@@ -84,7 +84,7 @@ class FacilityClaimController extends Controller
             // 24 saatlik otomatik silme (bkz. ExpireUndocumentedClaims)
             // bunlari temizliyordu ama admin'e her seferinde bos bir
             // bildirim gidiyordu. Belge artik yeniden ZORUNLU.
-            'document' => 'required|image|mimes:jpg,jpeg,png,webp|max:5120',
+            'document' => 'required|image|mimes:jpg,jpeg,png,webp|max:2048',
             'lat' => 'nullable|numeric|between:-90,90',
             'lng' => 'nullable|numeric|between:-180,180',
             // 15 Agustos 2026: honeypot - bkz. partials/honeypot.blade.php

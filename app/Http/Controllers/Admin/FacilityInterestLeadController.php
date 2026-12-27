@@ -87,11 +87,14 @@ class FacilityInterestLeadController extends Controller
         $paket = SubscriptionPackage::membership()->findOrFail($data['package_id']);
         $plan = $paket->planKey();
         $tutar = isset($data['amount']) ? (float) $data['amount'] : $paket->price;
+        // 27 Aralık 2026 (mantık denetimi): süren üyeliğin kalan günleri kaybolmaz, ilk başlangıç tarihi korunur.
+        $taban = ($facility->subscription_paid_until && ! $facility->subscription_paid_until->copy()->endOfDay()->isPast())
+            ? $facility->subscription_paid_until->copy() : now();
         $bitis = match ($plan) {
-            'yearly' => now()->addYear(),
-            'semiannual' => now()->addMonths(6),
-            'quarterly' => now()->addMonths(3),
-            default => now()->addMonth(),
+            'yearly' => $taban->addYear(),
+            'semiannual' => $taban->addMonths(6),
+            'quarterly' => $taban->addMonths(3),
+            default => $taban->addMonth(),
         };
 
         $facility->update([
@@ -99,9 +102,10 @@ class FacilityInterestLeadController extends Controller
             'subscription_plan' => $plan,
             'subscription_amount' => $tutar,
             'subscription_package_id' => $paket->id,
-            'subscription_started_at' => now(),
+            'subscription_started_at' => $facility->subscription_started_at ?? now(),
             'subscription_paid_until' => $bitis->toDateString(),
         ]);
+        $facility->uyelikDoneminiKaydet(now(), $bitis);
         if ($facility->trial_ends_at && $facility->trial_ends_at->isFuture()) {
             $facility->forceFill(['trial_ends_at' => now()])->save();
         }

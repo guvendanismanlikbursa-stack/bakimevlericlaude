@@ -273,7 +273,9 @@ class AramaKarti
         $bugun = now()->startOfDay();
         $hepsi->each(function ($x) use ($bugun) {
             $x->yorum_toplam = $x->google_reviews_count + $x->approved_reviews_count;
-            $x->uye_mi = $x->is_claimed || $x->is_broker_managed || ($x->is_subscribed && $x->subscription_paid_until && $x->subscription_paid_until->gte($bugun));
+            // 27 Aralık 2026 (mantık denetimi): yalnız sahiplenmiş (üyeliği olmayan) kurum "üye" sayılmaz; satış kartında
+            // "bizimle çalışan" listesi anlaşmalı ve üyeliği süren kurumlardan oluşur.
+            $x->uye_mi = $x->is_broker_managed || ($x->is_subscribed && $x->subscription_paid_until && $x->subscription_paid_until->gte($bugun));
         });
         $norm = fn ($s) => trim(mb_strtolower(str_replace(['İ', 'I'], ['i', 'ı'], (string) $s)));
         $mesafe = function ($x) use ($f) {

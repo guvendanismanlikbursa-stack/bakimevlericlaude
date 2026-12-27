@@ -59,7 +59,7 @@ class FacilityClaimController extends Controller
         abort_if($claim->status !== 'pending', 400, 'Bu basvuru artik bekleyen durumda degil.');
 
         $data = $request->validate([
-            'document' => 'required|image|mimes:jpg,jpeg,png,webp|max:5120',
+            'document' => 'required|image|mimes:jpg,jpeg,png,webp|max:2048',
         ]);
 
         $path = $request->file('document')->store('claims', 'local');

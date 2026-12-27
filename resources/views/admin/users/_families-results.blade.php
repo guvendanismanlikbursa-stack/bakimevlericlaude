@@ -17,7 +17,7 @@
             <a href="https://www.google.com/maps?q={{ $family->signup_lat }},{{ $family->signup_lng }}" target="_blank" rel="noopener" class="text-primary text-sm font-semibold whitespace-nowrap">Haritada gör →</a>
           @endif
           <a href="{{ route('admin.family-users.show', $family) }}" class="text-primary text-sm font-semibold whitespace-nowrap">Detay →</a>
-          <form method="POST" action="{{ route('admin.users.families.impersonate', $family) }}" class="inline" onsubmit="return confirm('{{ $family->name }} adına aile paneline gireceksiniz. Devam edilsin mi?')">
+          <form method="POST" action="{{ route('admin.users.families.impersonate', $family) }}" class="inline" onsubmit="return confirm('{{ addslashes($family->name) }} adına aile paneline gireceksiniz. Devam edilsin mi?')">
             @csrf
             <button class="text-sm font-semibold text-blue-600 whitespace-nowrap">Panelde Gör</button>
           </form>

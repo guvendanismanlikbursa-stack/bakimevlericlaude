@@ -430,6 +430,8 @@ $siteRoutes = function () {
             Route::get('/firsat-havuzu/{lead}/whatsapp', [\App\Http\Controllers\Facility\CareAdvisorLeadController::class, 'whatsapp'])->name('care-advisor-leads.whatsapp');
             // 6 Aralık 2026 (ücretsiz deneme planı): aile talepleri (deneme/üyelik kilidi), bkz. Facility\TalepController.
             Route::get('/talepler', [\App\Http\Controllers\Facility\TalepController::class, 'index'])->name('talepler.index');
+            // 27 Aralık 2026 (mantık denetimi): kurum ziyaret / kontenjan talebini "arandı" olarak işaretler.
+            Route::post('/ziyaret-talebi/{visitRequest}/arandi', [\App\Http\Controllers\Facility\DashboardController::class, 'markVisitContacted'])->name('visit-requests.contacted');
 
             Route::get('/yorumlar', [\App\Http\Controllers\Facility\ReviewController::class, 'index'])->name('reviews.index');
             Route::post('/yorumlar/{review}/cevapla', [\App\Http\Controllers\Facility\ReviewController::class, 'reply'])->name('reviews.reply');

@@ -32,6 +32,26 @@ class FacilityUser extends Model
     // OfferRequest::family_user_id icin 13 Temmuz 2026'da zaten bir kere
     // bulunup duzeltilmisti (bkz. o modeldeki yorum), bu kez diger taraftaki
     // (FacilityUser) eksik cast'ti.
+    /**
+     * 27 Aralık 2026 (mantık denetimi): kurum yetkilisi eklenince, silinince, askıya alınınca / geri açılınca kurumun
+     * "sahipli" durumu gerçek hesaplarla eşitlenir (bkz. Facility::panelDurumunuEsitle). Eskiden son yetkili silinse
+     * de kurum sahipli görünüyor, yeni sahiplenme başvurusu "zaten sahiplenilmiş" diye onaylanamıyordu.
+     */
+    protected static function booted(): void
+    {
+        $esitle = fn (self $u) => $u->facility_id ? Facility::query()->find($u->facility_id)?->panelDurumunuEsitle() : null;
+        static::created($esitle);
+        static::deleted($esitle);
+        static::updated(function (self $u) use ($esitle) {
+            if ($u->wasChanged('status') || $u->wasChanged('facility_id')) {
+                $esitle($u);
+                if ($u->wasChanged('facility_id') && $u->getOriginal('facility_id')) {
+                    Facility::query()->find($u->getOriginal('facility_id'))?->panelDurumunuEsitle();
+                }
+            }
+        });
+    }
+
     protected function casts(): array
     {
         return [

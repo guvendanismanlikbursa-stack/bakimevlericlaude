@@ -225,6 +225,49 @@
 
   <div class="grid lg:grid-cols-[1fr_320px] gap-6">
     <div>
+      @if(isset($visitRequests) && $visitRequests->isNotEmpty())
+      {{-- 27 Aralık 2026 (mantık denetimi): ziyaret / randevu ve kontenjan talepleri (önceden panelde hiç görünmüyordu).
+           Ailenin adı ve telefonu ilgi talepleriyle aynı kurala bağlı: deneme / üyelik döneminde gelenler açık. --}}
+      <section id="ziyaretler" class="mb-8 scroll-mt-28">
+        <div class="flex items-center justify-between mb-3">
+          <h2 class="font-bold text-lg">Ziyaret ve Kontenjan Talepleri</h2>
+          <span class="text-xs text-gray-400">{{ $visitRequests->count() }} kayıt</span>
+        </div>
+        <div class="space-y-3">
+          @foreach($visitRequests as $vr)
+            @php
+              $vrAcik = $facility->kayitAcikMi($vr);
+              $vrWa = $vrAcik && classify_phone_type($vr->phone) === 'mobile' ? 'https://wa.me/'.normalize_whatsapp_number($vr->phone).'?text='.rawurlencode('Merhaba '.$vr->full_name.', '.$facility->name.' olarak '.($vr->type === 'kontenjan' ? 'kontenjan sorunuz' : 'ziyaret talebiniz').' için size ulaşıyoruz.') : null;
+            @endphp
+            <div class="bg-white rounded-lg border border-gray-100 shadow-sm p-4">
+              <div class="flex flex-wrap items-start justify-between gap-2">
+                <div>
+                  <div class="font-bold text-gray-900">{{ $vrAcik ? $vr->full_name : 'Bir aile' }}
+                    <span class="ml-1 text-xs font-bold rounded-full px-2 py-0.5" style="background:{{ $vr->type === 'kontenjan' ? '#eff6ff' : '#f5f3ff' }};color:{{ $vr->type === 'kontenjan' ? '#1d4ed8' : '#6d28d9' }};">{{ $vr->type === 'kontenjan' ? 'Kontenjan sorusu' : 'Ziyaret / randevu talebi' }}</span>
+                    @if($vr->status === 'new')<span class="ml-1 text-xs font-bold rounded-full px-2 py-0.5" style="background:#fef3c7;color:#92400e;">Yeni</span>@elseif($vr->status === 'contacted')<span class="ml-1 text-xs font-bold rounded-full px-2 py-0.5" style="background:#dcfce7;color:#166534;">Arandı</span>@endif
+                  </div>
+                  <div class="text-xs text-gray-500 mt-1">{{ $vr->created_at?->format('d.m.Y H:i') }}@if($vr->preferred_day) · Tercih: {{ $vr->preferred_day }}@endif @if($vr->preferred_time) / {{ $vr->preferred_time }}@endif</div>
+                </div>
+                @if($vrAcik)
+                <div class="flex flex-wrap gap-2">
+                  <a href="tel:{{ $vr->phone }}" class="rounded-lg px-3 py-1.5 text-xs font-black text-white" style="background:var(--primary);">📞 {{ $vr->phone }}</a>
+                  @if($vrWa)<a href="{{ $vrWa }}" target="_blank" rel="noopener" class="rounded-lg px-3 py-1.5 text-xs font-black text-white" style="background:#128C4A;">WhatsApp</a>@endif
+                  @if($vr->status === 'new')<form method="POST" action="{{ brand_route('facility.visit-requests.contacted', ['visitRequest' => $vr->id]) }}">@csrf<button class="rounded-lg border border-gray-300 px-3 py-1.5 text-xs font-black text-gray-700">✓ Arandı</button></form>@endif
+                </div>
+                @endif
+              </div>
+              @if($vrAcik)
+                @if($vr->email)<div class="text-xs text-gray-500 mt-2">E-posta: <a href="mailto:{{ $vr->email }}" class="underline">{{ $vr->email }}</a></div>@endif
+                @if($vr->message)<p class="text-sm text-gray-700 mt-2" style="white-space:pre-line;">{{ $vr->message }}</p>@endif
+              @else
+                <p class="text-sm text-gray-500 mt-2">🔒 Ailenin adı ve telefonu üyelikte açılır. <a href="{{ brand_route('facility.packages.index') }}" class="font-bold underline" style="color:var(--primary);">Üyelik paketleri</a></p>
+              @endif
+            </div>
+          @endforeach
+        </div>
+      </section>
+      @endif
+
       <section class="mb-8">
         <div class="flex items-center justify-between mb-3">
           <h2 class="font-bold text-lg">Size Doğrudan Gelen Talepler</h2>

@@ -321,7 +321,7 @@
           <span class="text-xs font-normal text-gray-400">(anlaşmalı kurumlara ve Standart / Premium üyelere özel)</span>
         @endif
       </h2>
-      <p class="text-sm text-gray-500">En fazla 60 saniyelik bir video yükleyin, ziyaretçiler kurum sayfanızda görüntüleyebilir. Yüklenince otomatik sıkıştırılır, biraz zaman alabilir.</p>
+      <p class="text-sm text-gray-500">En fazla 60 saniyelik ve <strong>en fazla 2 MB</strong> bir video yükleyin, ziyaretçiler kurum sayfanızda görüntüleyebilir. Yüklenince otomatik sıkıştırılır, biraz zaman alabilir.</p>
     </div>
 
     @if(! $facility->canUploadVideo())

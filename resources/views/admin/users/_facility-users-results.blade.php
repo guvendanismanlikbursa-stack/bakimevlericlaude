@@ -15,11 +15,11 @@
           @if($fu->facility)
             <a href="{{ route('admin.facilities.edit', $fu->facility) }}" class="text-primary text-sm font-semibold whitespace-nowrap">Kurumu Gör →</a>
           @endif
-          <form method="POST" action="{{ route('admin.users.facility-users.impersonate', $fu) }}" class="inline" onsubmit="return confirm('{{ $fu->name }} adına kurum paneline gireceksiniz. Devam edilsin mi?')">
+          <form method="POST" action="{{ route('admin.users.facility-users.impersonate', $fu) }}" class="inline" onsubmit="return confirm('{{ addslashes($fu->name) }} adına kurum paneline gireceksiniz. Devam edilsin mi?')">
             @csrf
             <button class="text-sm font-semibold text-blue-600 whitespace-nowrap">Panelde Gör</button>
           </form>
-          <form method="POST" action="{{ route('admin.users.facility-users.reset-password', $fu) }}" class="inline" onsubmit="return confirm('{{ $fu->name }} için yeni bir geçici şifre oluşturulacak ve e-postayla gönderilecek. E-posta ulaşmazsa bu ekranda göreceğiniz şifreyi kullanıcıya siz iletebilirsiniz. Devam edilsin mi?')">
+          <form method="POST" action="{{ route('admin.users.facility-users.reset-password', $fu) }}" class="inline" onsubmit="return confirm('{{ addslashes($fu->name) }} için yeni bir geçici şifre oluşturulacak ve e-postayla gönderilecek. E-posta ulaşmazsa bu ekranda göreceğiniz şifreyi kullanıcıya siz iletebilirsiniz. Devam edilsin mi?')">
             @csrf
             <button class="text-sm font-semibold text-blue-600 whitespace-nowrap">Şifre Sıfırla</button>
           </form>
@@ -27,7 +27,7 @@
             @csrf
             <button class="text-sm font-semibold whitespace-nowrap {{ $fu->status === 'active' ? 'text-red-600' : 'text-green-700' }}">{{ $fu->status === 'active' ? 'Askıya Al' : 'Aktifleştir' }}</button>
           </form>
-          <form method="POST" action="{{ route('admin.users.facility-users.destroy', $fu) }}" class="inline" onsubmit="return confirm('{{ $fu->name }} ({{ $fu->email }}) hesabı KALICI OLARAK silinecek, geri alınamaz. Devam edilsin mi?')">
+          <form method="POST" action="{{ route('admin.users.facility-users.destroy', $fu) }}" class="inline" onsubmit="return confirm('{{ addslashes($fu->name) }} ({{ addslashes($fu->email) }}) hesabı KALICI OLARAK silinecek, geri alınamaz. Devam edilsin mi?')">
             @csrf @method('DELETE')
             <button class="text-sm font-semibold text-red-800 whitespace-nowrap">Sil</button>
           </form>

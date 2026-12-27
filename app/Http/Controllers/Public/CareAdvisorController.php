@@ -239,7 +239,7 @@ class CareAdvisorController extends Controller
                 ->get()
                 ->filter(fn ($f) => $f->isActiveSubscriber())
                 ->each(function ($facility) use ($lead) {
-                    \App\Models\FacilityUser::where('facility_id', $facility->id)->get()->each(fn ($u) => notify_user(
+                    \App\Models\FacilityUser::where('facility_id', $facility->id)->where('status', 'active')->get()->each(fn ($u) => notify_user(
                         $u, 'care_advisor_lead_facility', 'Yeni Pusula talebi',
                         'Bölgenizde ve kurum türünüzde yeni bir Pusula talebi var, Fırsat Havuzu\'ndan inceleyip ulaşabilirsiniz.',
                         ['care_advisor_lead_id' => $lead->id]

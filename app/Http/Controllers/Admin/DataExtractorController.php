@@ -196,7 +196,7 @@ class DataExtractorController extends Controller
     public function import(Request $request, DataExtractorImportService $importer)
     {
         $data = $request->validate([
-            'file' => 'required|file|mimes:xlsx|max:10240',
+            'file' => 'required|file|mimes:xlsx|max:2048', // 27 Aralık 2026: sunucu sınırı 2 MB
             'city_id' => 'required|exists:cities,id',
             'facility_category_id' => 'required|exists:facility_categories,id',
             'district' => 'nullable|string|max:120',

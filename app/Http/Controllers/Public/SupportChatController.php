@@ -156,7 +156,7 @@ class SupportChatController extends Controller
         $data = $request->validate([
             'guest_token' => 'required|string',
             'body' => 'nullable|string|max:4000',
-            'attachment' => 'nullable|file|mimes:jpg,jpeg,png,webp,mp4,pdf,doc,docx|max:20480',
+            'attachment' => 'nullable|file|mimes:jpg,jpeg,png,webp,mp4,pdf,doc,docx|max:2048',
         ]);
 
         abort_unless($data['guest_token'] === $thread->guest_token, 403);

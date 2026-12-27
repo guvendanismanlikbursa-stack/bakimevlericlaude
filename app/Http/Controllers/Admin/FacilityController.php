@@ -551,6 +551,7 @@ class FacilityController extends Controller
         // edebiliyordu. destroy()'daki ayni suspend deseni burada da
         // uygulanir.
         \App\Models\FacilityUser::where('facility_id', $facility->id)->update(['status' => 'suspended']);
+        $facility->panelDurumunuEsitle(); // 27 Aralık 2026
 
         return back()->with('success', 'Kurum ön kayıtlı hale getirildi, sahiplenme bonusu sıfırlandı ve bağlı kurum yetkilisi hesapları askıya alındı.');
     }
@@ -570,7 +571,8 @@ class FacilityController extends Controller
      */
     public function resetRegistration(Facility $facility)
     {
-        abort_if(! $facility->is_claimed, 400, 'Bu kurum zaten sahiplenilmemiş, sıfırlanacak bir kayıt yok.');
+        // 27 Aralık 2026: askıdaki eski hesapları temizlemek için hesap varsa da sıfırlanabilir.
+        abort_if(! $facility->is_claimed && ! \App\Models\FacilityUser::where('facility_id', $facility->id)->exists(), 400, 'Bu kurum zaten sahiplenilmemiş, sıfırlanacak bir kayıt yok.');
 
         $deletedCount = 0;
 
@@ -601,6 +603,7 @@ class FacilityController extends Controller
             $deletedCount = \App\Models\FacilityUser::where('facility_id', $facility->id)->count();
             \App\Models\FacilityUser::where('facility_id', $facility->id)->delete();
         });
+        $facility->panelDurumunuEsitle(); // 27 Aralık 2026: kullanılmamış deneme de sıfırlanır.
 
         log_admin_event('facility_registration_reset', $facility);
 
@@ -793,7 +796,9 @@ class FacilityController extends Controller
     {
         abort_unless($facility->is_claimed || $facility->is_broker_managed, 400, 'Bu kurumun paneli yok (ne sahiplenilmiş ne anlaşmalı).');
 
-        $facilityUser = $facility->facilityUsers()->first();
+        // 27 Aralık 2026 (mantık denetimi): askıya alınmış / silinmiş hesapla panele girilmez; etkin hesap seçilir.
+        $facilityUser = $facility->facilityUsers()->where('status', 'active')->orderBy('id')->first();
+        abort_if(! $facilityUser && ! $facility->is_broker_managed, 400, 'Bu kurumun etkin bir yetkili hesabı yok (hesaplar askıda ya da silinmiş).');
 
         if (! $facilityUser) {
             $facilityUser = \App\Models\FacilityUser::create([
@@ -907,7 +912,7 @@ class FacilityController extends Controller
             'subscription_plan' => $plan,
             'subscription_amount' => $amount,
             'subscription_package_id' => $packageId,
-            'subscription_started_at' => now(),
+            'subscription_started_at' => $facility->subscription_started_at ?? now(), // 27 Aralık 2026: ilk başlangıç korunur
             'subscription_paid_until' => null,
         ]);
 
@@ -963,7 +968,11 @@ class FacilityController extends Controller
         if ($request->filled('amount')) {
             $update['subscription_amount'] = $data['amount'];
         }
+        if (! $facility->subscription_started_at) {
+            $update['subscription_started_at'] = now();
+        }
         $facility->update($update);
+        $facility->uyelikDoneminiKaydet(now(), $paidUntil); // 27 Aralık 2026: ödenen dönem saklanır
         // 18 Ekim 2026: üyelik başlayınca panel hesabı olan kurum sahipli olur (program yayındaysa).
         $facility->grantOwnerFeaturesForMembership();
 
@@ -974,6 +983,7 @@ class FacilityController extends Controller
 
     public function subscriptionCancel(Facility $facility)
     {
+        $facility->uyelikDoneminiKapat(); // 27 Aralık 2026: iptalden sonra gelen talepler eski döneme sayılmaz
         $facility->update(['is_subscribed' => false]);
 
         log_admin_event('facility_subscription_cancelled', $facility);
@@ -1035,7 +1045,7 @@ class FacilityController extends Controller
                 'subscription_plan' => $plan,
                 'subscription_amount' => $amount,
                 'subscription_package_id' => $packageId,
-                'subscription_started_at' => now(),
+                'subscription_started_at' => $facility->subscription_started_at ?? now(), // 27 Aralık 2026
                 'subscription_paid_until' => null,
             ]);
 
@@ -1153,12 +1163,12 @@ class FacilityController extends Controller
 
         foreach ($files as $file) {
             if (! $file->isValid()) {
-                $skipped[] = $file->getClientOriginalName().' (yükleme sırasında bir sorun oluştu)';
+                $skipped[] = $file->getClientOriginalName().' (yüklenemedi; dosya 2 MB sınırını aşıyor olabilir)';
                 continue;
             }
 
-            if ($file->getSize() > 5 * 1024 * 1024) {
-                $skipped[] = $file->getClientOriginalName().' (5MB sınırını aşıyor)';
+            if ($file->getSize() > 2 * 1024 * 1024) { // 27 Aralık 2026: sunucu sınırı 2 MB
+                $skipped[] = $file->getClientOriginalName().' (2 MB sınırını aşıyor)';
                 continue;
             }
 
@@ -1203,6 +1213,11 @@ class FacilityController extends Controller
     private function storeUploadedVideo(Request $request, Facility $facility): void
     {
         if (! $request->hasFile('video')) {
+            // 27 Aralık 2026: sunucu sınırını (2 MB) aşan video sessizce kayboluyordu; uyarı gösterilir.
+            if ($request->file('video') && ! $request->file('video')->isValid()) {
+                session()->flash('image_warning', 'Video yüklenemedi: en fazla 2 MB olabilir. Lütfen videoyu kısaltıp/sıkıştırıp tekrar deneyin.');
+            }
+
             return;
         }
 
@@ -1214,8 +1229,8 @@ class FacilityController extends Controller
 
         $file = $request->file('video');
 
-        if ($file->getSize() > 200 * 1024 * 1024) {
-            session()->flash('image_warning', 'Video 200MB sınırını aşıyor, eklenemedi.');
+        if ($file->getSize() > 2 * 1024 * 1024) { // 27 Aralık 2026: sunucu sınırı 2 MB
+            session()->flash('image_warning', 'Video 2 MB sınırını aşıyor, eklenemedi.');
 
             return;
         }

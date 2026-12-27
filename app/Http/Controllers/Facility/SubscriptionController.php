@@ -82,8 +82,13 @@ class SubscriptionController extends Controller
         // Diger 3 kardes yukleme ucu (WalletController, FacilityClaimController,
         // ProfileController) zaten mimes: beyaz listesiyle SVG'yi disliyordu -
         // bu ucta unutulmustu, ayni deseni burada da uyguluyoruz.
+        // 27 Aralık 2026 (mantık denetimi): onay bekleyen dekont varken ikincisi alınmaz (ikisi de onaylanırsa üyelik iki kez uzuyordu).
+        if (WalletTopup::where('facility_id', $user->facility_id)->where('status', 'pending')->exists()) {
+            return back()->with('info', 'Onay bekleyen bir dekontunuz var. Kontrol edilince üyeliğiniz başlayacak; yeni dekont göndermenize gerek yok.');
+        }
+
         $data = $request->validate([
-            'receipt' => 'required|mimes:jpg,jpeg,png,webp|max:4096',
+            'receipt' => 'required|mimes:jpg,jpeg,png,webp|max:2048', // 27 Aralık 2026: sunucu sınırı 2 MB
         ]);
 
         // 21 Temmuz 2026: dekont finansal bilgi iceriyor - 'public' yerine

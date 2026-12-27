@@ -266,7 +266,9 @@ class KurumTalepBildirimi
      */
     public static function denemeyiBaslat(Facility $f): void
     {
-        if ($f->trial_started_at || $f->isActiveSubscriber() || $f->is_broker_managed || $f->is_claimed) {
+        // 27 Aralık 2026 (mantık denetimi): daha önce üye olmuş kuruma yeniden ücretsiz deneme açılmaz.
+        if ($f->trial_started_at || $f->isActiveSubscriber() || $f->is_broker_managed || $f->is_claimed
+            || $f->subscription_started_at || $f->subscription_paid_until || $f->uyelikDonemleri()) {
             return;
         }
         $f->forceFill(['trial_started_at' => now(), 'trial_ends_at' => now()->addDays(static::DENEME_GUN)])->save();

@@ -93,7 +93,8 @@ class NotifyExpiringSubscriptions extends Command
     private function notifyFacilities($facilities, string $type, string $title, \Closure $body): void
     {
         foreach ($facilities as $facility) {
-            \App\Models\FacilityUser::where('facility_id', $facility->id)->get()->each(function ($user) use ($facility, $type, $title, $body) {
+            // 27 Aralık 2026: yalnız etkin kurum hesaplarına gider.
+            \App\Models\FacilityUser::where('facility_id', $facility->id)->where('status', 'active')->get()->each(function ($user) use ($facility, $type, $title, $body) {
                 try {
                     notify_user($user, $type, $title, $body($facility), ['facility_id' => $facility->id]);
                 } catch (\Throwable $e) {

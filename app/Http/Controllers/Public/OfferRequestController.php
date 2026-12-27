@@ -54,6 +54,16 @@ class OfferRequestController extends Controller
                 ->findOrFail($validated['facility_id']);
             $validated['city_id'] = $facility->city_id;
             $validated['facility_category_id'] = $facility->facility_category_id;
+
+            // 27 Aralık 2026 (mantık denetimi, kullanıcı kararı): teklif veremeyen kuruma (denemesi / üyeliği bitmiş
+            // sahipli kurum) açılan teklif talebi cevapsız kalıyordu. Talep ilgi talebi olarak yönetici listesine düşer,
+            // yönetici kuruma iletir.
+            if (! $facility->canSendQuote()) {
+                $aileId = ($id = session('family_user_id')) && FamilyUser::whereKey($id)->exists() ? (int) $id : null;
+                static::ilgiTalebineCevir($facility, $validated, $aileId);
+
+                return back()->with('success', 'Talebiniz alındı ve kuruma iletilmek üzere ekibimize ulaştı. En kısa sürede sizinle iletişime geçilecek.');
+            }
         } else {
             abort_unless(! empty($validated['city_id']) && ! empty($validated['facility_category_id']), 422);
 
@@ -179,6 +189,49 @@ class OfferRequestController extends Controller
         return null;
     }
 
+    /**
+     * 27 Aralık 2026 (mantık denetimi): teklif veremeyen kuruma gelen teklif talebini ilgi talebi olarak kaydeder ve
+     * yöneticilere bildirir. Aynı telefondan 24 saat içinde aynı kuruma ikinci kayıt açılmaz.
+     */
+    public static function ilgiTalebineCevir(Facility $facility, array $veri, ?int $familyId): ?\App\Models\FacilityInterestLead
+    {
+        $govde = normalize_phone_digits((string) ($veri['phone'] ?? ''));
+        $tekrar = $govde !== '' && \App\Models\FacilityInterestLead::where('facility_id', $facility->id)
+            ->where('created_at', '>=', now()->subDay())->get(['phone'])
+            ->contains(fn ($l) => normalize_phone_digits((string) $l->phone) === $govde);
+        if ($tekrar) {
+            return null;
+        }
+
+        $ayrinti = array_filter([
+            filled($veri['patient_name'] ?? null) ? 'Bakım alacak kişi: '.$veri['patient_name'] : null,
+            filled($veri['care_for'] ?? null) ? 'Kimin için: '.$veri['care_for'] : null,
+            filled($veri['patient_age'] ?? null) ? 'Yaş: '.$veri['patient_age'] : null,
+            filled($veri['needed_from'] ?? null) ? 'Başlangıç: '.$veri['needed_from'] : null,
+            filled($veri['budget_min'] ?? null) || filled($veri['budget_max'] ?? null) ? 'Bütçe: '.($veri['budget_min'] ?? '?').' - '.($veri['budget_max'] ?? '?').' TL' : null,
+        ]);
+        $mesaj = trim(($veri['message'] ?? '')."\n\n".implode("\n", $ayrinti));
+
+        $lead = \App\Models\FacilityInterestLead::create([
+            'facility_id' => $facility->id,
+            'family_user_id' => $familyId,
+            'brand' => $veri['brand'] ?? current_brand()['slug'],
+            'full_name' => $veri['full_name'],
+            'phone' => $veri['phone'],
+            'email' => $veri['email'] ?? null,
+            'message' => $mesaj !== '' ? $mesaj : null,
+            'source' => 'teklif',
+        ]);
+
+        \Illuminate\Support\defer(fn () => \App\Models\Admin::all()->each(fn ($admin) => notify_user(
+            $admin, 'facility_interest_lead', 'Yeni kurum ilgi talebi (teklif formundan)',
+            ($familyId ? '⭐ Aile üyesi: ' : '')."\"{$facility->name}\" (teklif hakkı yok: deneme/üyelik bitmiş) için {$lead->full_name} teklif talebi gönderdi; ilgi talebi olarak kaydedildi.",
+            ['facility_id' => $facility->id, 'lead_id' => $lead->id]
+        )));
+
+        return $lead;
+    }
+
     public static function createBulkRequests(array $payload, ?int $familyId, OfferRequestNotificationService $notifier): array
     {
         $categoryScope = config('brands.brands')[$payload['brand']]['category_scope'] ?? [];
@@ -191,6 +244,13 @@ class OfferRequestController extends Controller
             // anindan once burada tekrar dogrulaniyor.
             $facility = Facility::published()->acceptsFamilyRequests()->find($facilityId);
             if (! $facility || ! in_array($facility->category?->brand_scope, $categoryScope, true)) {
+                continue;
+            }
+            // 27 Aralık 2026: teklif veremeyen kuruma giden talep ilgi talebi olarak yöneticiye düşer (bkz. store()).
+            if (! $facility->canSendQuote()) {
+                static::ilgiTalebineCevir($facility, $payload, $familyId);
+                $created[] = $facility;
+
                 continue;
             }
 

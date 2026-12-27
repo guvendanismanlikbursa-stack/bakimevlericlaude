@@ -29,7 +29,7 @@
             {{-- 27 Aralık 2026: basit 360° tur yükleme. --}}
             <a href="{{ route('admin.basit-tur.index', $f) }}" class="text-sm font-semibold whitespace-nowrap" style="color:#0d6e6a;">🌐 360° Tur</a>
             @if($f->is_claimed || $f->is_broker_managed)
-              <form method="POST" action="{{ route('admin.facilities.impersonate', $f) }}" class="inline" onsubmit="return confirm('{{ $f->name }} kurum paneline gireceksiniz. Devam edilsin mi?')">
+              <form method="POST" action="{{ route('admin.facilities.impersonate', $f) }}" class="inline" onsubmit="return confirm('{{ addslashes($f->name) }} kurum paneline gireceksiniz. Devam edilsin mi?')">
                 @csrf
                 <button class="text-purple-600 text-sm font-semibold whitespace-nowrap">Panelde Gör</button>
               </form>
@@ -45,12 +45,12 @@
               </form>
             @endif
             @if($f->is_subscribed)
-              <form method="POST" action="{{ route('admin.facilities.subscription.cancel', $f) }}" class="inline" onsubmit="return confirm('{{ $f->name }} aboneliği iptal edilsin mi?');">
+              <form method="POST" action="{{ route('admin.facilities.subscription.cancel', $f) }}" class="inline" onsubmit="return confirm('{{ addslashes($f->name) }} aboneliği iptal edilsin mi?');">
                 @csrf
                 <button class="text-sm font-semibold whitespace-nowrap" style="color:#a21caf;">Aboneliği İptal Et</button>
               </form>
             @else
-              <form method="POST" action="{{ route('admin.facilities.subscription.enable', $f) }}" class="inline-flex items-center gap-1 flex-wrap" onsubmit="return confirm('{{ $f->name }} abone yapılsın mı?');">
+              <form method="POST" action="{{ route('admin.facilities.subscription.enable', $f) }}" class="inline-flex items-center gap-1 flex-wrap" onsubmit="return confirm('{{ addslashes($f->name) }} abone yapılsın mı?');">
                 @csrf
                 <select name="plan" class="text-xs border rounded" onclick="event.stopPropagation()">
                   <option value="monthly">Aylık</option>

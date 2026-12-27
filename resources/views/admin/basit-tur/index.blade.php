@@ -36,7 +36,7 @@
   @endif
   <div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:10px;">
     <label style="{{ $btn }}background:#1e3a8a;border-color:#1e3a8a;color:#fff;">📦 {{ $profesyonel ? 'Yeni zip yükle (eskisinin yerine)' : 'Gezmeli tur zip yükle' }}
-      <input type="file" accept=".zip,application/zip" id="bt-zip" style="display:none;">
+      <input type="file" data-sinir-yok accept=".zip,application/zip" id="bt-zip" style="display:none;">
     </label>
     @if($profesyonel && is_dir(public_path('sanal-tur/'.$facility->slug)))
       <form method="POST" action="{{ route('admin.basit-tur.gezmeli-kaldir', $facility) }}" onsubmit="return confirm('Gezmeli tur yayından alınsın mı? Silinmez, yedeği saklanır. Basit bölüm varsa basit tur görünür.')">
@@ -70,7 +70,7 @@
               <div style="font-weight:900;">{{ $yuklu->isNotEmpty() ? '✅' : '⬜' }} {{ $ad }}{{ $coklu ? ' (birden fazla eklenebilir)' : '' }}</div>
               @if($coklu || $yuklu->isEmpty())
                 <label style="{{ $btn }}background:#2563eb;border-color:#2563eb;color:#fff;">📷 360° görsel yükle
-                  <input type="file" accept="image/jpeg,.jpg,.jpeg,.insp" data-sablon="{{ $anahtar }}" class="bt-dosya" style="display:none;">
+                  <input type="file" data-sinir-yok accept="image/jpeg,.jpg,.jpeg,.insp" data-sablon="{{ $anahtar }}" class="bt-dosya" style="display:none;">
                 </label>
               @endif
             </div>
@@ -95,7 +95,7 @@
         @foreach($gruplar as $k => $g)<option value="{{ $k }}">{{ $g }}</option>@endforeach
       </select>
       <label style="{{ $btn }}background:#2563eb;border-color:#2563eb;color:#fff;">📷 360° görsel yükle
-        <input type="file" accept="image/jpeg,.jpg,.jpeg,.insp" data-sablon="ozel" class="bt-dosya" style="display:none;">
+        <input type="file" data-sinir-yok accept="image/jpeg,.jpg,.jpeg,.insp" data-sablon="ozel" class="bt-dosya" style="display:none;">
       </label>
     </div>
   </div>

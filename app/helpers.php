@@ -652,7 +652,8 @@ if (! function_exists('notify_facility_or_broker_admins')) {
             return;
         }
 
-        \App\Models\FacilityUser::where('facility_id', $facility->id)->get()->each(
+        // 27 Aralık 2026 (mantık denetimi): askıya alınmış / silinmiş kurum hesaplarına bildirim ve mail gitmez.
+        \App\Models\FacilityUser::where('facility_id', $facility->id)->where('status', 'active')->get()->each(
             fn ($user) => notify_user($user, $facilityType, $facilityTitle, $facilityBody, array_filter($extraData))
         );
 
@@ -731,7 +732,8 @@ if (! function_exists('notification_preference_groups')) {
         }
 
         return [
-            'leads' => ['label' => 'Yeni talep veya soru geldiğinde', 'types' => ['offer_request', 'new_question']],
+            // 27 Aralık 2026 (mantık denetimi): ziyaret / kontenjan talebi bildirimi de bu ayara bağlandı (kapatılamıyordu).
+            'leads' => ['label' => 'Yeni talep, ziyaret / kontenjan talebi veya soru geldiğinde', 'types' => ['offer_request', 'new_question', 'visit_request']],
             'messages' => ['label' => 'Aile mesaj gönderdiğinde', 'types' => ['new_message']],
             'wallet' => ['label' => 'Bakiye işlemlerimde', 'types' => ['topup_approved', 'topup_rejected']],
             'reminders' => ['label' => 'Hatırlatmalarda', 'types' => ['question_reminder', 'subscription_expiring', 'subscription_expired']],
@@ -768,6 +770,9 @@ if (! function_exists('notification_action_url')) {
                 // kurum mesaj sizintisi fix'inden sonra - artik 403 veriyordu;
                 // teklif verebilecegi panele yonlendirilmesi dogrusu.
                 'new_question' => brand_route('facility.questions.index'),
+                // 27 Aralık 2026 (mantık denetimi): ziyaret / kontenjan talebi mailindeki "panele git" düğmesi boş kalıyordu;
+                // kurum panelindeki "Ziyaret ve Kontenjan Talepleri" bölümüne gider.
+                'visit_request' => brand_route('facility.dashboard').'#ziyaretler',
                 'offer_request' => brand_route('facility.dashboard'),
                 // 'quote_received': yayin talebinde teklif kabul edilene kadar
                 // mesajlasma kapali oldugundan (ayni fix), aile burada da
