@@ -1,0 +1,71 @@
+/* Sanal tur görüntüleyici görünümü */
+.tv-root { position: relative; overflow: hidden; background: #111; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; color: #fff; user-select: none; -webkit-user-select: none; }
+.tv-fullpage { position: fixed; inset: 0; }
+.tv-pano { position: absolute; inset: 0; }
+.tv-root .pnlm-container { background: #111; }
+.tv-root .pnlm-load-box { background: rgba(20, 24, 32, .85); border-radius: 14px; }
+
+.tv-top { position: absolute; top: 12px; left: 12px; right: 70px; display: flex; gap: 8px; align-items: center; flex-wrap: wrap; pointer-events: none; z-index: 3; }
+.tv-title { background: rgba(15, 20, 30, .62); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); padding: 8px 14px; border-radius: 10px; font-weight: 650; font-size: 15px; max-width: 70vw; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.tv-title:empty { display: none; }
+.tv-here { background: #2563eb; padding: 6px 12px; border-radius: 999px; font-size: 13px; font-weight: 600; box-shadow: 0 2px 10px rgba(0, 0, 0, .3); }
+
+.tv-btns { position: absolute; top: 12px; right: 12px; display: flex; flex-direction: column; gap: 6px; z-index: 3; }
+.tv-b { width: 40px; height: 40px; border-radius: 10px; border: 0; background: rgba(15, 20, 30, .62); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); color: #fff; cursor: pointer; display: grid; place-items: center; padding: 0; }
+.tv-b:hover { background: rgba(37, 99, 235, .85); }
+.tv-b.on { background: #2563eb; }
+.tv-b svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+
+/* Kat seçici (çok katlı turlar) */
+.tv-floors { position: absolute; left: 12px; top: 62px; display: flex; flex-direction: column; align-items: flex-start; gap: 6px; z-index: 3; }
+.tv-fl { border: 0; cursor: pointer; background: rgba(15, 20, 30, .62); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); color: #fff; padding: 7px 12px; border-radius: 10px; font: 600 13px/1.1 inherit; font-family: inherit; }
+.tv-fl:hover { background: rgba(37, 99, 235, .85); }
+.tv-fl.on { background: #2563eb; }
+.tv-kat { border-color: #facc15; }
+
+/* Yerdeki yürüme okları */
+.tv-hs { width: 0; height: 0; cursor: pointer; }
+.tv-ring { position: absolute; left: -30px; top: -30px; width: 60px; height: 60px; border-radius: 50%; background: rgba(255, 255, 255, .22); border: 3px solid rgba(255, 255, 255, .95); box-shadow: 0 4px 18px rgba(0, 0, 0, .35); display: grid; place-items: center; transform: perspective(160px) rotateX(48deg); transition: background .2s, transform .2s; }
+.tv-ring svg { width: 34px; height: 34px; fill: none; stroke: #fff; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; filter: drop-shadow(0 1px 2px rgba(0, 0, 0, .5)); }
+.tv-hs:hover .tv-ring { background: rgba(37, 99, 235, .75); transform: perspective(160px) rotateX(40deg) scale(1.12); }
+.tv-hs-l { position: absolute; left: 50%; top: -64px; transform: translateX(-50%); white-space: nowrap; background: rgba(15, 20, 30, .78); padding: 5px 10px; border-radius: 8px; font-size: 13px; font-weight: 600; opacity: 0; transition: opacity .2s; pointer-events: none; }
+.tv-hs:hover .tv-hs-l { opacity: 1; }
+@media (hover: none) { .tv-hs-l { opacity: .9; } }
+
+/* Kat planı */
+.tv-map { position: absolute; left: 12px; bottom: 104px; width: 190px; height: 150px; background: rgba(255, 255, 255, .93); border-radius: 12px; box-shadow: 0 6px 24px rgba(0, 0, 0, .35); padding: 6px; z-index: 3; cursor: zoom-in; transition: width .25s, height .25s; }
+.tv-map svg { width: 100%; height: 100%; display: block; }
+.tv-map-big .tv-map { width: min(520px, 80vw); height: min(400px, 60vh); cursor: zoom-out; }
+.tv-nostrip .tv-map { bottom: 12px; }
+.tv-nomap .tv-map, .tv-nomap .tv-mapb { display: none; }
+.tv-mr { stroke: #4b4f58; }
+.tv-mt { fill: #4b4f58; text-anchor: middle; dominant-baseline: middle; font-weight: 600; font-family: inherit; pointer-events: none; }
+.tv-ml { stroke: #2563eb; opacity: .55; fill: none; }
+.tv-mp { fill: #fff; stroke: #2563eb; cursor: pointer; }
+.tv-mp.on { fill: #2563eb; stroke: #fff; }
+.tv-cone { fill: rgba(37, 99, 235, .32); stroke: rgba(37, 99, 235, .8); stroke-width: .04; pointer-events: none; }
+
+/* Oda şeridi */
+.tv-strip { position: absolute; left: 0; right: 0; bottom: 0; height: 92px; display: flex; gap: 8px; padding: 8px 12px 10px; overflow-x: auto; background: linear-gradient(transparent, rgba(0, 0, 0, .6)); z-index: 2; scrollbar-width: thin; }
+.tv-nostrip .tv-strip { display: none; }
+.tv-th { flex: 0 0 auto; width: 120px; height: 72px; border-radius: 10px; overflow: hidden; border: 2px solid transparent; padding: 0; position: relative; cursor: pointer; background: #222; }
+.tv-th img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.tv-th span { position: absolute; left: 0; right: 0; bottom: 0; font-size: 11px; font-weight: 600; color: #fff; padding: 3px 6px; background: linear-gradient(transparent, rgba(0, 0, 0, .8)); text-align: left; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.tv-th.on { border-color: #3b82f6; box-shadow: 0 0 0 2px #fff; }
+
+.tv-hint { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); background: rgba(15, 20, 30, .75); padding: 12px 18px; border-radius: 12px; font-size: 14px; text-align: center; pointer-events: none; transition: opacity .6s; z-index: 4; max-width: 80%; }
+.tv-hint.gone { opacity: 0; }
+
+/* Düzenleyici artı işareti */
+.tv-cross { position: absolute; left: 50%; top: 50%; width: 44px; height: 44px; margin: -22px 0 0 -22px; pointer-events: none; z-index: 3; }
+.tv-cross::before, .tv-cross::after { content: ""; position: absolute; background: #facc15; box-shadow: 0 0 0 1px rgba(0, 0, 0, .6); }
+.tv-cross::before { left: 21px; top: 0; width: 2px; height: 44px; }
+.tv-cross::after { top: 21px; left: 0; height: 2px; width: 44px; }
+
+@media (max-width: 600px) {
+  .tv-map { width: 130px; height: 110px; bottom: 86px; }
+  .tv-strip { height: 76px; }
+  .tv-th { width: 96px; height: 58px; }
+  .tv-b { width: 36px; height: 36px; }
+  .tv-title { font-size: 13px; }
+}

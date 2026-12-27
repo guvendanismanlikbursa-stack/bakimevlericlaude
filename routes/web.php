@@ -546,6 +546,15 @@ Route::prefix('admin')->name('admin.')->group(function () {
         // 25 Ekim 2026: kurum ve doktor sitesi satış takibi.
         // 27 Aralık 2026: ailelerin en çok 360° tur istediği kurumlar.
         Route::get('/tur-talepleri', [\App\Http\Controllers\Admin\SanalTurTalepController::class, 'index'])->name('tur-talepleri.index');
+        // 27 Aralık 2026 (Elitokullar'dan taşındı): basit 360° tur - admin kurumun bölümlerine 360° görsel yükler.
+        Route::get('/kurumlar/{facility}/basit-tur', [\App\Http\Controllers\Admin\BasitTurController::class, 'index'])->name('basit-tur.index');
+        Route::post('/kurumlar/{facility}/basit-tur', [\App\Http\Controllers\Admin\BasitTurController::class, 'yukle'])->name('basit-tur.yukle');
+        Route::post('/kurumlar/{facility}/gezmeli-tur', [\App\Http\Controllers\Admin\BasitTurController::class, 'gezmeli'])->name('basit-tur.gezmeli');
+        Route::post('/kurumlar/{facility}/gezmeli-tur/kaldir', [\App\Http\Controllers\Admin\BasitTurController::class, 'gezmeliKaldir'])->name('basit-tur.gezmeli-kaldir');
+        Route::post('/kurumlar/{facility}/basit-tur/notlar', [\App\Http\Controllers\Admin\BasitTurController::class, 'notlar'])->name('basit-tur.notlar');
+        Route::post('/kurumlar/{facility}/basit-tur/{bolum}/ad', [\App\Http\Controllers\Admin\BasitTurController::class, 'guncelle'])->whereNumber('bolum')->name('basit-tur.guncelle');
+        Route::post('/kurumlar/{facility}/basit-tur/{bolum}/sira', [\App\Http\Controllers\Admin\BasitTurController::class, 'sira'])->whereNumber('bolum')->name('basit-tur.sira');
+        Route::post('/kurumlar/{facility}/basit-tur/{bolum}/sil', [\App\Http\Controllers\Admin\BasitTurController::class, 'sil'])->whereNumber('bolum')->name('basit-tur.sil');
         Route::get('/site-satislari', [\App\Http\Controllers\Admin\SiteSaleController::class, 'index'])->name('site-sales.index');
         Route::get('/site-satislari/yeni', [\App\Http\Controllers\Admin\SiteSaleController::class, 'create'])->name('site-sales.create');
         Route::post('/site-satislari', [\App\Http\Controllers\Admin\SiteSaleController::class, 'store'])->name('site-sales.store');

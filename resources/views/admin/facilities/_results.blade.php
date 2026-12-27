@@ -26,6 +26,8 @@
           </div>
           <div class="flex items-center gap-2 flex-wrap justify-end">
             <a href="{{ route('admin.facilities.edit', $f) }}" class="text-blue-600 text-sm font-semibold whitespace-nowrap">Revize</a>
+            {{-- 27 Aralık 2026: basit 360° tur yükleme. --}}
+            <a href="{{ route('admin.basit-tur.index', $f) }}" class="text-sm font-semibold whitespace-nowrap" style="color:#0d6e6a;">🌐 360° Tur</a>
             @if($f->is_claimed || $f->is_broker_managed)
               <form method="POST" action="{{ route('admin.facilities.impersonate', $f) }}" class="inline" onsubmit="return confirm('{{ $f->name }} kurum paneline gireceksiniz. Devam edilsin mi?')">
                 @csrf

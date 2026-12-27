@@ -41,6 +41,7 @@
         @if($okul)
           <a href="{{ brand_route('facilities.show', ['slug' => $okul->slug]) }}" target="_blank" rel="noopener" style="{{ $btn }}">Sayfa</a>
           <a href="{{ route('admin.facilities.edit', $okul) }}" style="{{ $btn }}">Düzenle</a>
+          <a href="{{ route('admin.basit-tur.index', $okul) }}" style="{{ $btn }}">🌐 Tur Yükle</a>
         @endif
       </div>
     </div>

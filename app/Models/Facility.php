@@ -812,20 +812,27 @@ class Facility extends Model
      * klasörü olarak durur (yeni tur = klasör yükle). Sıralama için o klasörlerin
      * adları okunur; istek başına bir kez.
      */
+    private static ?array $sanalTurListesi = null;
+
     public static function sanalTurSluglari(): array
     {
-        static $liste = null;
-        if ($liste === null) {
-            $liste = [];
+        if (self::$sanalTurListesi === null) {
+            self::$sanalTurListesi = [];
             foreach (glob(public_path('sanal-tur/*/index.html')) ?: [] as $dosya) {
                 $ad = basename(dirname($dosya));
                 if ($ad !== '' && $ad[0] !== '.') {
-                    $liste[] = $ad;
+                    self::$sanalTurListesi[] = $ad;
                 }
             }
         }
 
-        return $liste;
+        return self::$sanalTurListesi;
+    }
+
+    /** 27 Aralık 2026: basit/gezmeli tur kurulunca ya da kaldırılınca aynı istekte liste yeniden okunur. */
+    public static function sanalTurSluglariniSifirla(): void
+    {
+        self::$sanalTurListesi = null;
     }
 
     /**

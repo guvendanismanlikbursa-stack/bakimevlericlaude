@@ -20,6 +20,8 @@
   <a href="{{ $returnTo }}" class="inline-flex items-center gap-1.5 text-sm font-semibold text-gray-500 hover:text-gray-800 mb-3">← Listeye dön</a>
 @endisset
 <h1 class="text-2xl font-bold mb-6">{{ $facility->exists ? 'Kurumu Düzenle' : 'Yeni Kurum' }}</h1>
+{{-- 27 Aralık 2026: basit 360° tur yükleme sayfasına geçiş. --}}
+@if($facility->exists)<div style="margin:-14px 0 16px;"><a href="{{ route('admin.basit-tur.index', $facility) }}" style="display:inline-block;border-radius:10px;padding:8px 14px;font-weight:800;font-size:14px;text-decoration:none;background:#0d6e6a;color:#fff;">🌐 360° Tur: bölüm bölüm görsel yükle</a></div>@endif
 @if($facility->exists && Route::has('admin.audit-log.index'))
   <a href="{{ route('admin.audit-log.index', ['entity_type' => 'Facility', 'entity_id' => $facility->id]) }}" class="inline-block -mt-4 mb-6 text-sm text-blue-600" style="text-decoration:underline">Değişiklik geçmişi →</a>
 @endif
