@@ -790,6 +790,7 @@ if (! function_exists('notification_action_url')) {
                     ? brand_route('facilities.show', $data['facility_slug']) : null,
                 'question_reminder' => brand_route('facility.questions.index'),
                 'subscription_expiring', 'subscription_expired' => brand_route('facility.dashboard'),
+                'teklif_hakki_bitti', 'teklif_hakki_sure_doldu' => brand_route('facility.packages.index'), // 27 Aralık 2026
                 'review_invite' => isset($data['facility_slug']) ? brand_route('facilities.show', $data['facility_slug']) : null,
                 'saved_search_match' => isset($data['facility_slug']) ? brand_route('facilities.show', $data['facility_slug']) : brand_route('family.dashboard'),
                 'new_message' => isset($data['offer_request_id'])

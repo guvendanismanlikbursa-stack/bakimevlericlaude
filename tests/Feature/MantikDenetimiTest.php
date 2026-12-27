@@ -177,4 +177,40 @@ class MantikDenetimiTest extends TestCase
         $html = $this->withSession(['admin_id' => $this->admin->id])->get('/admin/kurumlar?q=Anne')->assertOk()->getContent();
         $this->assertStringNotContainsString("confirm('Anne&#039;nin", $html, 'Kesme işareti onay penceresini bozmamalı');
     }
+
+    public function test_teklif_hakki_biten_sahipli_kuruma_7_gun_verilir_sonra_on_kayitliya_doner(): void
+    {
+        $f = $this->kurum(['is_claimed' => true, 'claimed_at' => now()->subMonths(3), 'free_quote_credits' => 1]);
+        $y = $this->yetkili($f);
+        $f->refresh()->chargeForQuote();
+        $f->refresh();
+        $this->assertSame(0, (int) $f->free_quote_credits);
+        $this->assertNotNull($f->teklif_hakki_bitti_at);
+        Mail::assertSent(NotificationMail::class, fn ($m) => $m->hasTo($y->email) && str_contains((string) $m->bodyText, 'üye olun'));
+        $this->withSession(['facility_user_id' => $y->id])->get($this->s.'/kurum-panel/panel')->assertOk()
+            ->assertSee('Ücretsiz teklif haklarınız doldu')->assertSee('Kalan süre: 7 gün');
+
+        $this->artisan('kurum:teklif-hakki-suresi')->assertSuccessful();
+        $this->assertTrue((bool) $f->fresh()->is_claimed, 'Süre dolmadan dönüş olmaz');
+
+        $this->travel(8)->days();
+        $this->artisan('kurum:teklif-hakki-suresi')->assertSuccessful();
+        $f->refresh();
+        $this->assertFalse((bool) $f->is_claimed);
+        $this->assertNull($f->teklif_hakki_bitti_at);
+        $this->assertSame('active', $y->fresh()->status, 'Panel hesabı açık kalır');
+    }
+
+    public function test_teklif_hakki_suresinde_uye_olan_kurum_sahipli_kalir(): void
+    {
+        $paket = $this->paket();
+        $f = $this->kurum(['is_claimed' => true, 'claimed_at' => now()->subMonths(3), 'free_quote_credits' => 1]);
+        $this->yetkili($f);
+        $f->refresh()->chargeForQuote();
+        $f->refresh()->activateMembership($paket);
+        $this->assertNull($f->fresh()->teklif_hakki_bitti_at);
+        $this->travel(8)->days();
+        $this->artisan('kurum:teklif-hakki-suresi')->assertSuccessful();
+        $this->assertTrue((bool) $f->fresh()->is_claimed);
+    }
 }

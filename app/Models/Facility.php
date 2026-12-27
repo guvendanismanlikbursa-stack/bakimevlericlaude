@@ -99,6 +99,7 @@ class Facility extends Model
             'deneme_ilk_talep_at' => 'datetime',
             'trial_ends_at' => 'datetime',
             'uyelik_donemleri' => 'array',
+            'teklif_hakki_bitti_at' => 'datetime',
             'talep_bildirim_iptal_at' => 'datetime',
             'subscription_paid_until' => 'date',
             'offer_link_opened_at' => 'datetime',
@@ -443,6 +444,9 @@ class Facility extends Model
         }
         $this->update($update);
         $this->uyelikDoneminiKaydet(now(), \Illuminate\Support\Carbon::parse($update['subscription_paid_until'])); // 27 Aralık 2026
+        if ($this->teklif_hakki_bitti_at) {
+            $this->forceFill(['teklif_hakki_bitti_at' => null])->save(); // üye oldu: ön kayıtlıya dönüş süresi iptal
+        }
         $this->grantOwnerFeaturesForMembership();
     }
 
@@ -1055,11 +1059,45 @@ class Facility extends Model
                 'credits_after' => $this->fresh()->free_quote_credits,
                 'note' => 'Ücretsiz hak kullanıldı (teklif gönderimi).',
             ]);
+            if ((int) $this->fresh()->free_quote_credits === 0) {
+                $this->teklifHakkiBitti();
+            }
 
             return;
         }
     }
 
+
+    /** 27 Aralık 2026 (kullanıcı kararı): teklif hakkı bitince sahipli kurumun üye olması için verilen gün. */
+    public const TEKLIF_HAKKI_UYELIK_SURESI_GUN = 7;
+
+    /**
+     * Eski düzende sahiplenip ücretsiz teklif hakkıyla çalışan kurumun son hakkı bitti: 7 günlük üyelik süresi
+     * başlar, kuruma ve yöneticilere bildirim gider. Süre içinde üye olmazsa gece komutu kurumu ön kayıtlıya döndürür.
+     */
+    public function teklifHakkiBitti(): void
+    {
+        if (! $this->is_claimed || $this->is_broker_managed || $this->isMember() || $this->teklif_hakki_bitti_at) {
+            return;
+        }
+        $this->forceFill(['teklif_hakki_bitti_at' => now()])->save();
+        $sonGun = $this->teklifHakkiSonGun()->format('d.m.Y');
+        $metin = 'Ücretsiz teklif haklarınız doldu. Ailelerden gelen talepleri almaya devam etmek istiyorsanız lütfen üye olun. '
+            ."{$sonGun} tarihine kadar üye olmazsanız kurumunuz ön kayıtlı kuruma döner; paneliniz açık kalır, istediğiniz zaman üye olabilirsiniz.";
+        FacilityUser::where('facility_id', $this->id)->where('status', 'active')->get()->each(function ($u) use ($metin) {
+            try {
+                notify_user($u, 'teklif_hakki_bitti', 'Ücretsiz teklif haklarınız doldu', $metin, ['facility_id' => $this->id]);
+            } catch (\Throwable $e) {
+                \Illuminate\Support\Facades\Log::warning('Teklif hakkı bitti bildirimi gönderilemedi: '.$e->getMessage(), ['facility_id' => $this->id]);
+            }
+        });
+        notify_admins_owner_activity($this, 'Ücretsiz teklif hakları bitti', "Kuruma 7 gün üyelik süresi verildi (son gün {$sonGun}). Üye olmazsa ön kayıtlıya dönecek.");
+    }
+
+    public function teklifHakkiSonGun(): ?\Illuminate\Support\Carbon
+    {
+        return $this->teklif_hakki_bitti_at?->copy()->addDays(self::TEKLIF_HAKKI_UYELIK_SURESI_GUN);
+    }
 
     public function profileQuality(): array
     {

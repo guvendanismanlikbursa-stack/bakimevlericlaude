@@ -9351,9 +9351,7 @@ class PlatformFeatureTest extends TestCase
             'phone' => '0532 777 88 99', 'rating' => 4.6, 'price_min' => 30000, 'opening_hours' => ['Pazartesi' => '08:00–18:00']])->save();
         foreach (['Rakip Bir', 'Rakip İki', 'Rakip Üç', 'Rakip Dört'] as $i => $ad) {
             $r = $f->replicate(['slug', 'offer_token']);
-            $r->forceFill(['name' => $ad, 'slug' => 'rakip-'.$i, 'is_claimed' => $i === 0, 'rating' => 4.0 + $i / 10,
-                // 27 Aralık 2026: "bizimle çalışan" yalnız anlaşmalı / üyeliği süren kurumdur, sahipli olmak yetmez.
-                'is_subscribed' => $i === 0, 'subscription_paid_until' => $i === 0 ? now()->addMonth()->toDateString() : null])->save();
+            $r->forceFill(['name' => $ad, 'slug' => 'rakip-'.$i, 'is_claimed' => $i === 0, 'rating' => 4.0 + $i / 10])->save();
         }
         $f->googleReviews()->create(['author_name' => 'A', 'rating' => 5, 'body' => 'Çok temiz bir yer, personel çok ilgili ve güler yüzlü, annemiz burada çok mutlu.', 'position' => 1, 'fetched_at' => now()]);
         $f->googleReviews()->create(['author_name' => 'B', 'rating' => 1, 'body' => 'Yemek kötüydü, porsiyonlar küçük ve menü hep aynı, bunu düzeltmeleri lazım.', 'position' => 2, 'fetched_at' => now()]);

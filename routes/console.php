@@ -254,6 +254,13 @@ ScheduledJobMonitor::attach(
     60 * 24
 );
 
+// 27 Aralık 2026 (kullanıcı kararı): teklif hakkı biten sahipli kurum 7 günde üye olmazsa ön kayıtlıya döner.
+ScheduledJobMonitor::attach(
+    Schedule::command('kurum:teklif-hakki-suresi')->dailyAt('00:20'),
+    'kurum:teklif-hakki-suresi',
+    60 * 24
+);
+
 // 20 Agustos 2026: storage/framework/sessions'ta Laravel'in lottery-tabanli
 // otomatik GC'si calismamis, dosyalar haftalarca birikip hesabin 500.000
 // dosya (inode) sinirini doldurmustu (bkz. App\Console\Commands\

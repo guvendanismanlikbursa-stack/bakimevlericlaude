@@ -200,6 +200,18 @@
     </div>
   @endif
 
+  {{-- 27 Aralık 2026 (kullanıcı kararı): ücretsiz teklif hakkı biten sahipli kuruma 7 gün üyelik süresi. --}}
+  @if($facility->teklif_hakki_bitti_at && $facility->is_claimed && ! $facility->isMember())
+    @php
+      $kalanGun = max(0, (int) ceil(now()->diffInHours($facility->teklifHakkiSonGun(), false) / 24));
+    @endphp
+    <div class="mb-6 rounded-xl border border-amber-300 bg-amber-50 p-4 text-amber-900">
+      <div class="font-semibold">Ücretsiz teklif haklarınız doldu</div>
+      <p class="text-sm mt-1">Ailelerden gelen talepleri almaya devam etmek için lütfen üye olun. {{ $facility->teklifHakkiSonGun()->format('d.m.Y') }} tarihine kadar üye olmazsanız kurumunuz ön kayıtlı kuruma döner. <b>Kalan süre: {{ $kalanGun }} gün</b></p>
+      <a href="{{ brand_route('facility.packages.index') }}" class="inline-block mt-3 btn-primary px-4 py-2 rounded-lg text-sm font-semibold">Üyelik paketlerini gör</a>
+    </div>
+  @endif
+
   <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3 mb-8">
     {{-- 9 Aralık 2026: hediye hak artık verilmiyor - kutu yalnız eski hakkı kalan kurumda görünür. --}}
     @if($facility->free_quote_credits > 0)
