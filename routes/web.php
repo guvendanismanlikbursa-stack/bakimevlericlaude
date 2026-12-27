@@ -228,6 +228,11 @@ $siteRoutes = function () {
     Route::get('/kurum-teklifi/{token}/ornek-site', [\App\Http\Controllers\Public\MembershipController::class, 'ornekSite'])->middleware('throttle:public-browse')->name('membership.offer.ornek-site');
     // 22 Aralık 2026: sanal tur sayfasındaki sayaç betiği (günde bir kez, botlar sayılmaz).
     Route::post('/sanal-tur-say', \App\Http\Controllers\Public\SanalTurSayacController::class)->middleware('throttle:30,1')->name('sanal-tur.say');
+    // 27 Aralık 2026: turu olmayan kurumun sayfasındaki "Bu kurumu 360° gezmek istiyorum" talebi (telefon isteğe bağlı).
+    Route::post('/sanal-tur-talep', [\App\Http\Controllers\Public\SanalTurTalepController::class, 'store'])->middleware('throttle:10,1')->name('sanal-tur.talep');
+    // 27 Aralık 2026: tur içi özellikler (iletişim düğmeleri + kurum notları, oda istatistiği).
+    Route::get('/sanal-tur-bilgi/{slug}', [\App\Http\Controllers\Public\SanalTurEkController::class, 'bilgi'])->where('slug', '[a-z0-9-]+')->middleware('throttle:public-browse')->name('sanal-tur.bilgi');
+    Route::post('/sanal-tur-olay', [\App\Http\Controllers\Public\SanalTurEkController::class, 'olay'])->middleware('throttle:30,1')->name('sanal-tur.olay');
 
     // Kesif / vitrin sayfalari
     Route::get('/dogrulanmis-kurumlar', [DiscoveryController::class, 'verified'])->middleware('static.cache')->name('discovery.verified');
@@ -374,6 +379,8 @@ $siteRoutes = function () {
             Route::post('/sifre-degistir', [FacilityAuthController::class, 'changePassword'])->name('password.update');
 
             Route::get('/panel', [FacilityDashboardController::class, 'index'])->name('dashboard');
+            // 27 Aralık 2026: kurumun sanal turdaki oda açıklamaları (turda "kurum beyanı").
+            Route::post('/sanal-tur-notlari', [\App\Http\Controllers\Facility\SanalTurNotController::class, 'store'])->name('sanal-tur.notlar');
             Route::post('/talep/{offerRequest}/teklif-ver', [FacilityQuoteController::class, 'store'])->name('quotes.store');
             Route::get('/talep/{offerRequest}/mesajlar', [FacilityMessageController::class, 'index'])->name('thread');
             Route::post('/talep/{offerRequest}/mesajlar', [FacilityMessageController::class, 'store'])->name('thread.store');
@@ -537,6 +544,8 @@ Route::prefix('admin')->name('admin.')->group(function () {
         // 25 Ekim 2026: tek tıkla standart site (kurum) ve Doktor Siteleri listesi.
         Route::post('/kurum-siteleri/{facility}/standart', [\App\Http\Controllers\Admin\FacilityWebsiteController::class, 'toggleStandard'])->name('facility-websites.toggle-standard');
         // 25 Ekim 2026: kurum ve doktor sitesi satış takibi.
+        // 27 Aralık 2026: ailelerin en çok 360° tur istediği kurumlar.
+        Route::get('/tur-talepleri', [\App\Http\Controllers\Admin\SanalTurTalepController::class, 'index'])->name('tur-talepleri.index');
         Route::get('/site-satislari', [\App\Http\Controllers\Admin\SiteSaleController::class, 'index'])->name('site-sales.index');
         Route::get('/site-satislari/yeni', [\App\Http\Controllers\Admin\SiteSaleController::class, 'create'])->name('site-sales.create');
         Route::post('/site-satislari', [\App\Http\Controllers\Admin\SiteSaleController::class, 'store'])->name('site-sales.store');

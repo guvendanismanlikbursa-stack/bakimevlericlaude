@@ -234,6 +234,67 @@
           <span class="tur-dugme">▶ Sanal Turu Başlat</span>
         </span>
       </a>
+    @elseif(! $facility->isHealthProvider())
+      {{-- 27 Aralık 2026 (kullanıcının talebi): turu olmayan kurumda dürüst bilgi kartı; sahte "Turu Başlat" düğmesi yok.
+           Aile "Bu kurumu 360° gezmek istiyorum" der; sayı gerçektir (aynı kişi bir kez sayılır). Telefon isteğe bağlı,
+           bırakılırsa tur eklendiğinde elle aranır. Kuruma ya da aileye otomatik mesaj gitmez. Biçimler inline style. Sağlık kurumu / uzman sayfasında gösterilmez (sağlık reklam yasağı). --}}
+      @php $turTalepSayi = \App\Http\Controllers\Public\SanalTurTalepController::sayi($facility->id); @endphp
+      <div id="tur-talep" style="margin-top:18px;border-radius:18px;padding:18px 20px;background:linear-gradient(135deg,var(--primary),#0f172a);color:#fff;box-shadow:0 10px 28px rgba(15,23,42,.18);">
+        <span style="display:inline-flex;align-items:center;gap:6px;padding:5px 11px;border-radius:999px;background:rgba(255,255,255,.14);font-weight:900;font-size:12px;letter-spacing:.04em;">360° SANAL TUR</span>
+        <div style="font-weight:900;font-size:19px;line-height:1.25;margin-top:10px;">Bu kurumun sanal turu henüz eklenmedi</div>
+        <div style="font-size:14px;opacity:.9;margin-top:4px;">Kurumu oda oda, oturduğunuz yerden gezmek isterseniz bildirin. Talepler kurumun paneline yansır.</div>
+        <div id="tur-talep-sayi" style="font-size:14px;font-weight:800;color:var(--secondary);margin-top:8px;{{ $turTalepSayi > 0 ? '' : 'display:none;' }}"><span>{{ $turTalepSayi }}</span> aile bu kurumun turunu görmek istedi</div>
+        @if(session('tur_talep_ok'))
+          <div style="margin-top:12px;padding:10px 14px;border-radius:12px;background:rgba(255,255,255,.14);font-weight:800;">✓ {{ session('tur_talep_ok') }}</div>
+        @else
+          <form id="tur-talep-form" method="POST" action="{{ route('sanal-tur.talep') }}" style="margin-top:12px;">
+            @csrf
+            <input type="hidden" name="facility_id" value="{{ $facility->id }}">
+            <input type="text" name="web_adresi" value="" tabindex="-1" autocomplete="off" aria-hidden="true" style="position:absolute;left:-9999px;width:1px;height:1px;opacity:0;">
+            <button type="button" id="tur-talep-ac" style="display:inline-flex;align-items:center;gap:8px;padding:11px 20px;border-radius:999px;background:#fff;color:#0f172a;font-weight:900;font-size:15px;border:0;cursor:pointer;">🙋 Bu kurumu 360° gezmek istiyorum</button>
+            <div id="tur-talep-alanlar" style="display:none;margin-top:12px;background:#fff;color:#0f172a;border-radius:14px;padding:14px 16px;max-width:460px;">
+              <label for="tur-talep-tel" style="display:block;font-weight:800;font-size:14px;">Telefonunuz <span style="font-weight:600;color:#6b7280;">(isteğe bağlı)</span></label>
+              <input id="tur-talep-tel" type="tel" name="telefon" inputmode="tel" autocomplete="tel" placeholder="05xx xxx xx xx" maxlength="20" style="width:100%;margin-top:6px;padding:10px 12px;border-radius:10px;border:1px solid #d1d5db;font-size:15px;color:#0f172a;">
+              <div style="font-size:13px;color:#374151;margin-top:6px;">📞 Telefonunuzu bırakırsanız tur eklendiğinde bilgilendirilirsiniz. Telefon yazmadan da gönderebilirsiniz.</div>
+              <label id="tur-talep-onay-kutu" style="display:none;align-items:flex-start;gap:8px;margin-top:8px;font-size:12px;color:#4b5563;line-height:1.4;">
+                <input type="checkbox" name="kvkk_onay" value="1" style="margin-top:2px;">
+                <span>Telefonumun tur eklendiğinde bilgilendirme amacıyla kullanılmasını kabul ediyorum. <a href="{{ brand_route('pages.show', ['slug' => 'kvkk']) }}" target="_blank" style="text-decoration:underline;">KVKK Aydınlatma Metni</a></span>
+              </label>
+              <div id="tur-talep-hata" role="alert" style="display:none;margin-top:8px;font-size:13px;font-weight:700;color:#b91c1c;">@if(session('tur_talep_hata')){{ session('tur_talep_hata') }}@endif</div>
+              <button type="submit" style="margin-top:10px;padding:10px 18px;border-radius:12px;background:var(--primary);color:#fff;font-weight:900;font-size:15px;border:0;cursor:pointer;">Talebimi gönder</button>
+            </div>
+          </form>
+          <div id="tur-talep-tesekkur" style="display:none;margin-top:12px;padding:10px 14px;border-radius:12px;background:rgba(255,255,255,.14);font-weight:800;"></div>
+          <script>
+            (function () {
+              var f = document.getElementById('tur-talep-form'); if (!f) return;
+              var anahtar = 'tur-talep-{{ $facility->id }}';
+              var alanlar = document.getElementById('tur-talep-alanlar'), ac = document.getElementById('tur-talep-ac');
+              var tel = document.getElementById('tur-talep-tel'), onay = document.getElementById('tur-talep-onay-kutu');
+              var hata = document.getElementById('tur-talep-hata'), tesekkur = document.getElementById('tur-talep-tesekkur');
+              var bitir = function (mesaj) { f.style.display = 'none'; tesekkur.textContent = '✓ ' + mesaj; tesekkur.style.display = 'block'; };
+              try { if (localStorage.getItem(anahtar)) { bitir('Bu kurum için talebiniz alındı.'); return; } } catch (e) {}
+              if (hata.textContent.trim()) { alanlar.style.display = 'block'; ac.style.display = 'none'; hata.style.display = 'block'; }
+              ac.addEventListener('click', function () { alanlar.style.display = 'block'; ac.style.display = 'none'; tel.focus(); });
+              tel.addEventListener('input', function () { onay.style.display = tel.value.trim() ? 'flex' : 'none'; });
+              f.addEventListener('submit', function (e) {
+                if (!window.fetch) return;
+                e.preventDefault(); hata.style.display = 'none';
+                fetch(f.action, { method: 'POST', body: new FormData(f), headers: { 'Accept': 'application/json', 'X-Requested-With': 'XMLHttpRequest' } })
+                  .then(function (r) { return r.json(); })
+                  .then(function (d) {
+                    if (!d.ok) { hata.textContent = d.mesaj || 'Gönderilemedi, tekrar deneyin.'; hata.style.display = 'block'; return; }
+                    try { localStorage.setItem(anahtar, '1'); } catch (e) {}
+                    var s = document.getElementById('tur-talep-sayi');
+                    if (d.sayi > 0) { s.querySelector('span').textContent = d.sayi; s.style.display = 'block'; }
+                    bitir(d.mesaj);
+                  })
+                  .catch(function () { hata.textContent = 'Gönderilemedi, tekrar deneyin.'; hata.style.display = 'block'; });
+              });
+            })();
+          </script>
+        @endif
+      </div>
     @endif
 
     {{-- 11 Ekim 2026: kullanicinin talebi - okul.com.tr analizinden sonra
