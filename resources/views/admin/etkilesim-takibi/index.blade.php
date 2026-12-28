@@ -43,28 +43,58 @@
   </div>
 @endif
 
+{{-- 28 Aralık 2026 (kullanıcının talebi): kartlara basınca ilgili kayıtlar / kurumlar açılır. --}}
+@php
+  $secili = fn (bool $a, string $renk) => $a ? "border-color:{$renk};box-shadow:0 0 0 2px {$renk}33;" : '';
+  $hepsiSecili = ! $f['cevapsiz'] && ! $f['geciken'] && ! $f['gonderilmedi'] && ! $kurumGorunumu;
+@endphp
 <div style="display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));margin-bottom:12px;">
-  <div style="{{ $kart }}"><span style="display:block;font-size:24px;font-weight:900;">{{ number_format($toplam, 0, ',', '.') }}</span><span style="font-size:12.5px;font-weight:700;color:#6b7280;">Kayıt</span></div>
-  <a href="{{ $link(['cevapsiz' => $f['cevapsiz'] ? null : 1]) }}" style="{{ $kart }}text-decoration:none;{{ $f['cevapsiz'] ? 'border-color:#b45309;' : '' }}"><span style="display:block;font-size:24px;font-weight:900;color:#b45309;">{{ number_format($cevapsiz, 0, ',', '.') }}</span><span style="font-size:12.5px;font-weight:700;color:#6b7280;">Cevap bekleyen {{ $f['cevapsiz'] ? '(süzülüyor)' : '' }}</span></a>
-  <div style="{{ $kart }}{{ $geciken ? 'border-color:#dc2626;background:#fef2f2;' : '' }}"><span style="display:block;font-size:24px;font-weight:900;color:#dc2626;">{{ number_format($geciken, 0, ',', '.') }}</span><span style="font-size:12.5px;font-weight:700;color:#6b7280;">{{ \App\Support\EtkilesimAkisi::GECIKME_SAAT }} saati geçen cevapsız</span></div>
-  <div style="{{ $kart }}"><span style="display:block;font-size:24px;font-weight:900;">{{ number_format($kurumlar->count(), 0, ',', '.') }}</span><span style="font-size:12.5px;font-weight:700;color:#6b7280;">Kurum</span></div>
+  <a href="{{ $link(['cevapsiz' => null, 'geciken' => null, 'gonderilmedi' => null, 'gorunum' => null]) }}" style="{{ $kart }}text-decoration:none;{{ $secili($hepsiSecili, '#0d6e6a') }}"><span style="display:block;font-size:24px;font-weight:900;">{{ number_format($toplam, 0, ',', '.') }}</span><span style="font-size:12.5px;font-weight:700;color:#6b7280;">Kayıt</span></a>
+  <a href="{{ $link(['cevapsiz' => 1, 'geciken' => null, 'gonderilmedi' => null, 'gorunum' => null]) }}" style="{{ $kart }}text-decoration:none;{{ $secili($f['cevapsiz'] && ! $kurumGorunumu, '#b45309') }}"><span style="display:block;font-size:24px;font-weight:900;color:#b45309;">{{ number_format($cevapsiz, 0, ',', '.') }}</span><span style="font-size:12.5px;font-weight:700;color:#6b7280;">Cevap bekleyen</span>
+    <span style="display:block;font-size:11.5px;color:#6b7280;margin-top:3px;">Üye, deneme ve sahipli kurumlar</span></a>
+  <a href="{{ $link(['geciken' => 1, 'cevapsiz' => null, 'gonderilmedi' => null, 'gorunum' => null]) }}" style="{{ $kart }}text-decoration:none;{{ $geciken ? 'background:#fef2f2;' : '' }}{{ $secili($f['geciken'] && ! $kurumGorunumu, '#dc2626') }}"><span style="display:block;font-size:24px;font-weight:900;color:#dc2626;">{{ number_format($geciken, 0, ',', '.') }}</span><span style="font-size:12.5px;font-weight:700;color:#6b7280;">{{ \App\Support\EtkilesimAkisi::GECIKME_SAAT }} saati geçen cevapsız</span></a>
+  <a href="{{ $link(['gonderilmedi' => 1, 'cevapsiz' => null, 'geciken' => null, 'gorunum' => null]) }}" style="{{ $kart }}text-decoration:none;{{ $secili($f['gonderilmedi'] && ! $kurumGorunumu, '#7c2d12') }}"><span style="display:block;font-size:24px;font-weight:900;color:#7c2d12;">{{ number_format($gonderilmemis, 0, ',', '.') }}</span><span style="font-size:12.5px;font-weight:700;color:#6b7280;">Kuruma gönderilmemiş</span>
+    <span style="display:block;font-size:11.5px;color:#6b7280;margin-top:3px;">Anlaşmalı ve ön kayıtlı kurumlar</span></a>
+  <a href="{{ $link(['gorunum' => $kurumGorunumu ? null : 'kurumlar']) }}" style="{{ $kart }}text-decoration:none;{{ $secili($kurumGorunumu, '#1d4ed8') }}"><span style="display:block;font-size:24px;font-weight:900;color:#1d4ed8;">{{ number_format($kurumlar->count(), 0, ',', '.') }}</span><span style="font-size:12.5px;font-weight:700;color:#6b7280;">Kurum {{ $kurumGorunumu ? '(liste açık)' : '' }}</span></a>
 </div>
+@if($f['cevapsiz'] || $f['geciken'] || $f['gonderilmedi'] || $kurumGorunumu)
+  <p style="font-size:13px;color:#374151;margin:-4px 0 10px;">
+    {{ $kurumGorunumu ? 'Kurumlar listeleniyor' : '' }}{{ $kurumGorunumu && ($f['cevapsiz'] || $f['geciken'] || $f['gonderilmedi']) ? ' · ' : '' }}{{ $f['geciken'] ? '48 saati geçen cevapsızlar' : ($f['cevapsiz'] ? 'Yalnız cevap bekleyenler' : ($f['gonderilmedi'] ? 'Kuruma henüz gönderilmemiş talepler' : '')) }}
+    <a href="{{ $link(['cevapsiz' => null, 'geciken' => null, 'gonderilmedi' => null, 'gorunum' => null]) }}" style="font-weight:800;color:#0d6e6a;text-decoration:underline;margin-left:6px;">Tümünü göster</a>
+  </p>
+@endif
 
-<form method="GET" action="{{ route('admin.etkilesim-takibi.index') }}" style="{{ $kart }}margin-bottom:12px;display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
-  @foreach(['tur', 'facility_id', 'telefon', 'family_user_id', 'cevapsiz'] as $gizli)
-    @if(filled($f[$gizli]))<input type="hidden" name="{{ $gizli }}" value="{{ $f[$gizli] }}">@endif
+{{-- 28 Aralık 2026 (kullanıcının talebi): seçim yapılınca / yazmayı bırakınca liste kendiliğinden süzülür, "Süz" tuşu yok. --}}
+<form method="GET" action="{{ route('admin.etkilesim-takibi.index') }}" id="js-etk-suzgec" style="{{ $kart }}margin-bottom:12px;display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+  @foreach(['tur', 'facility_id', 'telefon', 'family_user_id', 'cevapsiz', 'geciken', 'gonderilmedi'] as $gizli)
+    @if(filled($f[$gizli]) && $f[$gizli] !== false)<input type="hidden" name="{{ $gizli }}" value="{{ $f[$gizli] === true ? 1 : $f[$gizli] }}">@endif
   @endforeach
-  <input type="text" name="q" value="{{ $f['q'] }}" placeholder="Kurum adı, kişi adı veya telefon" style="{{ $giris }}flex:1 1 220px;">
+  @if($kurumGorunumu)<input type="hidden" name="gorunum" value="kurumlar">@endif
+  <input type="text" name="q" value="{{ $f['q'] }}" placeholder="Kurum adı, kişi adı veya telefon yazın" autocomplete="off" data-otomatik-ara style="{{ $giris }}flex:1 1 220px;">
   @unless($f['facility_id'] || $f['telefon'] || $f['family_user_id'])
-    <select name="kurum_turu" style="{{ $giris }}">
+    <select name="kurum_turu" onchange="this.form.submit()" style="{{ $giris }}">
       @foreach($kurumTurleri as $k => $e)<option value="{{ $k }}" @selected($f['kurum_turu'] === $k)>{{ $e }}</option>@endforeach
     </select>
   @endunless
-  <select name="gun" style="{{ $giris }}">
+  <select name="gun" onchange="this.form.submit()" style="{{ $giris }}">
     @foreach($gunler as $k => $e)<option value="{{ $k }}" @selected($f['gun'] === $k)>{{ $e }}</option>@endforeach
   </select>
-  <button style="{{ $btnAktif }}border:0;cursor:pointer;">Süz</button>
 </form>
+<script>
+(function () {
+  var kutu = document.querySelector('#js-etk-suzgec [data-otomatik-ara]');
+  if (!kutu) return;
+  var ilk = kutu.value, zaman = null;
+  kutu.addEventListener('input', function () {
+    clearTimeout(zaman);
+    var d = kutu.value.trim();
+    if (d === ilk.trim() || (d.length > 0 && d.length < 2)) return;
+    zaman = setTimeout(function () { kutu.form.submit(); }, 700);
+  });
+  // Sayfa yenilenince imleç yazının sonunda kalsın, yazmaya devam edilebilsin.
+  if (ilk) { kutu.focus(); kutu.setSelectionRange(ilk.length, ilk.length); }
+})();
+</script>
 
 <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px;">
   <a href="{{ $link(['tur' => null]) }}" style="{{ $f['tur'] ? $btn : $btnAktif }}">Hepsi</a>
@@ -78,6 +108,26 @@
   @endif
 </div>
 
+@if($kurumGorunumu)
+  @forelse($satirlar as $o)
+    @php $k = $kurumlar[$o['facility_id']] ?? null; $d = \App\Support\EtkilesimAkisi::kurumDurumu($k); @endphp
+    <div style="{{ $kart }}margin-bottom:8px;border-left:5px solid {{ $o['geciken'] ? '#dc2626' : ($o['cevapsiz'] ? '#f59e0b' : '#10b981') }};">
+      <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+        <a href="{{ $link(['facility_id' => $o['facility_id'], 'gorunum' => null, 'cevapsiz' => null, 'geciken' => null, 'q' => null]) }}" style="font-weight:800;font-size:15px;color:#0d6e6a;text-decoration:underline;">🏫 {{ $k->name ?? ('#'.$o['facility_id']) }}</a>
+        <span style="background:{{ $d['renk'] }};color:#fff;border-radius:999px;padding:0 7px;font-size:11px;font-weight:800;">{{ $d['etiket'] }}</span>
+        <span style="color:#6b7280;font-size:13px;">Son: {{ $o['son']->format('d.m.Y H:i') }}</span>
+      </div>
+      <div style="display:flex;gap:6px 14px;flex-wrap:wrap;margin-top:6px;font-size:13.5px;">
+        <span><strong>{{ $o['kayit'] }}</strong> kayıt</span>
+        @if($o['cevapsiz'])<span style="color:#b45309;font-weight:800;">{{ $o['cevapsiz'] }} cevap bekliyor</span>@endif
+        @if($o['geciken'])<span style="color:#dc2626;font-weight:800;">{{ $o['geciken'] }} tanesi 48 saati geçti</span>@endif
+        <span style="color:#374151;">{{ collect($o['turler'])->map(fn ($n, $t) => trim(preg_replace('/^\S+\s/u', '', $turler[$t])).' '.$n)->implode(' · ') }}</span>
+      </div>
+    </div>
+  @empty
+    <div style="{{ $kart }}color:#6b7280;">Bu süzgeçlerle kurum bulunamadı.</div>
+  @endforelse
+@else
 @forelse($satirlar as $s)
   @php
     $k = $s['facility_id'] ? ($kurumlar[$s['facility_id']] ?? null) : null;
@@ -105,7 +155,16 @@
       <div style="margin-top:6px;font-size:14px;color:#1f2937;white-space:pre-line;overflow-wrap:anywhere;">{{ $s['icerik'] }}</div>
     @endif
     <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:6px;font-size:13px;">
-      <span style="font-weight:800;color:{{ $s['cevap'] === false ? '#b45309' : ($s['cevap'] === true ? '#047857' : '#374151') }};">{{ $s['durum'] }}</span>
+      {{-- 28 Aralık 2026: kurum statüsüne göre - paneli olan kurumdan cevap beklenir, anlaşmalı / ön kayıtlıda gönderim durumu yazar. --}}
+      @if($s['bekleyen'] === 'kurum')
+        <span style="font-weight:800;color:#b45309;">⏳ Kurumun cevabı bekleniyor</span><span style="color:#374151;">({{ $s['durum'] }})</span>
+      @elseif($s['gonderilmedi'])
+        <span style="font-weight:800;color:#7c2d12;">⚠️ Kuruma henüz gönderilmedi</span><span style="color:#6b7280;">({{ $s['statu'] }} kurum; talebi yönetici gönderir, kurumdan cevap beklenmez)</span>
+      @elseif($s['gonderim'] !== null && in_array($s['statu'], ['Anlaşmalı', 'Ön kayıtlı'], true))
+        <span style="font-weight:800;color:#047857;">📤 {{ $s['durum'] }}</span><span style="color:#6b7280;">({{ $s['statu'] }} kurum; cevap beklenmez)</span>
+      @else
+        <span style="font-weight:800;color:{{ $s['cevap'] === true ? '#047857' : '#374151' }};">{{ $s['durum'] }}</span>
+      @endif
       @if($s['cevap_tarihi'])<span style="color:#6b7280;">· {{ $s['cevap_tarihi']->format('d.m.Y H:i') }} ({{ $s['tarih']->diffForHumans($s['cevap_tarihi'], ['syntax' => \Carbon\CarbonInterface::DIFF_ABSOLUTE]) }} sonra)</span>@endif
       @if($s['baglanti'])<a href="{{ $s['baglanti'] }}" style="{{ $btn }}padding:3px 9px;font-size:12px;">Ayrıntı →</a>@endif
     </div>
@@ -113,6 +172,7 @@
 @empty
   <div style="{{ $kart }}color:#6b7280;">Bu süzgeçlerle kayıt bulunamadı. Süreyi uzatmayı veya "Tüm kurumlar"ı seçmeyi deneyin.</div>
 @endforelse
+@endif
 
 <div style="margin-top:12px;">{{ $satirlar->links() }}</div>
 @endsection

@@ -22,7 +22,11 @@ class EtkilesimTakibiController extends Controller
             'gun' => in_array((int) $request->input('gun', 30), [1, 7, 30, 90, 365, 0], true) ? (int) $request->input('gun', 30) : 30,
             'q' => $request->string('q')->toString() ?: null,
             'cevapsiz' => $request->boolean('cevapsiz'),
+            'geciken' => $request->boolean('geciken'),
+            'gonderilmedi' => $request->boolean('gonderilmedi'),
         ];
+        // 28 Aralık 2026: "Kurum" kartına basınca kayıtlar kurum kurum özetlenir.
+        $kurumGorunumu = $request->input('gorunum') === 'kurumlar';
         // Tek kurum ya da tek kişi seçiliyken kurum türü süzgeci uygulanmaz.
         if ($f['facility_id'] || $f['telefon'] || $f['family_user_id']) {
             $f['kurum_turu'] = 'hepsi';
@@ -30,7 +34,18 @@ class EtkilesimTakibiController extends Controller
 
         $sonuc = (new EtkilesimAkisi)->getir($f);
         $sayfa = max(1, $request->integer('page', 1));
-        $satirlar = new LengthAwarePaginator($sonuc['satirlar']->forPage($sayfa, 50)->values(), $sonuc['satirlar']->count(), 50, $sayfa,
+        $liste = $sonuc['satirlar'];
+        if ($kurumGorunumu) {
+            $liste = $liste->whereNotNull('facility_id')->groupBy('facility_id')->map(fn ($g, $id) => [
+                'facility_id' => (int) $id,
+                'kayit' => $g->count(),
+                'cevapsiz' => $g->whereStrict('cevap', false)->count(),
+                'geciken' => $g->whereStrict('geciken', true)->count(),
+                'son' => $g->max('tarih'),
+                'turler' => $g->countBy('tur')->sortDesc()->all(),
+            ])->sortBy([['geciken', 'desc'], ['cevapsiz', 'desc'], ['kayit', 'desc']])->values();
+        }
+        $satirlar = new LengthAwarePaginator($liste->forPage($sayfa, 50)->values(), $liste->count(), 50, $sayfa,
             ['path' => $request->url(), 'query' => $request->query()]);
 
         $kurum = $f['facility_id'] ? Facility::withTrashed()->with('city')->find($f['facility_id']) : null;
@@ -49,6 +64,8 @@ class EtkilesimTakibiController extends Controller
             'kurum' => $kurum,
             'aile' => $aile,
             'toplam' => $sonuc['satirlar']->count(),
+            'kurumGorunumu' => $kurumGorunumu,
+            'gonderilmemis' => $sonuc['gonderilmemis'],
         ]);
     }
 }

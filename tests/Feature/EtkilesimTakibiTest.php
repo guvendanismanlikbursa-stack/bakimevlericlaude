@@ -62,6 +62,11 @@ class EtkilesimTakibiTest extends TestCase
         $this->sayfa(['kurum_turu' => 'hepsi'])->assertSee('Etkilesim Onkayit Huzurevi')->assertSee('WhatsApp&#039;tan yazmak istedi', false);
         $this->sayfa(['cevapsiz' => 1])->assertSee('Annem için oda bakıyoruz')->assertDontSee('Babam için fiyat');
         $this->sayfa(['kurum_turu' => 'anlasmali'])->assertSee('Babam için fiyat')->assertDontSee('Annem için oda bakıyoruz');
+        // Statüye göre: sahipliden cevap beklenir; anlaşmalı / ön kayıtlıda gönderim durumu yazar, cevap beklenmez.
+        $this->sayfa(['kurum_turu' => 'hepsi'])->assertSee('Kurumun cevabı bekleniyor')->assertSee('Kuruma henüz gönderilmedi')->assertSee('cevap beklenmez');
+        $this->sayfa(['gonderilmedi' => 1, 'kurum_turu' => 'hepsi'])->assertSee('Etkilesim Onkayit Huzurevi')->assertDontSee('Annem için oda bakıyoruz');
+        $this->sayfa(['gorunum' => 'kurumlar', 'kurum_turu' => 'hepsi'])->assertSee('Kurumlar listeleniyor')->assertSee('tanesi 48 saati geçti')
+            ->assertSee('onchange="this.form.submit()"', false)->assertDontSee('>Süz</button>', false);
     }
 
     public function test_kurum_ve_aile_gecmisi(): void

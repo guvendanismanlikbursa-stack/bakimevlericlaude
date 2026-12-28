@@ -22,6 +22,9 @@ class EtkilesimAkisi
 
     public const GECIKME_SAAT = 48;
 
+    /** Talepleri kendi panelinden görüp cevaplayan kurum durumları. */
+    public const PANELLI_DURUMLAR = ['Üye', 'Denemede', 'Sahipli'];
+
     public const TURLER = [
         'teklif' => '💬 Teklif / ücret talebi',
         'mesaj' => '✉️ Talep mesajı',
@@ -58,8 +61,8 @@ class EtkilesimAkisi
     private Carbon $baslangic;
 
     /**
-     * @param  array{tur?: ?string, kurum_turu?: ?string, facility_id?: ?int, telefon?: ?string, family_user_id?: ?int, gun?: ?int, q?: ?string, cevapsiz?: bool}  $f
-     * @return array{satirlar: Collection, sayilar: array<string, int>, geciken: int, cevapsiz: int, kurumlar: Collection}
+     * @param  array{tur?: ?string, kurum_turu?: ?string, facility_id?: ?int, telefon?: ?string, family_user_id?: ?int, gun?: ?int, q?: ?string, cevapsiz?: bool, geciken?: bool}  $f
+     * @return array{satirlar: Collection, sayilar: array<string, int>, geciken: int, cevapsiz: int, kurumlar: Collection, gonderilmemis: int}
      */
     public function getir(array $f): array
     {
@@ -95,8 +98,25 @@ class EtkilesimAkisi
         $kurumlar = $this->kurumBilgileri($satirlar->pluck('facility_id')->filter()->unique()->all());
         $satirlar = $satirlar
             ->filter(fn ($s) => ! $s['facility_id'] || ! str_starts_with((string) ($kurumlar[$s['facility_id']]->name ?? ''), 'QATEST'))
-            ->map(function ($s) {
+            ->map(function ($s) use ($kurumlar) {
                 $s['geciken'] = $s['cevap'] === false && $s['tarih']->lt(now()->subHours(self::GECIKME_SAAT));
+                // 28 Aralık 2026 (kullanıcının talebi): "bekliyor" yazısı kimin işlem yapacağını söylesin.
+                // Panelini kullanan kurum (üye / deneme / sahipli) talebi kendisi görür ve cevaplar; diğerlerinde iş yöneticidedir.
+                // 28 Aralık 2026 (kullanıcının kararı): kurum statüsüne göre değerlendirilir. Paneli olan kurumdan (üye / deneme /
+                // sahipli) cevap beklenir; anlaşmalı ve ön kayıtlı kurumlara talebi yönetici gönderir, cevap beklenmez, gönderim durumu yazılır.
+                $etiket = $s['facility_id'] ? self::kurumDurumu($kurumlar[$s['facility_id']] ?? null)['etiket'] : null;
+                $s['statu'] = $etiket;
+                if (! in_array($etiket, self::PANELLI_DURUMLAR, true) && $s['cevap'] !== null) {
+                    $s['cevap'] = null;
+                    $s['geciken'] = false;
+                    if ($s['gonderim'] !== null) {
+                        $s['durum'] = $s['gonderim'];
+                    }
+                }
+                if (in_array($etiket, self::PANELLI_DURUMLAR, true)) {
+                    $s['gonderilmedi'] = false;
+                }
+                $s['bekleyen'] = $s['cevap'] === false ? 'kurum' : null;
 
                 return $s;
             })
@@ -108,6 +128,8 @@ class EtkilesimAkisi
             $sayilar[$s['tur']]++;
         }
         $geciken = $satirlar->whereStrict('geciken', true)->count();
+        // Yönetici gönderimi bekleyen (anlaşmalı / ön kayıtlı kurumda henüz gönderilmemiş) talepler.
+        $gonderilmemis = $satirlar->whereStrict('gonderilmedi', true)->count();
         // whereStrict: cevabı beklenmeyen kayıtlarda (yorum, tur isteği) değer null'dur, false sayılmamalı.
         $cevapsiz = $satirlar->whereStrict('cevap', false)->count();
 
@@ -117,8 +139,14 @@ class EtkilesimAkisi
         if (! empty($f['cevapsiz'])) {
             $satirlar = $satirlar->whereStrict('cevap', false)->values();
         }
+        if (! empty($f['geciken'])) {
+            $satirlar = $satirlar->whereStrict('geciken', true)->values();
+        }
+        if (! empty($f['gonderilmedi'])) {
+            $satirlar = $satirlar->whereStrict('gonderilmedi', true)->values();
+        }
 
-        return compact('satirlar', 'sayilar', 'geciken', 'cevapsiz', 'kurumlar');
+        return compact('satirlar', 'sayilar', 'geciken', 'cevapsiz', 'kurumlar', 'gonderilmemis');
     }
 
     /** Kurumun sitedeki durumu: üye / deneme / sahipli / anlaşmalı / ön kayıtlı. */
@@ -188,8 +216,12 @@ class EtkilesimAkisi
                 $durum = ($this->deger($r, 'sent_to_facility_at') || ! $this->sutun('offer_requests', 'sent_to_facility_at')) ? 'Kuruma iletildi, cevap yok' : 'Kuruma henüz iletilmedi';
             }
 
+            $iletildi = $this->deger($r, 'sent_to_facility_at');
+
             return $this->satir('teklif', $r, $r->full_name, $r->phone ?? null, trim(($r->message ?? '').($ek ? "\n".implode(' · ', $ek) : '')), $durum, ($cevapTarihi || $islendi) ? true : false, $cevapTarihi,
-                $this->rota('admin.offer-requests.messages', $r->id) ?? $this->rota('admin.fee-info-requests.index'));
+                $this->rota('admin.offer-requests.messages', $r->id) ?? $this->rota('admin.fee-info-requests.index'),
+                $iletildi ? 'Kuruma iletildi · '.Carbon::parse($iletildi)->format('d.m.Y H:i').($islendi ? ' · iletişime geçildi' : '') : ($islendi ? 'İletişime geçildi' : 'Kuruma henüz gönderilmedi'),
+                ! $iletildi && ! $islendi);
         })->all();
     }
 
@@ -220,11 +252,20 @@ class EtkilesimAkisi
         return $this->sorgu('facility_interest_leads', 'full_name', 'phone')->get()->map(function ($r) use ($kaynak) {
             $goruldu = $this->deger($r, 'kurum_goruldu_at');
             $islem = $this->deger($r, 'admin_islem_at');
-            $durum = $goruldu ? 'Kurum gördü' : ($islem ? 'Yönetici işlem yaptı' : ($this->deger($r, 'sent_to_facility_at') ? 'Kuruma iletildi, görülmedi' : 'Bekliyor'));
+            $durum = $goruldu ? 'Kurum gördü' : ($islem ? 'Yönetici işlem yaptı' : ($this->deger($r, 'sent_to_facility_at') ? 'Kuruma iletildi, kurum henüz görmedi' : 'Kuruma henüz iletilmedi'));
             $icerik = trim(($kaynak[$r->source ?? ''] ?? ($r->source ?? '')).($r->message ? ': '.$r->message : ''), ': ');
+            $gitti = array_filter([
+                $this->deger($r, 'admin_whatsapp_at') ? 'WhatsApp ile gönderildi · '.Carbon::parse($r->admin_whatsapp_at)->format('d.m.Y H:i') : null,
+                $this->deger($r, 'kurum_mail_at') ? 'Mail ile gönderildi · '.Carbon::parse($r->kurum_mail_at)->format('d.m.Y H:i') : null,
+                ! $this->deger($r, 'kurum_mail_at') && $this->deger($r, 'kurum_mail_hata') ? 'Mail gitmedi: '.mb_substr((string) $r->kurum_mail_hata, 0, 80) : null,
+                $this->deger($r, 'sent_to_facility_at') && ! $this->deger($r, 'admin_whatsapp_at') && ! $this->deger($r, 'kurum_mail_at') ? 'Kuruma iletildi · '.Carbon::parse($r->sent_to_facility_at)->format('d.m.Y H:i') : null,
+                $goruldu ? 'Kurum gördü' : null,
+            ]);
+            $gonderildi = $this->deger($r, 'admin_whatsapp_at') || $this->deger($r, 'kurum_mail_at') || $this->deger($r, 'sent_to_facility_at') || $islem;
 
             return $this->satir('ilgi', $r, $r->full_name, $r->phone, $icerik, $durum, ($goruldu || $islem) ? true : false, $goruldu ?: $islem,
-                $this->rota('admin.fee-info-requests.index') ?? $this->rota('admin.facility-interest-leads.index'));
+                $this->rota('admin.fee-info-requests.index') ?? $this->rota('admin.facility-interest-leads.index'),
+                $gitti ? implode(' · ', $gitti) : ($islem ? 'Yönetici işlem yaptı' : 'Kuruma henüz gönderilmedi'), ! $gonderildi);
         })->all();
     }
 
@@ -240,7 +281,7 @@ class EtkilesimAkisi
             $icerik = trim(($tur[$r->type ?? ''] ?? 'Ziyaret talebi').($tarih ? " · İstenen: {$tarih}" : '').($r->message ? "\n".$r->message : ''));
             $bekliyor = in_array((string) ($r->status ?? ''), ['', 'pending', 'new', 'yeni'], true);
 
-            return $this->satir('ziyaret', $r, $r->full_name, $r->phone, $icerik, $bekliyor ? 'Cevap bekliyor' : 'Durum: '.$r->status,
+            return $this->satir('ziyaret', $r, $r->full_name, $r->phone, $icerik, $bekliyor ? 'Kurum henüz dönüş yapmadı' : 'Durum: '.$r->status,
                 ! $bekliyor, $bekliyor ? null : ($r->updated_at ?? null), $this->rota('admin.visit-requests.index'));
         })->all();
     }
@@ -268,7 +309,7 @@ class EtkilesimAkisi
             $cevap = $this->deger($r, 'answered_at');
 
             return $this->satir('soru', $r, $r->asker_name, null, trim((string) $r->question.($r->answer ? "\n↳ Cevap: ".$r->answer : '')),
-                $cevap ? 'Cevaplandı' : 'Cevap bekliyor', $cevap ? true : false, $cevap, $this->rota('admin.questions.index'));
+                $cevap ? 'Cevaplandı' : 'Kurum henüz cevaplamadı', $cevap ? true : false, $cevap, $this->rota('admin.questions.index'));
         })->all();
     }
 
@@ -309,7 +350,7 @@ class EtkilesimAkisi
             $bekliyor = in_array((string) ($r->status ?? ''), ['', 'pending', 'new', 'yeni'], true);
 
             return $this->satir('burs', $r, $r->guardian_name, $r->phone, 'Öğrenci: '.($r->student_name ?? '—').($r->student_class ? ' · '.$r->student_class : ''),
-                $bekliyor ? 'Okul aramadı' : 'Durum: '.$r->status, ! $bekliyor, $bekliyor ? null : ($r->updated_at ?? null), null);
+                $bekliyor ? 'Kurum henüz aramadı' : 'Durum: '.$r->status, ! $bekliyor, $bekliyor ? null : ($r->updated_at ?? null), null);
         })->all();
     }
 
@@ -489,7 +530,12 @@ class EtkilesimAkisi
         return '%'.implode('%', str_split(substr($rakam, -10))).'%';
     }
 
-    private function satir(string $tur, object $r, ?string $kisi, ?string $telefon, string $icerik, string $durum, ?bool $cevap, $cevapTarihi, ?string $baglanti): array
+    /**
+     * @param  string|null  $gonderim  anlaşmalı / ön kayıtlı kurumda gösterilecek gönderim durumu (cevap yerine)
+     * @param  bool  $gonderilmedi  yönetici bu talebi kuruma henüz göndermedi
+     */
+    private function satir(string $tur, object $r, ?string $kisi, ?string $telefon, string $icerik, string $durum, ?bool $cevap, $cevapTarihi, ?string $baglanti,
+        ?string $gonderim = null, bool $gonderilmedi = false): array
     {
         return [
             'anahtar' => $tur.'-'.$r->id,
@@ -503,6 +549,8 @@ class EtkilesimAkisi
             'cevap' => $cevap,
             'cevap_tarihi' => $cevapTarihi ? Carbon::parse($cevapTarihi) : null,
             'baglanti' => $baglanti,
+            'gonderim' => $gonderim,
+            'gonderilmedi' => $gonderilmedi,
         ];
     }
 
