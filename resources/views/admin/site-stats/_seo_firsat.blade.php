@@ -18,6 +18,8 @@
         ['yakin', '📈 İlk sayfanın eşiğinde (8–20. sıra)', 'Biraz güçlendirilirse ilk sayfaya çıkabilecek aramalar. 2. sayfadaki sonuca neredeyse kimse tıklamaz; ilk sayfaya çıkmak tıklamayı katlar.'],
     ];
     $yanlisGos = array_sum(array_map(fn ($s) => $seo['siteler'][$s]['yanlis_adres_gos'] ?? 0, $seoSiteler));
+    $tasinanGos = array_sum(array_map(fn ($s) => $seo['siteler'][$s]['tasinan_gos'] ?? 0, $seoSiteler));
+    $tasinanSayi = array_sum(array_map(fn ($s) => $seo['siteler'][$s]['tasinan_sayisi'] ?? 0, $seoSiteler));
   @endphp
   <div style="{{ $kart }}" id="seo-firsat">
     <h2 style="{{ $h2 }}">🚀 SEO Fırsatları <span style="font-size:12px;font-weight:700;color:#6b7280;">(Search Console)</span></h2>
@@ -49,6 +51,10 @@
         @endforelse
       </details>
     @endforeach
+    {{-- 28 Aralık 2026: bölümü başka siteye ait (oraya taşınmış) sayfalar listelere girmez, burada yalnız sayısı gösterilir. --}}
+    @if($tasinanGos)
+      <div style="font-size:12.5px;color:#6b7280;margin-top:6px;line-height:1.55;">ℹ️ Google, bölümü başka sitemize taşınan {{ $sayi($tasinanSayi) }} sayfayı bu sitede hâlâ gösteriyor (son 4 haftada {{ $sayi($tasinanGos) }} görünme; ör. Bakımeviara'daki kreş fiyat sayfası Bakımevleri'ne yönleniyor). Bu sayfalar listelere alınmadı; Google zamanla asıl siteye geçirir, ziyaretler kaybolmaz.</div>
+    @endif
     @if($yanlisGos)
       <div style="font-size:12.5px;color:#6b7280;margin-top:6px;line-height:1.55;">ℹ️ Google bazı aramalarda eski adreslerimizi (<b>/site/…</b>, <b>/public/…</b>) hâlâ gösteriyor (son 4 haftada {{ $sayi($yanlisGos) }} görünme). Bu adresler doğru sayfaya kalıcı olarak yönlendiriliyor; Google zamanla kendisi düzeltir, yapılacak iş yok.</div>
     @endif

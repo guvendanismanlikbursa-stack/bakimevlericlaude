@@ -10038,6 +10038,20 @@ Metin {standart_fiyat}"])->assertRedirect();
     }
 
     // 18 Kasım 2026: SEO fırsatları - Search Console aranan kelime + sayfa verisinden iş yapılabilir listeler.
+    public function test_fiyat_ve_rehber_liste_sayfalarinin_2_sayfasi_dizine_alinmaz(): void
+    {
+        // 28 Aralık 2026: ?page=2… sayfaları ilk sayfayla aynı başlıkla dizine girip aynı aramada asıl sayfayla yarışıyordu.
+        $il = $this->childFacility->city->slug;
+        foreach (['/site/bakimevleri/fiyat-rehberi/cocuk/'.$il, '/site/bakimevleri/rehber/cocuk/'.$il] as $yol) {
+            $ilk = $this->get($yol)->assertOk()->getContent();
+            $this->assertStringContainsString('<meta name="robots" content="index,follow">', $ilk, $yol);
+            $this->assertStringNotContainsString('– Sayfa', $ilk, $yol);
+            $iki = $this->get($yol.'?page=2')->assertOk()->getContent();
+            $this->assertStringContainsString('<meta name="robots" content="noindex,follow">', $iki, $yol);
+            $this->assertMatchesRegularExpression('#<title>[^<]*– Sayfa 2#u', $iki, $yol);
+        }
+    }
+
     public function test_seo_firsatlari_listeleri_doktor_haric_eski_adres_bilgi(): void
     {
         // 8 Aralık 2026: listeler yalnız hâlâ var olan kurum adreslerini gösterir.
@@ -10046,8 +10060,10 @@ Metin {standart_fiyat}"])->assertRedirect();
         $satir = fn ($sorgu, $sayfa, $tik, $gos, $sira) => ['keys' => [$sorgu, $sayfa], 'clicks' => $tik, 'impressions' => $gos, 'ctr' => $gos ? $tik / $gos : 0, 'position' => $sira];
         $this->mock(\App\Services\GoogleVeriServisi::class, fn ($m) => $m->shouldReceive('aramaKonsolu')->andReturnUsing(fn ($site) => $site !== 'bakimevleri.com' ? [] : [
             // genel arama, www'lu ve www'suz iki satır -> tek satırda birleşir
-            $satir('ankara huzurevi fiyatları', 'https://bakimevleri.com/fiyat-rehberi/yasli-bakim/ankara', 2, 60, 14),
-            $satir('ankara huzurevi fiyatları', 'https://www.bakimevleri.com/fiyat-rehberi/yasli-bakim/ankara/', 0, 40, 16),
+            $satir('ankara kreş fiyatları', 'https://bakimevleri.com/fiyat-rehberi/cocuk/ankara', 2, 60, 14),
+            $satir('ankara kreş fiyatları', 'https://www.bakimevleri.com/fiyat-rehberi/cocuk/ankara/', 0, 40, 16),
+            // 28 Aralık 2026: bölümü başka siteye ait (bakimevibul'a 301 ile giden) sayfa -> listelere girmez, yalnız sayılır
+            $satir('ankara huzurevi fiyatları', 'https://bakimevleri.com/fiyat-rehberi/yasli-bakim/ankara', 0, 70, 12),
             // kurum adıyla arama, ilk sayfada ama tıklanmıyor
             $satir('özel lotus kreş selçuklu', 'https://bakimevleri.com/kurumlar/ozel-lotus-kres', 0, 190, 8.3),
             // 21 Aralık 2026: kurum adı yer adıyla aynı ("Lotus" ilçe gibi) -> genel sayılmaz, kurum adı aramasıdır
@@ -10066,21 +10082,23 @@ Metin {standart_fiyat}"])->assertRedirect();
         $v = app(\App\Support\SeoFirsatlari::class)->cek();
         $x = $v['siteler']['bakimevleri.com'];
         $this->assertCount(1, $x['genel']);
-        $this->assertSame(['ankara huzurevi fiyatları', 100, 2, 14.8], [$x['genel'][0]['sorgu'], $x['genel'][0]['gos'], $x['genel'][0]['tik'], $x['genel'][0]['sira']]);
+        $this->assertSame(['ankara kreş fiyatları', 100, 2, 14.8], [$x['genel'][0]['sorgu'], $x['genel'][0]['gos'], $x['genel'][0]['tik'], $x['genel'][0]['sira']]);
         $this->assertStringContainsString('İlk sayfada değiliz', $x['genel'][0]['oneri']);
         $this->assertSame(['özel lotus kreş selçuklu', 'lotus kreş'], array_column($x['az_tik'], 'sorgu'));
         $this->assertTrue($x['az_tik'][1]['bekliyor']);
-        $this->assertSame(['avrupa ada rehabilitasyon', 'ankara huzurevi fiyatları'], array_column($x['yakin'], 'sorgu'));   // az_tik'tekiler tekrar edilmez
+        $this->assertSame(['avrupa ada rehabilitasyon', 'ankara kreş fiyatları'], array_column($x['yakin'], 'sorgu'));   // az_tik'tekiler tekrar edilmez
         $tum = json_encode($x, JSON_UNESCAPED_UNICODE);
         $this->assertStringNotContainsString('ferhat', $tum);
         $this->assertStringNotContainsString('/uzmanlar/', $tum);
         $this->assertStringNotContainsString('duru', $tum);
         $this->assertSame([1, 486], [$x['yanlis_adres_sayisi'], $x['yanlis_adres_gos']]);
+        $this->assertSame([1, 70], [$x['tasinan_sayisi'], $x['tasinan_gos']]);
+        $this->assertStringNotContainsString('huzurevi', $tum);
 
         $html = view('admin.site-stats._seo_firsat', ['seo' => $v, 'gaSite' => 'hepsi', 'kart' => '', 'h2' => '', 'acik' => '',
             'sayi' => fn ($n) => number_format((float) $n, 0, ',', '.'), 'renk' => ['bakimevleri.com' => '#0b5d8c']])->render();
         $this->assertStringContainsString('SEO Fırsatları', $html);
-        $this->assertStringContainsString('“ankara huzurevi fiyatları”', $html);
+        $this->assertStringContainsString('“ankara kreş fiyatları”', $html);
         $this->assertStringContainsString('beklenen ~', $html);
         $this->assertStringContainsString('486 görünme', $html);
         $this->assertStringContainsString('Yapıldı, sonuç bekleniyor', $html);

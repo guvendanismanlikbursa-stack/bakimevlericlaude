@@ -503,6 +503,11 @@
         </div>
       @endforeach
     </div>
+    {{-- 28 Aralık 2026: bölümler siteler arasında taşındığı için (çocuk → bakimevleri, yaşlı bakım → bakimevibul,
+         rehabilitasyon → bakimeviara) tek bir sitedeki düşüş çoğu zaman diğerine geçiştir; asıl ölçü 3 sitenin toplamı. --}}
+    @if(count($ga['sc']) > 1)
+      <div style="font-size:12.5px;color:#374151;margin:2px 0 8px;line-height:1.55;">Siyah kalın çizgi <b>3 sitenin toplam tıklaması</b>. Her bölümün tek bir sahip sitesi var (çocuk → bakimevleri.com, yaşlı bakım → bakimevibul.com, rehabilitasyon → bakimeviara.com); bir sitede düşüş, diğerinde artış görüyorsanız ziyaretler kaybolmamış, sahip siteye geçmiştir. Gidişatı toplam çizgiden okuyun.</div>
+    @endif
     <div style="height:240px;"><canvas id="ga-sc"></canvas></div>
     <details style="margin-top:12px;" open>
       <summary style="cursor:pointer;font-size:13px;font-weight:800;color:#0b5d8c;">En çok tıklanan aramalar</summary>
@@ -526,6 +531,11 @@
     $seri = [];
     foreach ($siteListe as $s) {
         $seri[] = ['ad' => $s, 'renk' => $renk[$s], 'kisi' => array_map(fn ($g) => $ga['gunluk'][$g][$s]['kisi'] ?? 0, $gunler), 'etk' => array_map(fn ($g) => $ga['gunluk'][$g][$s]['etk'] ?? 0, $gunler)];
+    }
+    // 28 Aralık 2026: 3 site seçiliyken en üstte toplam çizgisi (bölümler siteler arasında taşındığı için gidişat toplamdan okunur).
+    if (count($seri) > 1) {
+        $topla = fn (string $m) => array_map(fn ($i) => array_sum(array_map(fn ($x) => $x[$m][$i], $seri)), array_keys($gunler));
+        array_unshift($seri, ['ad' => '3 site toplam', 'renk' => '#111827', 'kisi' => $topla('kisi'), 'etk' => $topla('etk')]);
     }
     $grafik = [
       'gunler' => array_map(fn ($g) => \Illuminate\Support\Carbon::parse($g)->format('d.m'), $gunler), 'seri' => $seri,
@@ -598,7 +608,7 @@
       type: 'line',
       // 15 Kasım 2026: 3 site seçiliyken her sitenin tıklaması ayrı renkli çizgi; mor kesikli çizgi toplam gösterim.
       data: { labels: G.sc.gun, datasets: (G.sc.site.length > 1
-          ? G.sc.site.map(function (s) { return { label: s.ad + ' tıklama', data: s.tik, borderColor: s.renk, backgroundColor: s.renk, tension: .3, pointRadius: 0, borderWidth: 2, yAxisID: 'y' }; })
+          ? [{ label: '3 site toplam tıklama', data: G.sc.tik, borderColor: '#111827', backgroundColor: '#111827', tension: .3, pointRadius: 0, borderWidth: 3.5, yAxisID: 'y' }].concat(G.sc.site.map(function (s) { return { label: s.ad + ' tıklama', data: s.tik, borderColor: s.renk, backgroundColor: s.renk, tension: .3, pointRadius: 0, borderWidth: 2, yAxisID: 'y' }; }))
           : [{ label: 'Tıklama', data: G.sc.tik, borderColor: '#0b5d8c', backgroundColor: '#0b5d8c22', fill: true, tension: .3, pointRadius: 0, borderWidth: 2, yAxisID: 'y' }])
         .concat([{ label: G.sc.site.length > 1 ? 'Gösterim (3 site toplam)' : 'Gösterim', data: G.sc.gos, borderColor: '#7c3aed', borderDash: [5, 4], tension: .3, pointRadius: 0, borderWidth: 2, yAxisID: 'y2' }]) },
       options: { maintainAspectRatio: false, interaction: { mode: 'index', intersect: false },

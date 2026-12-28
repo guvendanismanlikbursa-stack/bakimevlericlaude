@@ -98,7 +98,16 @@
       ? $placeTitle.' '.$__kisa.' Fiyatları '.$fYil.($__resmi ? ': Resmi Ücret ve '.$fSayi.' Kurum' : ($stats['total'] > 0 ? ': '.$fSayi.' Kurum ve Ücretler' : ''))
       : $placeTitle.' '.$topicTitle.' Fiyatları '.$fYil.($piyasa ? ': Aylık Ortalama '.$pTl($piyasa['ort']) : ($stats['total'] > 0 ? ': '.$fSayi.' Kurum, Ücretler ve Yorumlar' : ''));
 @endphp
-@section('title', $yasBolumu ? $__kreBaslik : $__baslik)
+{{-- 28 Aralık 2026 (Search Console): ?page=2… liste sayfaları ilk sayfayla aynı başlıkla dizine giriyor, aynı aramada
+     onlarca kopya olarak asıl sayfayla yarışıyordu (ör. "bursa kreş fiyatları": 36 sayfa). 2. sayfadan itibaren noindex,follow
+     (kurum bağlantıları izlenmeye devam eder) ve başlığa sayfa numarası. --}}
+@php
+  $__sayfaNo = max(1, (int) request()->query('page', 1));
+@endphp
+@section('title', ($yasBolumu ? $__kreBaslik : $__baslik).($__sayfaNo > 1 ? ' – Sayfa '.$__sayfaNo : ''))
+@if($__sayfaNo > 1)
+  @section('robots_meta', 'noindex,follow')
+@endif
 @section('og_title', $placeTitle.' '.$topicTitle.' Fiyatları '.$fYil)
 @section('meta_description', $yasBolumu ? $__kreAciklama : ($__resmi
   ? $placeTitle.' huzurevi fiyatları '.config('resmi_ucretler.yil').': resmi aylık ücret '.number_format($__resmi['taban'], 0, ',', '.').' – '.number_format($__resmi['tavan'], 0, ',', '.').' TL (KDV hariç). Huzur evi ve yaşlı bakım evi ücretleri'.($stats['total'] > 0 ? ', '.$fSayi.' kurum' : '').'; ücretsiz fiyat isteyin.'

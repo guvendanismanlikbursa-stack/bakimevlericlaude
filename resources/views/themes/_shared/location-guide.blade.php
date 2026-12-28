@@ -43,7 +43,16 @@
       $breadcrumbItems[] = ['name' => $districtName, 'url' => url()->current()];
   }
 @endphp
-@section('title', $seoTitle)
+{{-- 28 Aralık 2026 (Search Console): ?page=2… liste sayfaları ilk sayfayla aynı başlıkla dizine giriyor, aynı aramada
+     onlarca kopya olarak asıl sayfayla yarışıyordu (ör. "bursa kreş fiyatları": 36 sayfa). 2. sayfadan itibaren noindex,follow
+     (kurum bağlantıları izlenmeye devam eder) ve başlığa sayfa numarası. --}}
+@php
+  $__sayfaNo = max(1, (int) request()->query('page', 1));
+@endphp
+@section('title', $seoTitle.($__sayfaNo > 1 ? ' – Sayfa '.$__sayfaNo : ''))
+@if($__sayfaNo > 1)
+  @section('robots_meta', 'noindex,follow')
+@endif
 @section('og_title', $seoTitle)
 @section('meta_description', $__aciklama)
 @section('og_image', seo_og_image($section))
