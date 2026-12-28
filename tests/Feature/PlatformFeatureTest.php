@@ -9934,7 +9934,7 @@ Metin {standart_fiyat}"])->assertRedirect();
             ->assertDontSee('Telefonla ulaşmak isteyen')->assertDontSee('üye olduğunuzda görebilirsiniz')->assertSee('Bu kurumun yetkilisi misiniz?')
             ->assertSee('Son 30 günde ? kez görüntülendi'); // 50'nin altı "?" (25 Aralık 2026)
         $this->withSession(['facility_user_id' => $this->facilityUser->id])->get("/site/{$site}/kurumlar/".$f->slug)->assertOk()
-            ->assertSee('Kurum Performansı')->assertSee('Son 30 gün')->assertSee('Telefonla ulaşmak isteyen');
+            ->assertSee('Kurum Performansı')->assertSee('Son 30 gün')->assertDontSee('Telefonla ulaşmak isteyen'); // 28 Aralık 2026: yetkili de yalnız görüntülenmeyi görür
 
         // 25 Aralık 2026: ücretli üye olmayan her kurumda (sahipli / anlaşmalı / denemede dahil) iletişim sayıları "?" görünür.
         $kilitNotu = 'Telefon, WhatsApp ve yol tarifi sayılarını üye olduğunuzda görebilirsiniz.';
@@ -9942,9 +9942,10 @@ Metin {standart_fiyat}"])->assertRedirect();
             $f->update(array_merge(['is_claimed' => false, 'is_broker_managed' => false, 'is_subscribed' => false, 'trial_started_at' => null, 'trial_ends_at' => null], $durum));
             $this->assertTrue($f->fresh()->iletisimSayilariKilitli(), json_encode(array_keys($durum)));
         }
-        $this->get("/site/{$site}/kurumlar/".$f->slug)->assertOk()->assertSee($kilitNotu);
+        $this->get("/site/{$site}/kurumlar/".$f->slug)->assertOk()->assertDontSee($kilitNotu);
         $this->get('/site/bakimeviara/kurum-panel/panel')->assertOk()->assertSee('Telefon ve WhatsApp sayıları üyelikle açılır.');
-        $this->withSession(['admin_id' => $this->admin->id])->get("/site/{$site}/kurumlar/".$f->slug)->assertOk()->assertSee($kilitNotu);
+        // 28 Aralık 2026: kurum sayfasındaki kartta yönetici de iletişim satırlarını görmez.
+        $this->withSession(['admin_id' => $this->admin->id])->get("/site/{$site}/kurumlar/".$f->slug)->assertOk()->assertDontSee($kilitNotu)->assertDontSee('Yol tarifi alan');
         // Ücretli üye kurum gerçek sayıyı görür.
         $f->update(['is_subscribed' => true, 'subscription_paid_until' => now()->addMonth()]);
         $this->assertFalse($f->fresh()->iletisimSayilariKilitli());

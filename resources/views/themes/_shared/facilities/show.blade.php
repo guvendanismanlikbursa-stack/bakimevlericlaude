@@ -868,9 +868,9 @@
       $perfYetkili = session('admin_id') || (session('facility_user_id') && (int) (\App\Models\FacilityUser::find(session('facility_user_id'))->facility_id ?? 0) === (int) $facility->id);
       $perf = ['pencereler' => $gorunumPencereleri, 'last_updated_at' => $facility->updated_at, 'is_claimed' => $facility->is_claimed, 'claimed_at' => $facility->claimed_at];
       $iletisimKilit = $facility->iletisimSayilariKilitli();
-      $perfSatirlar = $perfYetkili
-          ? ['goruntuleme' => '👁️ Profil görüntüleme', 'telefon' => '📞 Telefonla ulaşmak isteyen', 'whatsapp' => '💬 WhatsApp\'tan yazmak isteyen', 'yol' => '📍 Yol tarifi alan']
-          : ['goruntuleme' => '👁️ Profil görüntüleme'];
+      // 28 Aralık 2026 (kullanıcının talebi): kurum sayfasındaki kartta herkese (yetkili ve yönetici dahil) yalnız
+      // görüntülenme satırı görünür; telefon / WhatsApp / yol tarifi sayıları yalnız kurum panelinde.
+      $perfSatirlar = ['goruntuleme' => '👁️ Profil görüntüleme'];
     @endphp
     @if(true)
     <div class="mt-6 bg-white border border-gray-100 rounded-xl p-5 shadow-sm">
@@ -891,10 +891,7 @@
         @endforeach
       </table>
       {{-- 25 Aralık 2026 (kullanıcının talebi): "Bu kutuyu yalnız kurum yetkilisi görür" yazısı kaldırıldı. --}}
-      @if($perfYetkili && $iletisimKilit)
-        <p class="text-xs text-gray-500 mt-2">🔒 Telefon, WhatsApp ve yol tarifi sayılarını üye olduğunuzda görebilirsiniz.
-          @if(membership_live())<a href="{{ brand_route('pages.membership') }}" style="font-weight:800;color:#0f766e;text-decoration:underline;">Üye olmak için tıklayın</a>@endif</p>
-      @elseif(! $perfYetkili && ! session('facility_user_id'))
+      @if(! $perfYetkili && ! session('facility_user_id'))
         {{-- 25 Aralık 2026: giriş yapmamış yetkili de aile gibi görünür; kendi sayfasına bakan yetkiliyi girişe çağırır. --}}
         <p class="text-xs text-gray-500 mt-2">Bu kurumun yetkilisi misiniz? <a href="{{ brand_route('facility.login') }}" style="font-weight:800;color:#0f766e;text-decoration:underline;">Kurum girişi yapın</a></p>
       @endif
