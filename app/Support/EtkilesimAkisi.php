@@ -51,6 +51,7 @@ class EtkilesimAkisi
         'danisman' => '🧭 Danışman önerisi',
         'basvuru' => '📝 Üyelik / deneme başvurusu',
         'kurum' => '🛠️ Kurum işlemi',
+        'tiklama' => '📞 Ara / WhatsApp düğmesi',
     ];
 
     /** @var array<string, bool> */
@@ -106,7 +107,13 @@ class EtkilesimAkisi
             ->concat($this->isBasvurulari())
             ->concat($this->danismanGonderimleri())
             ->concat($this->basvurular())
-            ->concat($kurumIslemleri ? $this->kurumIslemleri() : []);
+            ->concat($kurumIslemleri ? $this->kurumIslemleri() : [])
+            ->concat($this->tiklamalar());
+
+        // 28 Aralık 2026 (kullanıcının talebi): mesajlar ait oldukları talebin kartında sırasıyla görünür;
+        // talebi listede olan mesaj ayrıca satır olarak yazılmaz.
+        $listedekiTalepler = $satirlar->where('tur', 'teklif')->pluck('talep_id')->filter()->flip();
+        $satirlar = $satirlar->reject(fn ($s) => $s['tur'] === 'mesaj' && isset($listedekiTalepler[$s['talep_id']]))->values();
 
         // 28 Aralık 2026: bir kaynaktan KAYNAK_SINIRI kadar kayıt geldiyse daha fazlası vardır; ekranda "600+" yazılır.
         $sinirli = [];
@@ -260,14 +267,17 @@ class EtkilesimAkisi
             return [];
         }
         $idler = $kayitlar->pluck('id')->all();
-        $teklifler = $this->var('quotes')
-            ? DB::table('quotes')->whereIn('offer_request_id', $idler)->selectRaw('offer_request_id, min(created_at) as ilk, count(*) as adet')->groupBy('offer_request_id')->get()->keyBy('offer_request_id')
+        // 28 Aralık 2026 (kullanıcının talebi): kurumun verdiği teklifler ve karşılıklı mesajlar talebin kartında tam metin görünür.
+        $teklifKayitlari = $this->var('quotes')
+            ? collect(array_chunk($idler, 800))->flatMap(fn ($p) => DB::table('quotes')->whereIn('offer_request_id', $p)->orderBy('created_at')->get())->groupBy('offer_request_id')
             : collect();
-        $kurumMesaj = $this->var('messages')
-            ? DB::table('messages')->whereIn('offer_request_id', $idler)->where('sender_type', 'facility')->selectRaw('offer_request_id, min(created_at) as ilk')->groupBy('offer_request_id')->get()->keyBy('offer_request_id')
+        $mesajKayitlari = $this->var('messages')
+            ? collect(array_chunk($idler, 800))->flatMap(fn ($p) => DB::table('messages')->whereIn('offer_request_id', $p)->orderBy('created_at')->get(['offer_request_id', 'sender_type', 'body', 'created_at']))->groupBy('offer_request_id')
             : collect();
+        $teklifler = $teklifKayitlari->map(fn ($g) => (object) ['ilk' => $g->min('created_at'), 'adet' => $g->count()]);
+        $kurumMesaj = $mesajKayitlari->map(fn ($g) => $g->where('sender_type', 'facility')->isEmpty() ? null : (object) ['ilk' => $g->where('sender_type', 'facility')->min('created_at')])->filter();
 
-        return $kayitlar->map(function ($r) use ($teklifler, $kurumMesaj) {
+        return $kayitlar->map(function ($r) use ($teklifler, $kurumMesaj, $teklifKayitlari, $mesajKayitlari) {
             $ek = array_filter([
                 $this->deger($r, 'patient_name') ? 'Kimin için: '.$r->patient_name : null,
                 $this->deger($r, 'patient_age') ? 'Yaş: '.$r->patient_age : null,
@@ -290,10 +300,29 @@ class EtkilesimAkisi
 
             $iletildi = $this->deger($r, 'sent_to_facility_at');
 
+            // Aile ile kurum arasındaki akış: talep → kuruma iletilme → kurumun teklifleri → karşılıklı mesajlar → sonuç.
+            $akis = [['zaman' => Carbon::parse($r->created_at), 'kim' => 'Aile', 'metin' => 'Talep gönderdi']];
+            if ($iletildi) {
+                $akis[] = ['zaman' => Carbon::parse($iletildi), 'kim' => 'Yönetici', 'metin' => 'Talep kuruma iletildi'];
+            }
+            foreach ($teklifKayitlari[$r->id] ?? [] as $tk) {
+                $fiyat = $this->deger($tk, 'price') ? number_format((float) $tk->price, 0, ',', '.').' TL'.($this->deger($tk, 'price_period') ? ' / '.self::donemYazisi($tk->price_period) : '') : null;
+                $akis[] = ['zaman' => Carbon::parse($tk->created_at), 'kim' => 'Kurum',
+                    'metin' => trim('Teklif verdi'.($fiyat ? ': '.$fiyat : '').($this->deger($tk, 'message') ? "\n".$tk->message : ''))];
+            }
+            $kimler = ['family' => 'Aile', 'guest' => 'Aile', 'facility' => 'Kurum', 'admin' => 'Yönetici'];
+            foreach ($mesajKayitlari[$r->id] ?? [] as $m) {
+                $akis[] = ['zaman' => Carbon::parse($m->created_at), 'kim' => $kimler[$m->sender_type] ?? (string) $m->sender_type, 'metin' => (string) $m->body];
+            }
+            usort($akis, fn ($a, $b) => $a['zaman'] <=> $b['zaman']);
+            if ($islendi) {
+                $akis[] = ['zaman' => null, 'kim' => 'Sonuç', 'metin' => self::durumYazisi($r->status ?? null)];
+            }
+
             return $this->satir('teklif', $r, $r->full_name, $r->phone ?? null, trim(($r->message ?? '').($ek ? "\n".implode(' · ', $ek) : '')), $durum, ($cevapTarihi || $islendi) ? true : false, $cevapTarihi,
                 $this->rota('admin.offer-requests.messages', $r->id) ?? $this->rota('admin.fee-info-requests.index'),
                 $iletildi ? 'Kuruma iletildi · '.Carbon::parse($iletildi)->format('d.m.Y H:i').($islendi ? ' · iletişime geçildi' : '') : ($islendi ? 'İletişime geçildi' : 'Kuruma henüz gönderilmedi'),
-                ! $iletildi && ! $islendi);
+                ! $iletildi && ! $islendi, null, $akis, (int) $r->id);
         })->all();
     }
 
@@ -311,7 +340,7 @@ class EtkilesimAkisi
         $gonderen = ['family' => 'Aileden kuruma', 'guest' => 'Aileden kuruma', 'facility' => 'Kurumdan aileye', 'admin' => 'Yöneticiden'];
 
         return $q->get()->map(fn ($r) => $this->satir('mesaj', $r, $r->full_name, $r->phone, (string) $r->body,
-            $gonderen[$r->sender_type] ?? (string) $r->sender_type, null, null, $this->rota('admin.offer-requests.messages', $r->offer_request_id)))->all();
+            $gonderen[$r->sender_type] ?? (string) $r->sender_type, null, null, $this->rota('admin.offer-requests.messages', $r->offer_request_id), null, false, null, [], (int) $r->offer_request_id))->all();
     }
 
     private function ilgiTalepleri(): array
@@ -520,6 +549,39 @@ class EtkilesimAkisi
         })->all();
     }
 
+    /** 28 Aralık 2026 (kullanıcının talebi): kurum sayfasındaki Ara / WhatsApp düğmesine basılması. */
+    private function tiklamalar(): array
+    {
+        if (! $this->var('facility_engagement_events')) {
+            return [];
+        }
+        $this->kaynakTablo = 'facility_engagement_events';
+        $turler = [
+            'phone_click' => '📞 Kurum sayfasında Ara düğmesine bastı',
+            'whatsapp_click' => '💬 Kurum sayfasında WhatsApp düğmesine bastı',
+            'phone_intent' => '📞 Ara düğmesine bastı (numara kapalı, arama formu açıldı)',
+            'whatsapp_intent' => '💬 WhatsApp düğmesine bastı (numara kapalı, form açıldı)',
+        ];
+        $aileVar = $this->sutun('facility_engagement_events', 'family_user_id') && $this->var('family_users');
+        $q = DB::table('facility_engagement_events as e')->whereIn('e.type', array_keys($turler))
+            ->where('e.created_at', '>=', $this->baslangic)->orderByDesc('e.created_at')->limit(self::KAYNAK_SINIRI);
+        if ($aileVar) {
+            $q->leftJoin('family_users as fu', 'fu.id', '=', 'e.family_user_id')->select('e.id', 'e.facility_id', 'e.type', 'e.created_at', 'fu.name as aile_adi', 'fu.phone as aile_tel');
+        } else {
+            $q->select('e.id', 'e.facility_id', 'e.type', 'e.created_at');
+        }
+        $this->kisitla($q, 'e.facility_id', $aileVar ? 'fu.name' : null, $aileVar ? 'fu.phone' : null, $aileVar ? 'e.family_user_id' : null);
+
+        return $q->get()->map(fn ($r) => $this->satir('tiklama', $r, $r->aile_adi ?? 'Ziyaretçi (giriş yapmamış)', $r->aile_tel ?? null, $turler[$r->type],
+            'Aile kurumla doğrudan iletişime geçmek istedi', null, null, null))->all();
+    }
+
+    private static function donemYazisi(?string $d): string
+    {
+        return ['monthly' => 'aylık', 'month' => 'aylık', 'aylik' => 'aylık', 'yearly' => 'yıllık', 'year' => 'yıllık', 'yillik' => 'yıllık',
+            'daily' => 'günlük', 'gunluk' => 'günlük', 'weekly' => 'haftalık', 'once' => 'tek sefer', 'one_time' => 'tek sefer', 'term' => 'dönemlik'][mb_strtolower((string) $d)] ?? (string) $d;
+    }
+
     // ---------------------------------------------------------------- yardımcılar
 
     private string $kaynakTablo = '';
@@ -628,7 +690,7 @@ class EtkilesimAkisi
      * @param  bool  $gonderilmedi  yönetici bu talebi kuruma henüz göndermedi
      */
     private function satir(string $tur, object $r, ?string $kisi, ?string $telefon, string $icerik, string $durum, ?bool $cevap, $cevapTarihi, ?string $baglanti,
-        ?string $gonderim = null, bool $gonderilmedi = false, ?string $kanal = null): array
+        ?string $gonderim = null, bool $gonderilmedi = false, ?string $kanal = null, array $akis = [], ?int $talepId = null): array
     {
         return [
             'anahtar' => $tur.'-'.$r->id,
@@ -647,6 +709,8 @@ class EtkilesimAkisi
             'gonderim' => $gonderim,
             'gonderilmedi' => $gonderilmedi,
             'kanal' => $kanal,
+            'akis' => $akis,
+            'talep_id' => $talepId,
         ];
     }
 

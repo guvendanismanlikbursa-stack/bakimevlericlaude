@@ -93,7 +93,8 @@ class EngagementController extends Controller
             // bu ikincil analitik yazma basarisiz olsa bile butonun kendi
             // islevini (tel:/wa.me acilmasi) engellememeli.
             try {
-                $facility->engagementEvents()->create(['type' => $data['type']]);
+                // 28 Aralık 2026: giriş yapmış aile bastıysa hangi aile olduğu da kaydedilir.
+                $facility->engagementEvents()->create(['type' => $data['type'], 'family_user_id' => session('family_user_id') ?: null]);
             } catch (\Throwable $e) {
                 \Illuminate\Support\Facades\Log::warning('Iletisim tiklama olayi kaydedilemedi: '.$e->getMessage(), ['facility_id' => $facility->id]);
             }
@@ -135,7 +136,7 @@ class EngagementController extends Controller
             $varMi = $facility->engagementEvents()->where('type', $tur)->where('ip_hash', $ipHash)
                 ->where('created_at', '>=', now()->subDay())->exists();
             if (! $varMi) {
-                $facility->engagementEvents()->create(['type' => $tur, 'ip_hash' => $ipHash]);
+                $facility->engagementEvents()->create(['type' => $tur, 'ip_hash' => $ipHash, 'family_user_id' => session('family_user_id') ?: null]);
             }
         } catch (\Throwable $e) {
             \Illuminate\Support\Facades\Log::warning('Kurum sayfası olayı kaydedilemedi: '.$e->getMessage(), ['facility_id' => $facility->id]);

@@ -87,4 +87,41 @@ class EtkilesimTakibiTest extends TestCase
         $durum = $this->get(route('admin.etkilesim-takibi.index'))->getStatusCode();
         $this->assertNotSame(200, $durum, "Girişsiz açılmamalı ($durum)");
     }
+
+    public function test_aile_ile_kurum_arasindaki_akis_ve_ara_whatsapp_dugmeleri(): void
+    {
+        $aile = DB::table('family_users')->insertGetId(['name' => 'Akış Aile', 'email' => 'akis-aile@example.test', 'phone' => '05447778899',
+            'password' => bcrypt('x'), 'created_at' => now(), 'updated_at' => now()]);
+        $talep = DB::table('offer_requests')->insertGetId(['facility_id' => $this->sahipli->id, 'brand' => 'bakimevibul', 'full_name' => 'Akış Aile',
+            'phone' => '05447778899', 'message' => 'Ücret öğrenmek istiyorum', 'status' => 'pending', 'created_at' => now()->subHours(5), 'updated_at' => now()]);
+        DB::table('quotes')->insert(['offer_request_id' => $talep, 'facility_id' => $this->sahipli->id, 'price' => 45000, 'price_period' => 'monthly',
+            'message' => 'Tek kişilik oda dahil', 'status' => 'pending', 'created_at' => now()->subHours(4), 'updated_at' => now()]);
+        DB::table('messages')->insert([
+            ['offer_request_id' => $talep, 'sender_type' => 'family', 'sender_id' => $aile, 'body' => 'İlaç takibi yapılıyor mu?', 'created_at' => now()->subHours(3), 'updated_at' => now()],
+            ['offer_request_id' => $talep, 'sender_type' => 'facility', 'sender_id' => 1, 'body' => 'Hemşiremiz takip ediyor', 'created_at' => now()->subHours(2), 'updated_at' => now()],
+        ]);
+        DB::table('facility_engagement_events')->insert([
+            ['facility_id' => $this->sahipli->id, 'type' => 'phone_click', 'family_user_id' => $aile, 'created_at' => now()->subHour()],
+            ['facility_id' => $this->sahipli->id, 'type' => 'whatsapp_click', 'family_user_id' => null, 'created_at' => now()->subMinutes(30)],
+            ['facility_id' => $this->sahipli->id, 'type' => 'js_view', 'family_user_id' => null, 'created_at' => now()->subMinutes(20)],
+        ]);
+
+        $html = $this->sayfa(['tur' => 'teklif'])->assertSee('Teklif verdi: 45.000 TL / aylık')->assertSee('Tek kişilik oda dahil')
+            ->assertSee('İlaç takibi yapılıyor mu?')->assertSee('Hemşiremiz takip ediyor')->getContent();
+        $this->assertTrue(strpos($html, 'Tek kişilik oda dahil') < strpos($html, 'İlaç takibi yapılıyor mu?')
+            && strpos($html, 'İlaç takibi yapılıyor mu?') < strpos($html, 'Hemşiremiz takip ediyor'));
+        $this->sayfa(['tur' => 'mesaj'])->assertDontSee('İlaç takibi yapılıyor mu?');
+
+        $this->sayfa(['tur' => 'tiklama'])->assertSee('Kurum sayfasında Ara düğmesine bastı')->assertSee('Akış Aile')
+            ->assertSee('Kurum sayfasında WhatsApp düğmesine bastı')->assertSee('Ziyaretçi (giriş yapmamış)');
+        $this->sayfa(['family_user_id' => $aile, 'tur' => 'tiklama'])->assertSee('Ara düğmesine bastı')->assertDontSee('WhatsApp düğmesine bastı');
+    }
+
+    public function test_ara_dugmesine_giris_yapmis_aile_basinca_kim_oldugu_kaydedilir(): void
+    {
+        $aile = DB::table('family_users')->insertGetId(['name' => 'Kayıt Aile', 'email' => 'kayit-aile@example.test', 'password' => bcrypt('x'),
+            'created_at' => now(), 'updated_at' => now()]);
+        $this->withSession(['family_user_id' => $aile])->post(route('facilities.olay', $this->sahipli->slug), ['tur' => 'arama']);
+        $this->assertSame($aile, (int) DB::table('facility_engagement_events')->where('facility_id', $this->sahipli->id)->where('type', 'phone_click')->value('family_user_id'));
+    }
 }

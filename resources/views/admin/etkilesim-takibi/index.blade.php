@@ -156,6 +156,19 @@
     @if($s['icerik'] !== '')
       <div style="margin-top:6px;font-size:14px;color:#1f2937;white-space:pre-line;overflow-wrap:anywhere;">{{ $s['icerik'] }}</div>
     @endif
+    {{-- 28 Aralık 2026 (kullanıcının talebi): aile ile kurum arasındaki akış baştan sona sırasıyla. --}}
+    @if(count($s['akis'] ?? []) > 1 || collect($s['akis'] ?? [])->contains(fn ($a) => $a['kim'] !== 'Aile'))
+      @php $kimRenk = ['Aile' => '#7c3aed', 'Kurum' => '#0d6e6a', 'Yönetici' => '#6b7280', 'Sonuç' => '#047857']; @endphp
+      <div style="margin-top:8px;border-left:2px solid #e5e7eb;padding-left:10px;display:flex;flex-direction:column;gap:5px;">
+        @foreach($s['akis'] as $a)
+          <div style="font-size:13px;overflow-wrap:anywhere;">
+            <span style="font-weight:800;color:{{ $kimRenk[$a['kim']] ?? '#374151' }};">{{ $a['kim'] }}</span>
+            @if($a['zaman'])<span style="color:#6b7280;">· {{ $a['zaman']->format('d.m.Y H:i') }}</span>@endif
+            <div style="color:#1f2937;white-space:pre-line;">{{ $a['metin'] }}</div>
+          </div>
+        @endforeach
+      </div>
+    @endif
     <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:6px;font-size:13px;">
       {{-- 28 Aralık 2026: kurum statüsüne göre - paneli olan kurumdan cevap beklenir, anlaşmalı / ön kayıtlıda gönderim durumu yazar. --}}
       @if($s['bekleyen'] === 'kurum')
