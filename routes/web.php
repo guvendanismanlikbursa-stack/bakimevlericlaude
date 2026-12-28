@@ -548,6 +548,8 @@ Route::prefix('admin')->name('admin.')->group(function () {
         // 25 Ekim 2026: kurum ve doktor sitesi satış takibi.
         // 27 Aralık 2026: ailelerin en çok 360° tur istediği kurumlar.
         Route::get('/tur-talepleri', [\App\Http\Controllers\Admin\SanalTurTalepController::class, 'index'])->name('tur-talepleri.index');
+        // 28 Aralık 2026: kurum ve ailelerin bütün etkileşimleri tek sayfada.
+        Route::get('/etkilesim-takibi', [\App\Http\Controllers\Admin\EtkilesimTakibiController::class, 'index'])->name('etkilesim-takibi.index');
         // 28 Aralık 2026 (Elitokullar'dan taşındı): tur istatistikleri (turlu kurumlar listesi + kurum ayrıntısı).
         Route::get('/tur-istatistikleri', [\App\Http\Controllers\Admin\TurIstatistikController::class, 'index'])->name('tur-istatistikleri.index');
         Route::get('/tur-istatistikleri/{slug}', [\App\Http\Controllers\Admin\TurIstatistikController::class, 'show'])->where('slug', '[a-z0-9-]+')->name('tur-istatistikleri.show');

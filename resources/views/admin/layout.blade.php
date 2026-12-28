@@ -115,6 +115,8 @@
              ayni tarihli yorum). routeIs'e her iki eski route grubu da
              dahil edildi ki o sayfalardan birine (ör. mesajlari incele alt
              sayfasi) girildiginde menude bu link hala aktif gorunsun. --}}
+        {{-- 28 Aralık 2026: bütün talep, randevu, soru, mesaj ve yorumlar tek akışta. --}}
+        <a href="{{ route('admin.etkilesim-takibi.index') }}" class="block px-3 py-2 rounded-lg hover:bg-gray-800 {{ request()->routeIs('admin.etkilesim-takibi.*') ? 'bg-gray-700 text-white' : '' }}">🔎 Etkileşim Takibi</a>
         <a href="{{ route('admin.fee-info-requests.index') }}" class="flex items-center justify-between px-3 py-2 rounded-lg hover:bg-gray-800 {{ request()->routeIs('admin.fee-info-requests.*') || request()->routeIs('admin.offer-requests.*') || request()->routeIs('admin.facility-interest-leads.*') ? 'bg-gray-700 text-white' : '' }}"><span>Ücret ve Bilgi Talepleri</span>@if($newFeeInfoRequestsCount > 0)<span class="bg-orange-500 text-white text-xs font-bold px-2 py-0.5 rounded-full">{{ $newFeeInfoRequestsCount }}</span>@endif</a>
         <a href="{{ route('admin.visit-requests.index') }}" class="block px-3 py-2 rounded-lg hover:bg-gray-800 {{ request()->routeIs('admin.visit-requests.*') ? 'bg-gray-700 text-white' : '' }}">Ziyaret Talepleri</a>
         <a href="{{ route('admin.visit-service.index') }}" class="flex items-center justify-between px-3 py-2 rounded-lg hover:bg-gray-800 {{ request()->routeIs('admin.visit-service.*') ? 'bg-gray-700 text-white' : '' }}"><span>Yakınımı Ziyaret Et Talepleri</span>@if($newVisitServiceRequestsCount > 0)<span class="bg-orange-500 text-white text-xs font-bold px-2 py-0.5 rounded-full">{{ $newVisitServiceRequestsCount }}</span>@endif</a>

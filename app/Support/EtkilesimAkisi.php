@@ -1,0 +1,537 @@
+<?php
+
+namespace App\Support;
+
+use App\Models\Facility;
+use Illuminate\Support\Carbon;
+use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
+
+/**
+ * 28 Aralık 2026 (kullanıcının talebi): "Etkileşim Takibi" - sitedeki kurum/okul ve aile/veli arasındaki her türlü
+ * kaydı (teklif talebi, talep mesajları, bilgi talebi, ziyaret/randevu, soru, yorum, 360° tur isteği, bursluluk ve iş
+ * başvurusu, danışman önerisi, üyelik/deneme başvurusu, kurumun kendi işlemleri) tek akışta toplar.
+ *
+ * Yalnız OKUR: hiçbir kaydı değiştirmez, bildirim göndermez. Tablo veya sütun yoksa o kaynak sessizce atlanır;
+ * böylece aynı sınıf Bakımevleri'nde de kullanılabilir. Her kaynaktan en çok KAYNAK_SINIRI kayıt alınır.
+ */
+class EtkilesimAkisi
+{
+    public const KAYNAK_SINIRI = 600;
+
+    public const GECIKME_SAAT = 48;
+
+    public const TURLER = [
+        'teklif' => '💬 Teklif / ücret talebi',
+        'mesaj' => '✉️ Talep mesajı',
+        'ilgi' => '📋 Bilgi talebi',
+        'ziyaret' => '📅 Ziyaret / randevu',
+        'soru' => '❓ Soru',
+        'yorum' => '⭐ Yorum',
+        'tur' => '🌐 360° tur isteği',
+        'burs' => '🎓 Bursluluk başvurusu',
+        'is' => '👔 İş başvurusu',
+        'danisman' => '🧭 Danışman önerisi',
+        'basvuru' => '📝 Üyelik / deneme başvurusu',
+        'kurum' => '🛠️ Kurum işlemi',
+    ];
+
+    /** @var array<string, bool> */
+    private array $tabloVar = [];
+
+    /** @var array<string, array<int, string>> */
+    private array $sutunlar = [];
+
+    /** @var array<int, int>|null  null = kurum kısıtı yok */
+    private ?array $kurumIdleri = null;
+
+    private ?string $telefonDeseni = null;
+
+    private ?int $aileId = null;
+
+    private ?string $arama = null;
+
+    /** @var array<int, int> */
+    private array $aramaKurumIdleri = [];
+
+    private Carbon $baslangic;
+
+    /**
+     * @param  array{tur?: ?string, kurum_turu?: ?string, facility_id?: ?int, telefon?: ?string, family_user_id?: ?int, gun?: ?int, q?: ?string, cevapsiz?: bool}  $f
+     * @return array{satirlar: Collection, sayilar: array<string, int>, geciken: int, cevapsiz: int, kurumlar: Collection}
+     */
+    public function getir(array $f): array
+    {
+        $gun = (int) ($f['gun'] ?? 30);
+        $this->baslangic = $gun > 0 ? now()->subDays($gun)->startOfDay() : Carbon::create(2000, 1, 1);
+        $this->kurumIdleri = $this->kurumKisiti($f);
+        $this->telefonDeseni = $this->telefonDeseni($f['telefon'] ?? null);
+        $this->aileId = ! empty($f['family_user_id']) ? (int) $f['family_user_id'] : null;
+        $q = trim((string) ($f['q'] ?? ''));
+        $this->arama = $q !== '' ? mb_substr($q, 0, 80) : null;
+        $this->aramaKurumIdleri = $this->arama
+            ? Facility::withTrashed()->where('name', 'like', '%'.$this->arama.'%')->limit(300)->pluck('id')->all()
+            : [];
+
+        // Kurum işlemleri (admin olayları) çok sayıda olabildiği için yalnız tek kurum seçiliyken ya da tür olarak seçilince gelir.
+        $kurumIslemleri = ! empty($f['facility_id']) || ($f['tur'] ?? null) === 'kurum';
+
+        $satirlar = collect()
+            ->concat($this->teklifler())
+            ->concat($this->mesajlar())
+            ->concat($this->ilgiTalepleri())
+            ->concat($this->ziyaretler())
+            ->concat($this->bakimTakipTalepleri())
+            ->concat($this->sorular())
+            ->concat($this->yorumlar())
+            ->concat($this->turIstekleri())
+            ->concat($this->bursBasvurulari())
+            ->concat($this->isBasvurulari())
+            ->concat($this->danismanGonderimleri())
+            ->concat($this->basvurular())
+            ->concat($kurumIslemleri ? $this->kurumIslemleri() : []);
+
+        $kurumlar = $this->kurumBilgileri($satirlar->pluck('facility_id')->filter()->unique()->all());
+        $satirlar = $satirlar
+            ->filter(fn ($s) => ! $s['facility_id'] || ! str_starts_with((string) ($kurumlar[$s['facility_id']]->name ?? ''), 'QATEST'))
+            ->map(function ($s) {
+                $s['geciken'] = $s['cevap'] === false && $s['tarih']->lt(now()->subHours(self::GECIKME_SAAT));
+
+                return $s;
+            })
+            ->sortByDesc(fn ($s) => $s['tarih']->getTimestamp())
+            ->values();
+
+        $sayilar = array_fill_keys(array_keys(self::TURLER), 0);
+        foreach ($satirlar as $s) {
+            $sayilar[$s['tur']]++;
+        }
+        $geciken = $satirlar->whereStrict('geciken', true)->count();
+        // whereStrict: cevabı beklenmeyen kayıtlarda (yorum, tur isteği) değer null'dur, false sayılmamalı.
+        $cevapsiz = $satirlar->whereStrict('cevap', false)->count();
+
+        if (! empty($f['tur']) && isset(self::TURLER[$f['tur']])) {
+            $satirlar = $satirlar->where('tur', $f['tur'])->values();
+        }
+        if (! empty($f['cevapsiz'])) {
+            $satirlar = $satirlar->whereStrict('cevap', false)->values();
+        }
+
+        return compact('satirlar', 'sayilar', 'geciken', 'cevapsiz', 'kurumlar');
+    }
+
+    /** Kurumun sitedeki durumu: üye / deneme / sahipli / anlaşmalı / ön kayıtlı. */
+    public static function kurumDurumu(?object $k): array
+    {
+        if (! $k) {
+            return ['etiket' => 'Silinmiş kurum', 'renk' => '#6b7280'];
+        }
+        $bugun = now()->toDateString();
+        if (! empty($k->is_subscribed) && ! empty($k->subscription_paid_until) && substr((string) $k->subscription_paid_until, 0, 10) >= $bugun) {
+            return ['etiket' => 'Üye', 'renk' => '#0d6e6a'];
+        }
+        if (! empty($k->trial_ends_at) && Carbon::parse($k->trial_ends_at)->isFuture()) {
+            return ['etiket' => 'Denemede', 'renk' => '#b45309'];
+        }
+        if (! empty($k->is_broker_managed)) {
+            return ['etiket' => 'Anlaşmalı', 'renk' => '#1d4ed8'];
+        }
+        if (! empty($k->is_claimed)) {
+            return ['etiket' => 'Sahipli', 'renk' => '#7c3aed'];
+        }
+
+        return ['etiket' => 'Ön kayıtlı', 'renk' => '#6b7280'];
+    }
+
+    // ---------------------------------------------------------------- kaynaklar
+
+    private function teklifler(): array
+    {
+        if (! $this->var('offer_requests')) {
+            return [];
+        }
+        $q = $this->sorgu('offer_requests', 'full_name', 'phone');
+        if ($this->sutun('offer_requests', 'deleted_at')) {
+            $q->whereNull('deleted_at');
+        }
+        $kayitlar = $q->get();
+        if ($kayitlar->isEmpty()) {
+            return [];
+        }
+        $idler = $kayitlar->pluck('id')->all();
+        $teklifler = $this->var('quotes')
+            ? DB::table('quotes')->whereIn('offer_request_id', $idler)->selectRaw('offer_request_id, min(created_at) as ilk, count(*) as adet')->groupBy('offer_request_id')->get()->keyBy('offer_request_id')
+            : collect();
+        $kurumMesaj = $this->var('messages')
+            ? DB::table('messages')->whereIn('offer_request_id', $idler)->where('sender_type', 'facility')->selectRaw('offer_request_id, min(created_at) as ilk')->groupBy('offer_request_id')->get()->keyBy('offer_request_id')
+            : collect();
+
+        return $kayitlar->map(function ($r) use ($teklifler, $kurumMesaj) {
+            $ek = array_filter([
+                $this->deger($r, 'patient_name') ? 'Kimin için: '.$r->patient_name : null,
+                $this->deger($r, 'patient_age') ? 'Yaş: '.$r->patient_age : null,
+                $this->deger($r, 'needed_from') ? 'Başlangıç: '.$r->needed_from : null,
+                ($this->deger($r, 'budget_min') || $this->deger($r, 'budget_max')) ? 'Bütçe: '.trim(($r->budget_min ?? '').' – '.($r->budget_max ?? ''), ' –') : null,
+            ]);
+            $t = $teklifler[$r->id] ?? null;
+            $m = $kurumMesaj[$r->id] ?? null;
+            $cevapTarihi = collect([$t->ilk ?? null, $m->ilk ?? null])->filter()->min();
+            // Bakımevleri: yönetici aileyle görüştüğünde talep "contacted" olur; bu da cevap sayılır.
+            $islendi = ! in_array((string) ($r->status ?? ''), ['', 'new', 'pending', 'yeni'], true);
+            if ($cevapTarihi) {
+                $durum = 'Kurum cevap verdi'.($t ? " ({$t->adet} teklif)" : '');
+            } elseif ($islendi) {
+                $cevapTarihi = $r->updated_at ?? null;
+                $durum = 'İletişime geçildi';
+            } else {
+                $durum = ($this->deger($r, 'sent_to_facility_at') || ! $this->sutun('offer_requests', 'sent_to_facility_at')) ? 'Kuruma iletildi, cevap yok' : 'Kuruma henüz iletilmedi';
+            }
+
+            return $this->satir('teklif', $r, $r->full_name, $r->phone ?? null, trim(($r->message ?? '').($ek ? "\n".implode(' · ', $ek) : '')), $durum, ($cevapTarihi || $islendi) ? true : false, $cevapTarihi,
+                $this->rota('admin.offer-requests.messages', $r->id) ?? $this->rota('admin.fee-info-requests.index'));
+        })->all();
+    }
+
+    private function mesajlar(): array
+    {
+        if (! $this->var('messages') || ! $this->var('offer_requests')) {
+            return [];
+        }
+        $q = DB::table('messages as m')->join('offer_requests as o', 'o.id', '=', 'm.offer_request_id')
+            ->where('m.created_at', '>=', $this->baslangic)
+            ->select('m.id', 'm.offer_request_id', 'm.sender_type', 'm.body', 'm.created_at', 'o.facility_id', 'o.full_name', 'o.phone')
+            ->orderByDesc('m.created_at')->limit(self::KAYNAK_SINIRI);
+        $this->kisitla($q, 'o.facility_id', 'o.full_name', 'o.phone', $this->sutun('offer_requests', 'family_user_id') ? 'o.family_user_id' : null);
+        $gonderen = ['family' => 'Aileden kuruma', 'guest' => 'Aileden kuruma', 'facility' => 'Kurumdan aileye', 'admin' => 'Yöneticiden'];
+
+        return $q->get()->map(fn ($r) => $this->satir('mesaj', $r, $r->full_name, $r->phone, (string) $r->body,
+            $gonderen[$r->sender_type] ?? (string) $r->sender_type, null, null, $this->rota('admin.offer-requests.messages', $r->offer_request_id)))->all();
+    }
+
+    private function ilgiTalepleri(): array
+    {
+        if (! $this->var('facility_interest_leads')) {
+            return [];
+        }
+        $kaynak = ['form' => 'Bilgi formu', 'benzer' => 'Benzer kuruma önerildi', 'soru' => 'Soru formundan', 'sohbet' => 'Canlı sohbetten iletildi',
+            'arama' => 'Telefonla aranmak istedi', 'whatsapp' => 'WhatsApp\'tan yazmak istedi'];
+
+        return $this->sorgu('facility_interest_leads', 'full_name', 'phone')->get()->map(function ($r) use ($kaynak) {
+            $goruldu = $this->deger($r, 'kurum_goruldu_at');
+            $islem = $this->deger($r, 'admin_islem_at');
+            $durum = $goruldu ? 'Kurum gördü' : ($islem ? 'Yönetici işlem yaptı' : ($this->deger($r, 'sent_to_facility_at') ? 'Kuruma iletildi, görülmedi' : 'Bekliyor'));
+            $icerik = trim(($kaynak[$r->source ?? ''] ?? ($r->source ?? '')).($r->message ? ': '.$r->message : ''), ': ');
+
+            return $this->satir('ilgi', $r, $r->full_name, $r->phone, $icerik, $durum, ($goruldu || $islem) ? true : false, $goruldu ?: $islem,
+                $this->rota('admin.fee-info-requests.index') ?? $this->rota('admin.facility-interest-leads.index'));
+        })->all();
+    }
+
+    private function ziyaretler(): array
+    {
+        if (! $this->var('visit_requests')) {
+            return [];
+        }
+        $tur = ['kontenjan' => 'Boş yer soruldu', 'visit' => 'Ziyaret', 'ziyaret' => 'Ziyaret', 'call' => 'Arama'];
+
+        return $this->sorgu('visit_requests', 'full_name', 'phone')->get()->map(function ($r) use ($tur) {
+            $tarih = trim(($r->preferred_day ?? '').' '.($r->preferred_time ?? ''));
+            $icerik = trim(($tur[$r->type ?? ''] ?? 'Ziyaret talebi').($tarih ? " · İstenen: {$tarih}" : '').($r->message ? "\n".$r->message : ''));
+            $bekliyor = in_array((string) ($r->status ?? ''), ['', 'pending', 'new', 'yeni'], true);
+
+            return $this->satir('ziyaret', $r, $r->full_name, $r->phone, $icerik, $bekliyor ? 'Cevap bekliyor' : 'Durum: '.$r->status,
+                ! $bekliyor, $bekliyor ? null : ($r->updated_at ?? null), $this->rota('admin.visit-requests.index'));
+        })->all();
+    }
+
+    /** Bakımevleri: evde/kurumda bakım takip ziyareti talepleri. */
+    private function bakimTakipTalepleri(): array
+    {
+        if (! $this->var('visit_service_requests')) {
+            return [];
+        }
+
+        return $this->sorgu('visit_service_requests', 'patient_name', 'phone')->get()->map(fn ($r) => $this->satir('ziyaret', $r, $r->patient_name, $r->phone ?? null,
+            trim('Bakım takip ziyareti talebi'.($this->deger($r, 'patient_age') ? ' · Yaş: '.$r->patient_age : '').($this->deger($r, 'desired_frequency') ? ' · Sıklık: '.$r->desired_frequency : '')
+                .($this->deger($r, 'patient_condition') ? "\n".$r->patient_condition : '')),
+            'Durum: '.($r->status ?? '—'), null, $r->admin_reviewed_at ?? null, null))->all();
+    }
+
+    private function sorular(): array
+    {
+        if (! $this->var('facility_questions')) {
+            return [];
+        }
+
+        return $this->sorgu('facility_questions', 'asker_name', null)->get()->map(function ($r) {
+            $cevap = $this->deger($r, 'answered_at');
+
+            return $this->satir('soru', $r, $r->asker_name, null, trim((string) $r->question.($r->answer ? "\n↳ Cevap: ".$r->answer : '')),
+                $cevap ? 'Cevaplandı' : 'Cevap bekliyor', $cevap ? true : false, $cevap, $this->rota('admin.questions.index'));
+        })->all();
+    }
+
+    private function yorumlar(): array
+    {
+        if (! $this->var('facility_reviews')) {
+            return [];
+        }
+
+        return $this->sorgu('facility_reviews', 'reviewer_name', 'reviewer_phone')->get()->map(function ($r) {
+            $yanit = $this->deger($r, 'facility_replied_at');
+            $durum = ['approved' => 'Yayında', 'rejected' => 'Reddedildi', 'pending' => 'Onay bekliyor'][$r->status ?? ''] ?? (string) ($r->status ?? '');
+
+            return $this->satir('yorum', $r, $r->reviewer_name, $r->reviewer_phone ?? null,
+                str_repeat('★', (int) ($r->rating ?? 0)).' '.($r->body ?? '').($this->deger($r, 'facility_reply') ? "\n↳ Kurumun yanıtı: ".$r->facility_reply : ''),
+                $durum.($yanit ? ' · kurum yanıtladı' : ''), null, $yanit, $this->rota('admin.reviews.index'));
+        })->all();
+    }
+
+    private function turIstekleri(): array
+    {
+        if (! $this->var('sanal_tur_talepleri')) {
+            return [];
+        }
+
+        return $this->sorgu('sanal_tur_talepleri', null, 'telefon')->get()->map(fn ($r) => $this->satir('tur', $r, null, $r->telefon ?? null,
+            ($r->telefon ?? null) ? 'Tur eklenince aranmak istiyor' : 'Telefon bırakmadı', $this->deger($r, 'bildirildi_at') ? 'Bildirildi' : '—',
+            null, null, $this->rota('admin.tur-talepleri.index')))->all();
+    }
+
+    private function bursBasvurulari(): array
+    {
+        if (! $this->var('scholarship_applications')) {
+            return [];
+        }
+
+        return $this->sorgu('scholarship_applications', 'guardian_name', 'phone')->get()->map(function ($r) {
+            $bekliyor = in_array((string) ($r->status ?? ''), ['', 'pending', 'new', 'yeni'], true);
+
+            return $this->satir('burs', $r, $r->guardian_name, $r->phone, 'Öğrenci: '.($r->student_name ?? '—').($r->student_class ? ' · '.$r->student_class : ''),
+                $bekliyor ? 'Okul aramadı' : 'Durum: '.$r->status, ! $bekliyor, $bekliyor ? null : ($r->updated_at ?? null), null);
+        })->all();
+    }
+
+    private function isBasvurulari(): array
+    {
+        if (! $this->var('job_applications')) {
+            return [];
+        }
+
+        return $this->sorgu('job_applications', 'applicant_name', 'applicant_phone')->get()->map(function ($r) {
+            $iletildi = $this->deger($r, 'forwarded_at');
+
+            return $this->satir('is', $r, $r->applicant_name, $r->applicant_phone ?? null,
+                trim(($r->desired_position ?? '').($r->experience ? ' · Deneyim: '.$r->experience : ''), ' ·'), $iletildi ? 'Kuruma iletildi' : 'İletilmedi', null, $iletildi, null);
+        })->all();
+    }
+
+    private function danismanGonderimleri(): array
+    {
+        foreach (['advisor_request_sends' => ['advisor_requests', 'advisor_request_id'], 'care_advisor_lead_sends' => ['care_advisor_leads', 'care_advisor_lead_id']] as $gonderim => [$ana, $anahtar]) {
+            if ($this->var($gonderim) && $this->var($ana)) {
+                $q = DB::table($gonderim.' as s')->join($ana.' as a', 'a.id', '=', 's.'.$anahtar)
+                    ->where('s.created_at', '>=', $this->baslangic)
+                    ->select('s.id', 's.facility_id', 's.created_at', 'a.name', 'a.phone', $this->sutun($ana, 'note') ? 'a.note' : DB::raw('null as note'),
+                        $this->sutun($ana, 'level') ? 'a.level' : DB::raw('null as level'))
+                    ->orderByDesc('s.created_at')->limit(self::KAYNAK_SINIRI);
+                $this->kisitla($q, 's.facility_id', 'a.name', 'a.phone', null);
+                $satirlar[] = $q->get()->map(fn ($r) => $this->satir('danisman', $r, $r->name, $r->phone,
+                    trim('Danışman bu kurumu önerdi'.($r->level ? ' · '.$r->level : '').($r->note ? "\n".$r->note : '')), 'Kuruma gönderildi', null, null,
+                    $this->rota('admin.egitim-danismani.index') ?? $this->rota('admin.care-advisor-leads.index')))->all();
+            }
+        }
+
+        return array_merge(...($satirlar ?? [[]]));
+    }
+
+    private function basvurular(): array
+    {
+        $sonuc = [];
+        if ($this->var('membership_applications')) {
+            $sonuc = $this->sorgu('membership_applications', 'contact_name', 'phone')->get()->map(fn ($r) => $this->satir('basvuru', $r, $r->contact_name, $r->phone,
+                'Üyelik başvurusu'.($r->note ? ': '.$r->note : ''), 'Durum: '.($r->status ?? '—'), null, $r->contacted_at ?? null, $this->rota('admin.uyelik-basvurulari.index')))->all();
+        }
+        if ($this->var('facility_claims')) {
+            $q = $this->sorgu('facility_claims', 'applicant_name', 'applicant_phone');
+            if ($this->sutun('facility_claims', 'deleted_at')) {
+                $q->whereNull('deleted_at');
+            }
+            $sonuc = array_merge($sonuc, $q->get()->map(fn ($r) => $this->satir('basvuru', $r, $r->applicant_name, $r->applicant_phone,
+                'Deneme / sahiplenme başvurusu'.($r->note ? ': '.$r->note : ''), 'Durum: '.($r->status ?? '—'), null, $r->reviewed_at ?? null, $this->rota('admin.claims.index')))->all());
+        }
+
+        return $sonuc;
+    }
+
+    private function kurumIslemleri(): array
+    {
+        if (! $this->var('admin_events') || $this->telefonDeseni || $this->aileId) {
+            return [];
+        }
+        $q = DB::table('admin_events')->where('entity_type', 'Facility')->where('created_at', '>=', $this->baslangic)
+            ->orderByDesc('created_at')->limit(self::KAYNAK_SINIRI);
+        if ($this->kurumIdleri !== null) {
+            $q->whereIn('entity_id', $this->kurumIdleri ?: [0]);
+        }
+        if ($this->arama) {
+            $q->whereIn('entity_id', $this->aramaKurumIdleri ?: [0]);
+        }
+
+        return $q->get()->map(function ($r) {
+            $r->facility_id = $r->entity_id;
+            $detay = json_decode((string) $r->detail_json, true) ?: [];
+            $ozet = collect($detay)->map(fn ($v, $k) => $k.': '.(is_scalar($v) ? $v : json_encode($v, JSON_UNESCAPED_UNICODE)))->take(6)->implode(' · ');
+
+            return $this->satir('kurum', $r, $r->admin_id ? 'Yönetici' : 'Kurum yetkilisi', null, str_replace('_', ' ', (string) $r->event_type).($ozet ? "\n".mb_substr($ozet, 0, 400) : ''),
+                '—', null, null, $this->rota('admin.audit-log.index'));
+        })->all();
+    }
+
+    // ---------------------------------------------------------------- yardımcılar
+
+    private function sorgu(string $tablo, ?string $adSutunu, ?string $telSutunu)
+    {
+        $q = DB::table($tablo)->where('created_at', '>=', $this->baslangic)->orderByDesc('created_at')->limit(self::KAYNAK_SINIRI);
+        $this->kisitla($q, 'facility_id', $adSutunu && $this->sutun($tablo, $adSutunu) ? $adSutunu : null,
+            $telSutunu && $this->sutun($tablo, $telSutunu) ? $telSutunu : null, $this->sutun($tablo, 'family_user_id') ? 'family_user_id' : null);
+
+        return $q;
+    }
+
+    private function kisitla($q, string $kurumSutunu, ?string $adSutunu, ?string $telSutunu, ?string $aileSutunu): void
+    {
+        if ($this->kurumIdleri !== null) {
+            $q->whereIn($kurumSutunu, $this->kurumIdleri ?: [0]);
+        }
+        if ($this->telefonDeseni || $this->aileId) {
+            $q->where(function ($w) use ($telSutunu, $aileSutunu) {
+                $bos = true;
+                if ($this->telefonDeseni && $telSutunu) {
+                    $w->orWhere($telSutunu, 'like', $this->telefonDeseni);
+                    $bos = false;
+                }
+                if ($this->aileId && $aileSutunu) {
+                    $w->orWhere($aileSutunu, $this->aileId);
+                    $bos = false;
+                }
+                if ($bos) {
+                    $w->whereRaw('1 = 0');
+                }
+            });
+        }
+        if ($this->arama) {
+            $q->where(function ($w) use ($kurumSutunu, $adSutunu, $telSutunu) {
+                $w->whereIn($kurumSutunu, $this->aramaKurumIdleri ?: [0]);
+                if ($adSutunu) {
+                    $w->orWhere($adSutunu, 'like', '%'.$this->arama.'%');
+                }
+                if ($telSutunu && ($desen = $this->telefonDeseni($this->arama))) {
+                    $w->orWhere($telSutunu, 'like', $desen);
+                }
+            });
+        }
+        if ($adSutunu) {
+            $q->where(fn ($w) => $w->whereNull($adSutunu)->orWhere($adSutunu, 'not like', 'QATEST%'));
+        }
+    }
+
+    /** @return array<int, int>|null */
+    private function kurumKisiti(array $f): ?array
+    {
+        if (! empty($f['facility_id'])) {
+            return [(int) $f['facility_id']];
+        }
+        $tur = $f['kurum_turu'] ?? 'calisan';
+        if ($tur === 'hepsi') {
+            return null;
+        }
+        $s = fn (string $c) => Schema::hasColumn('facilities', $c);
+        $uye = fn ($q) => $q->where('is_subscribed', true)->whereDate('subscription_paid_until', '>=', now()->toDateString());
+        $q = Facility::withTrashed()->select('id');
+        match ($tur) {
+            'uye' => $uye($q),
+            'deneme' => $q->where('trial_ends_at', '>', now()),
+            'sahipli' => $q->where('is_claimed', true),
+            'anlasmali' => $s('is_broker_managed') ? $q->where('is_broker_managed', true) : $q->whereRaw('1 = 0'),
+            // Varsayılan: sitenin birlikte çalıştığı kurumlar (üye, denemede, sahipli, anlaşmalı).
+            default => $q->where(function ($w) use ($uye, $s) {
+                $w->where(fn ($x) => $uye($x))->orWhere('trial_ends_at', '>', now())->orWhere('is_claimed', true);
+                if ($s('is_broker_managed')) {
+                    $w->orWhere('is_broker_managed', true);
+                }
+            }),
+        };
+
+        return $q->pluck('id')->map(fn ($i) => (int) $i)->all();
+    }
+
+    private function kurumBilgileri(array $idler): Collection
+    {
+        if (! $idler) {
+            return collect();
+        }
+        $sutunlar = array_values(array_filter(['id', 'name', 'slug', 'is_subscribed', 'subscription_paid_until', 'trial_ends_at', 'is_claimed', 'is_broker_managed', 'deleted_at'],
+            fn ($c) => Schema::hasColumn('facilities', $c)));
+
+        return collect(array_chunk($idler, 800))->flatMap(fn ($p) => DB::table('facilities')->whereIn('id', $p)->get($sutunlar))->keyBy('id');
+    }
+
+    /** "0532 123 45 67" → "%5%3%2%1%2%3%4%5%6%7%" (boşluk/tire/parantez farkı olsa da eşleşir). */
+    private function telefonDeseni(?string $tel): ?string
+    {
+        $rakam = preg_replace('/\D/', '', (string) $tel);
+        if (strlen($rakam) < 7) {
+            return null;
+        }
+
+        return '%'.implode('%', str_split(substr($rakam, -10))).'%';
+    }
+
+    private function satir(string $tur, object $r, ?string $kisi, ?string $telefon, string $icerik, string $durum, ?bool $cevap, $cevapTarihi, ?string $baglanti): array
+    {
+        return [
+            'anahtar' => $tur.'-'.$r->id,
+            'tur' => $tur,
+            'tarih' => Carbon::parse($r->created_at),
+            'facility_id' => isset($r->facility_id) ? (int) $r->facility_id : null,
+            'kisi' => $kisi ? trim($kisi) : null,
+            'telefon' => $telefon ? trim($telefon) : null,
+            'icerik' => mb_substr(trim($icerik), 0, 1500),
+            'durum' => $durum,
+            'cevap' => $cevap,
+            'cevap_tarihi' => $cevapTarihi ? Carbon::parse($cevapTarihi) : null,
+            'baglanti' => $baglanti,
+        ];
+    }
+
+    private function rota(string $ad, $param = null): ?string
+    {
+        if (! \Illuminate\Support\Facades\Route::has($ad)) {
+            return null;
+        }
+        try {
+            return $param === null ? route($ad) : route($ad, $param);
+        } catch (\Throwable) {
+            return null;
+        }
+    }
+
+    private function var(string $tablo): bool
+    {
+        return $this->tabloVar[$tablo] ??= Schema::hasTable($tablo);
+    }
+
+    private function sutun(string $tablo, string $sutun): bool
+    {
+        $this->sutunlar[$tablo] ??= Schema::getColumnListing($tablo);
+
+        return in_array($sutun, $this->sutunlar[$tablo], true);
+    }
+
+    private function deger(object $r, string $alan)
+    {
+        return $r->{$alan} ?? null;
+    }
+}
