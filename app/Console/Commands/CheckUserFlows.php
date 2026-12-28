@@ -865,6 +865,9 @@ class CheckUserFlows extends Command
             return;
         }
 
+        // 28 Aralık 2026: üye olmayan kuruma giden bildirimde ailenin adı yazılmıyor (27 Aralık mantık denetimi),
+        // bu yüzden bildirim metindeki addan değil, gönderim anından sonra bu kurum hesabına düşen kayıttan aranır.
+        $baslangic = now()->subSecond();
         $resp = $client->asForm()->post("{$baseUrl}/kurumlar/{$claimedSlug}/ziyaret-talebi", [
             '_token' => $token,
             'full_name' => 'QATEST Daily Ziyaretçi',
@@ -889,15 +892,18 @@ class CheckUserFlows extends Command
             // VisitRequestController::notifyFacility()), bu yuzden eslesme
             // govde metnindeki BENZERSIZ ad ile yapilir.
             $facilityUserId = DB::table('facility_users')->where('facility_id', $facilityId)->value('id');
-            $notified = $facilityUserId && PlatformNotification::where('notifiable_type', \App\Models\FacilityUser::class)
+            $bildirimler = fn () => PlatformNotification::where('notifiable_type', \App\Models\FacilityUser::class)
                 ->where('notifiable_id', $facilityUserId)
                 ->where('type', 'visit_request')
-                ->where('body', 'like', '%QATEST Daily Ziyaretçi%')
-                ->exists();
+                ->where('created_at', '>=', $baslangic);
+            $notified = $facilityUserId && $bildirimler()->exists();
             if (! $notified) {
                 $this->recordFailure($brandSlug, 'Ziyaret Talebi', 'Talep oluştu ama kurumun kendi hesabına bildirim düşmedi.');
             }
 
+            if ($facilityUserId) {
+                $bildirimler()->delete();
+            }
             DB::table('platform_notifications')->where('type', 'visit_request')->where('body', 'like', '%QATEST Daily Ziyaretçi%')->delete();
             DB::table('visit_requests')->where('facility_id', $facilityId)->where('phone', $phone)->delete();
         }
