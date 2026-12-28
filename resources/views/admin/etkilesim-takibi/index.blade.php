@@ -76,9 +76,14 @@
       @foreach($kurumTurleri as $k => $e)<option value="{{ $k }}" @selected($f['kurum_turu'] === $k)>{{ $e }}</option>@endforeach
     </select>
   @endunless
+  <select name="kanal" onchange="this.form.submit()" style="{{ $giris }}" title="Bilgi taleplerinin kuruma hangi yolla gönderildiği">
+    <option value="">Gönderim kanalı: hepsi</option>
+    @foreach(\App\Support\EtkilesimAkisi::KANALLAR as $k => $e)<option value="{{ $k }}" @selected($f['kanal'] === $k)>{{ $e }}</option>@endforeach
+  </select>
   <select name="gun" onchange="this.form.submit()" style="{{ $giris }}">
     @foreach($gunler as $k => $e)<option value="{{ $k }}" @selected($f['gun'] === $k)>{{ $e }}</option>@endforeach
   </select>
+  <p style="flex-basis:100%;margin:0;font-size:12px;color:#6b7280;">💬 WhatsApp: yöneticinin "WhatsApp'tan gönder" düğmesine bastığı kaydedilir; mesajın kuruma ulaştığı WhatsApp'tan doğrulanamaz. ✉️ Mail: gerçekten gönderilip gönderilmediği ve gitmediyse sebebi kaydedilir.</p>
 </form>
 <script>
 (function () {
@@ -159,9 +164,11 @@
       @if($s['bekleyen'] === 'kurum')
         <span style="font-weight:800;color:#b45309;">⏳ Kurumun cevabı bekleniyor</span><span style="color:#374151;">({{ $s['durum'] }})</span>
       @elseif($s['gonderilmedi'])
-        <span style="font-weight:800;color:#7c2d12;">⚠️ Kuruma henüz gönderilmedi</span><span style="color:#6b7280;">({{ $s['statu'] }} kurum; talebi yönetici gönderir, kurumdan cevap beklenmez)</span>
+        <span style="font-weight:800;color:#7c2d12;">{{ $s['kanal'] === 'basarisiz' ? $s['gonderim'] : '⚠️ Kuruma henüz gönderilmedi' }}</span><span style="color:#6b7280;">({{ $s['statu'] }} kurum; talebi yönetici gönderir, kurumdan cevap beklenmez)</span>
+      @elseif($s['statu'] === 'Silinmiş')
+        <span style="font-weight:800;color:#6b7280;">{{ $s['durum'] }}</span>
       @elseif($s['gonderim'] !== null && in_array($s['statu'], ['Anlaşmalı', 'Ön kayıtlı'], true))
-        <span style="font-weight:800;color:#047857;">📤 {{ $s['durum'] }}</span><span style="color:#6b7280;">({{ $s['statu'] }} kurum; cevap beklenmez)</span>
+        <span style="font-weight:800;color:{{ $s['kanal'] === 'eski' ? '#374151' : '#047857' }};">{{ $s['kanal'] ? '' : '📤 ' }}{{ $s['durum'] }}</span><span style="color:#6b7280;">({{ $s['statu'] }} kurum; cevap beklenmez)</span>
       @else
         <span style="font-weight:800;color:{{ $s['cevap'] === true ? '#047857' : '#374151' }};">{{ $s['durum'] }}</span>
       @endif

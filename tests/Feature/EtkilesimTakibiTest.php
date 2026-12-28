@@ -65,6 +65,15 @@ class EtkilesimTakibiTest extends TestCase
         // Statüye göre: sahipliden cevap beklenir; anlaşmalı / ön kayıtlıda gönderim durumu yazar, cevap beklenmez.
         $this->sayfa(['kurum_turu' => 'hepsi'])->assertSee('Kurumun cevabı bekleniyor')->assertSee('Kuruma henüz gönderilmedi')->assertSee('cevap beklenmez');
         $this->sayfa(['gonderilmedi' => 1, 'kurum_turu' => 'hepsi'])->assertSee('Etkilesim Onkayit Huzurevi')->assertDontSee('Annem için oda bakıyoruz');
+        // Gönderim kanalı ayrı ayrı: WhatsApp gitti, mail gitmedi.
+        DB::table('facility_interest_leads')->update(['admin_whatsapp_at' => now(), 'sent_to_facility_at' => now(), 'kurum_mail_hata' => 'kurumun maili yok']);
+        $this->sayfa(['kurum_turu' => 'hepsi', 'kanal' => 'wa_mail_hata'])->assertSee('WhatsApp ile gönderildi')->assertSee('Mail gitmedi (kurumun maili yok)');
+        $this->sayfa(['kurum_turu' => 'hepsi', 'kanal' => 'telefon'])->assertDontSee('Etkilesim Onkayit Huzurevi</a>', false);
+        // Silinen kuruma giden kopya: "gönderilmedi" sayılmaz.
+        DB::table('facility_interest_leads')->update(['admin_whatsapp_at' => null, 'sent_to_facility_at' => null, 'kurum_mail_hata' => null]);
+        $this->onKayitli->delete();
+        $this->sayfa(['kurum_turu' => 'hepsi'])->assertSee('Kurum silindiği için bu kuruma gönderilmedi');
+        $this->sayfa(['kurum_turu' => 'hepsi', 'gonderilmedi' => 1])->assertDontSee('Kurum silindiği için');
         $this->sayfa(['gorunum' => 'kurumlar', 'kurum_turu' => 'hepsi'])->assertSee('Kurumlar listeleniyor')->assertSee('tanesi 48 saati geçti')
             ->assertSee('onchange="this.form.submit()"', false)->assertDontSee('>Süz</button>', false);
     }

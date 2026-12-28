@@ -22,6 +22,18 @@ class EtkilesimAkisi
 
     public const GECIKME_SAAT = 48;
 
+    /** Bilgi taleplerinin kuruma gönderim kanalları (süzgeç). */
+    public const KANALLAR = [
+        'ikisi' => 'WhatsApp + mail',
+        'wa_mail_hata' => 'WhatsApp gitti, mail gitmedi',
+        'wa' => 'Yalnız WhatsApp',
+        'mail' => 'Yalnız mail',
+        'telefon' => 'Telefonla',
+        'basarisiz' => 'Gönderilemedi',
+        'eski' => 'Kanal kaydı yok (eski)',
+        'yok' => 'Henüz gönderilmedi',
+    ];
+
     /** Talepleri kendi panelinden görüp cevaplayan kurum durumları. */
     public const PANELLI_DURUMLAR = ['Üye', 'Denemede', 'Sahipli'];
 
@@ -106,6 +118,15 @@ class EtkilesimAkisi
                 // sahipli) cevap beklenir; anlaşmalı ve ön kayıtlı kurumlara talebi yönetici gönderir, cevap beklenmez, gönderim durumu yazılır.
                 $etiket = $s['facility_id'] ? self::kurumDurumu($kurumlar[$s['facility_id']] ?? null)['etiket'] : null;
                 $s['statu'] = $etiket;
+                if ($etiket === 'Silinmiş') {
+                    $s['cevap'] = null;
+                    $s['geciken'] = false;
+                    $s['gonderilmedi'] = false;
+                    $s['durum'] = $s['gonderim'] !== null && ! in_array($s['kanal'], ['yok', 'basarisiz'], true)
+                        ? '🗑️ Kurum sonradan silindi · '.$s['gonderim']
+                        : '🗑️ Kurum silindiği için bu kuruma gönderilmedi';
+                    $s['kanal'] = 'silinmis';
+                }
                 if (! in_array($etiket, self::PANELLI_DURUMLAR, true) && $s['cevap'] !== null) {
                     $s['cevap'] = null;
                     $s['geciken'] = false;
@@ -142,6 +163,9 @@ class EtkilesimAkisi
         if (! empty($f['geciken'])) {
             $satirlar = $satirlar->whereStrict('geciken', true)->values();
         }
+        if (! empty($f['kanal']) && isset(self::KANALLAR[$f['kanal']])) {
+            $satirlar = $satirlar->whereStrict('kanal', $f['kanal'])->values();
+        }
         if (! empty($f['gonderilmedi'])) {
             $satirlar = $satirlar->whereStrict('gonderilmedi', true)->values();
         }
@@ -152,8 +176,9 @@ class EtkilesimAkisi
     /** Kurumun sitedeki durumu: üye / deneme / sahipli / anlaşmalı / ön kayıtlı. */
     public static function kurumDurumu(?object $k): array
     {
-        if (! $k) {
-            return ['etiket' => 'Silinmiş kurum', 'renk' => '#6b7280'];
+        // 28 Aralık 2026: silinen (çöp kutusundaki) kurum ayrı gösterilir; ona giden talep "gönderilmedi" sayılmaz.
+        if (! $k || ! empty($k->deleted_at)) {
+            return ['etiket' => 'Silinmiş', 'renk' => '#6b7280'];
         }
         $bugun = now()->toDateString();
         if (! empty($k->is_subscribed) && ! empty($k->subscription_paid_until) && substr((string) $k->subscription_paid_until, 0, 10) >= $bugun) {
@@ -254,18 +279,32 @@ class EtkilesimAkisi
             $islem = $this->deger($r, 'admin_islem_at');
             $durum = $goruldu ? 'Kurum gördü' : ($islem ? 'Yönetici işlem yaptı' : ($this->deger($r, 'sent_to_facility_at') ? 'Kuruma iletildi, kurum henüz görmedi' : 'Kuruma henüz iletilmedi'));
             $icerik = trim(($kaynak[$r->source ?? ''] ?? ($r->source ?? '')).($r->message ? ': '.$r->message : ''), ': ');
-            $gitti = array_filter([
-                $this->deger($r, 'admin_whatsapp_at') ? 'WhatsApp ile gönderildi · '.Carbon::parse($r->admin_whatsapp_at)->format('d.m.Y H:i') : null,
-                $this->deger($r, 'kurum_mail_at') ? 'Mail ile gönderildi · '.Carbon::parse($r->kurum_mail_at)->format('d.m.Y H:i') : null,
-                ! $this->deger($r, 'kurum_mail_at') && $this->deger($r, 'kurum_mail_hata') ? 'Mail gitmedi: '.mb_substr((string) $r->kurum_mail_hata, 0, 80) : null,
-                $this->deger($r, 'sent_to_facility_at') && ! $this->deger($r, 'admin_whatsapp_at') && ! $this->deger($r, 'kurum_mail_at') ? 'Kuruma iletildi · '.Carbon::parse($r->sent_to_facility_at)->format('d.m.Y H:i') : null,
-                $goruldu ? 'Kurum gördü' : null,
-            ]);
-            $gonderildi = $this->deger($r, 'admin_whatsapp_at') || $this->deger($r, 'kurum_mail_at') || $this->deger($r, 'sent_to_facility_at') || $islem;
+            // 28 Aralık 2026 (kullanıcının talebi): hangi kanaldan gittiği ayrı ayrı yazılır.
+            // WhatsApp: yöneticinin "WhatsApp'tan gönder"e bastığı kaydedilir (mesajın ulaştığı doğrulanamaz).
+            $wa = $this->deger($r, 'admin_whatsapp_at');
+            $mail = $this->deger($r, 'kurum_mail_at');
+            $mailHata = ! $mail ? $this->deger($r, 'kurum_mail_hata') : null;
+            $tel = $this->deger($r, 'admin_islem_at');
+            $t = fn ($v) => Carbon::parse($v)->format('d.m.Y H:i');
+            $mailNotu = $mailHata ? '✉️ Mail gitmedi ('.mb_substr((string) $mailHata, 0, 80).')' : null;
+            [$kanal, $gonderimMetni] = match (true) {
+                $wa && $mail => ['ikisi', '💬 WhatsApp ('.$t($wa).') + ✉️ Mail ('.$t($mail).') ile gönderildi'],
+                $wa && $mailHata => ['wa_mail_hata', '💬 WhatsApp ile gönderildi ('.$t($wa).') · '.$mailNotu],
+                (bool) $wa => ['wa', '💬 WhatsApp ile gönderildi ('.$t($wa).')'],
+                (bool) $mail => ['mail', '✉️ Mail ile gönderildi ('.$t($mail).')'],
+                (bool) $tel => ['telefon', '📞 Telefonla iletildi ('.$t($tel).', yönetici "işlem yapıldı" dedi)'.($mailNotu ? ' · '.$mailNotu : '')],
+                (bool) $mailHata => ['basarisiz', '❌ Gönderilemedi: '.$mailNotu],
+                (bool) $this->deger($r, 'sent_to_facility_at') => ['eski', 'Kuruma iletildi ('.$t($r->sent_to_facility_at).'), kanal kaydı yok (eski kayıt)'],
+                default => ['yok', 'Kuruma henüz gönderilmedi'],
+            };
+            if ($goruldu) {
+                $gonderimMetni .= ' · 👁️ Kurum gördü';
+            }
+            $gonderildi = ! in_array($kanal, ['basarisiz', 'yok'], true);
 
             return $this->satir('ilgi', $r, $r->full_name, $r->phone, $icerik, $durum, ($goruldu || $islem) ? true : false, $goruldu ?: $islem,
                 $this->rota('admin.fee-info-requests.index') ?? $this->rota('admin.facility-interest-leads.index'),
-                $gitti ? implode(' · ', $gitti) : ($islem ? 'Yönetici işlem yaptı' : 'Kuruma henüz gönderilmedi'), ! $gonderildi);
+                $gonderimMetni, ! $gonderildi, $kanal);
         })->all();
     }
 
@@ -535,7 +574,7 @@ class EtkilesimAkisi
      * @param  bool  $gonderilmedi  yönetici bu talebi kuruma henüz göndermedi
      */
     private function satir(string $tur, object $r, ?string $kisi, ?string $telefon, string $icerik, string $durum, ?bool $cevap, $cevapTarihi, ?string $baglanti,
-        ?string $gonderim = null, bool $gonderilmedi = false): array
+        ?string $gonderim = null, bool $gonderilmedi = false, ?string $kanal = null): array
     {
         return [
             'anahtar' => $tur.'-'.$r->id,
@@ -551,6 +590,7 @@ class EtkilesimAkisi
             'baglanti' => $baglanti,
             'gonderim' => $gonderim,
             'gonderilmedi' => $gonderilmedi,
+            'kanal' => $kanal,
         ];
     }
 

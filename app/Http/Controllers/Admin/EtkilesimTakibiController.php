@@ -24,6 +24,7 @@ class EtkilesimTakibiController extends Controller
             'cevapsiz' => $request->boolean('cevapsiz'),
             'geciken' => $request->boolean('geciken'),
             'gonderilmedi' => $request->boolean('gonderilmedi'),
+            'kanal' => array_key_exists((string) $request->input('kanal'), EtkilesimAkisi::KANALLAR) ? $request->input('kanal') : null,
         ];
         // 28 Aralık 2026: "Kurum" kartına basınca kayıtlar kurum kurum özetlenir.
         $kurumGorunumu = $request->input('gorunum') === 'kurumlar';
