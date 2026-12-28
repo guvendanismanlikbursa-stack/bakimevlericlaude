@@ -3,7 +3,7 @@
 
 @section('content')
 <a href="{{ route('admin.claims.index') }}" class="text-sm text-gray-500">← Listeye dön</a>
-<h1 class="text-2xl font-bold mt-2 mb-6">{{ $claim->facility->name }} — Sahiplenme Başvurusu</h1>
+<h1 class="text-2xl font-bold mt-2 mb-6">{{ $claim->facility?->name ?? 'Kurum kaydı bulunamadı' }} — Sahiplenme Başvurusu @if($claim->facility?->trashed()) <span style="font-size:11px;font-weight:600;color:#fff;background:#6b7280;border-radius:6px;padding:1px 6px;">Kurum silinmiş</span>@endif</h1>
 
 <div class="grid md:grid-cols-2 gap-6">
   <div class="bg-white rounded-xl shadow-sm p-6">

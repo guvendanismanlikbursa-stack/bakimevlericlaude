@@ -18,7 +18,8 @@ use Illuminate\Support\Facades\Schema;
  */
 class EtkilesimAkisi
 {
-    public const KAYNAK_SINIRI = 600;
+    // 28 Aralık 2026 (kullanıcının talebi): sayılar gerçek olsun - kayıtların hepsi okunur; bu yalnız aşırı büyümeye karşı güvenlik tavanıdır.
+    public const KAYNAK_SINIRI = 50000;
 
     public const GECIKME_SAAT = 48;
 
@@ -74,7 +75,7 @@ class EtkilesimAkisi
 
     /**
      * @param  array{tur?: ?string, kurum_turu?: ?string, facility_id?: ?int, telefon?: ?string, family_user_id?: ?int, gun?: ?int, q?: ?string, cevapsiz?: bool, geciken?: bool}  $f
-     * @return array{satirlar: Collection, sayilar: array<string, int>, geciken: int, cevapsiz: int, kurumlar: Collection, gonderilmemis: int}
+     * @return array{satirlar: Collection, sayilar: array<string, int>, geciken: int, cevapsiz: int, kurumlar: Collection, gonderilmemis: int, kayit: int, kurumSayisi: int, sinirli: array<string, bool>}
      */
     public function getir(array $f): array
     {
@@ -89,8 +90,8 @@ class EtkilesimAkisi
             ? Facility::withTrashed()->where('name', 'like', '%'.$this->arama.'%')->limit(300)->pluck('id')->all()
             : [];
 
-        // Kurum işlemleri (admin olayları) çok sayıda olabildiği için yalnız tek kurum seçiliyken ya da tür olarak seçilince gelir.
-        $kurumIslemleri = ! empty($f['facility_id']) || ($f['tur'] ?? null) === 'kurum';
+        // 28 Aralık 2026 (kullanıcının talebi): kaç kayıt varsa o kadar görünür; kurum işlemleri de her zaman sayılır.
+        $kurumIslemleri = true;
 
         $satirlar = collect()
             ->concat($this->teklifler())
@@ -107,9 +108,19 @@ class EtkilesimAkisi
             ->concat($this->basvurular())
             ->concat($kurumIslemleri ? $this->kurumIslemleri() : []);
 
+        // 28 Aralık 2026: bir kaynaktan KAYNAK_SINIRI kadar kayıt geldiyse daha fazlası vardır; ekranda "600+" yazılır.
+        $sinirli = [];
+        foreach ($satirlar->groupBy(fn ($s) => $s['tur'].'|'.($s['kaynak'] ?? '')) as $anahtar => $g) {
+            if ($g->count() >= self::KAYNAK_SINIRI) {
+                $sinirli[explode('|', $anahtar)[0]] = true;
+            }
+        }
+
         $kurumlar = $this->kurumBilgileri($satirlar->pluck('facility_id')->filter()->unique()->all());
         $satirlar = $satirlar
             ->filter(fn ($s) => ! $s['facility_id'] || ! str_starts_with((string) ($kurumlar[$s['facility_id']]->name ?? ''), 'QATEST'))
+            // 28 Aralık 2026 (kullanıcının uyarısı): yöneticinin sildiği kurumların kayıtları bu bölümde hiç görünmez.
+            ->filter(fn ($s) => ! $s['facility_id'] || self::kurumDurumu($kurumlar[$s['facility_id']] ?? null)['etiket'] !== 'Silinmiş')
             ->map(function ($s) use ($kurumlar) {
                 $s['geciken'] = $s['cevap'] === false && $s['tarih']->lt(now()->subHours(self::GECIKME_SAAT));
                 // 28 Aralık 2026 (kullanıcının talebi): "bekliyor" yazısı kimin işlem yapacağını söylesin.
@@ -144,36 +155,72 @@ class EtkilesimAkisi
             ->sortByDesc(fn ($s) => $s['tarih']->getTimestamp())
             ->values();
 
+        // 28 Aralık 2026 (kullanıcının uyarısı): sayılar her zaman ekranda açık olan seçimlere göre hesaplanır.
+        // Tür düğmelerindeki sayılar durum seçimine (cevap bekleyen / 48 saat / gönderilmemiş / kanal) göre,
+        // üstteki kartlar seçili türe göre; böylece düğmede yazan sayı ile açılan liste hep aynı olur.
+        $turSuz = function (Collection $c) use ($f) {
+            return (! empty($f['tur']) && isset(self::TURLER[$f['tur']])) ? $c->where('tur', $f['tur'])->values() : $c;
+        };
+        $durumSuz = function (Collection $c) use ($f) {
+            if (! empty($f['cevapsiz'])) {
+                $c = $c->whereStrict('cevap', false);
+            }
+            if (! empty($f['geciken'])) {
+                $c = $c->whereStrict('geciken', true);
+            }
+            if (! empty($f['kanal']) && isset(self::KANALLAR[$f['kanal']])) {
+                $c = $c->whereStrict('kanal', $f['kanal']);
+            }
+            if (! empty($f['gonderilmedi'])) {
+                $c = $c->whereStrict('gonderilmedi', true);
+            }
+
+            return $c->values();
+        };
+
         $sayilar = array_fill_keys(array_keys(self::TURLER), 0);
-        foreach ($satirlar as $s) {
+        foreach ($durumSuz($satirlar) as $s) {
             $sayilar[$s['tur']]++;
         }
-        $geciken = $satirlar->whereStrict('geciken', true)->count();
+        $tureGore = $turSuz($satirlar);
+        $kayit = $tureGore->count();
+        $geciken = $tureGore->whereStrict('geciken', true)->count();
         // Yönetici gönderimi bekleyen (anlaşmalı / ön kayıtlı kurumda henüz gönderilmemiş) talepler.
-        $gonderilmemis = $satirlar->whereStrict('gonderilmedi', true)->count();
+        $gonderilmemis = $tureGore->whereStrict('gonderilmedi', true)->count();
         // whereStrict: cevabı beklenmeyen kayıtlarda (yorum, tur isteği) değer null'dur, false sayılmamalı.
-        $cevapsiz = $satirlar->whereStrict('cevap', false)->count();
+        $cevapsiz = $tureGore->whereStrict('cevap', false)->count();
+        $satirlar = $durumSuz($tureGore);
+        // Kurum kartı: açık seçimlerle listelenen kayıtların kurum sayısı (kurum listesindeki satır sayısıyla aynı).
+        $kurumSayisi = $satirlar->pluck('facility_id')->filter()->unique()->count();
 
-        if (! empty($f['tur']) && isset(self::TURLER[$f['tur']])) {
-            $satirlar = $satirlar->where('tur', $f['tur'])->values();
-        }
-        if (! empty($f['cevapsiz'])) {
-            $satirlar = $satirlar->whereStrict('cevap', false)->values();
-        }
-        if (! empty($f['geciken'])) {
-            $satirlar = $satirlar->whereStrict('geciken', true)->values();
-        }
-        if (! empty($f['kanal']) && isset(self::KANALLAR[$f['kanal']])) {
-            $satirlar = $satirlar->whereStrict('kanal', $f['kanal'])->values();
-        }
-        if (! empty($f['gonderilmedi'])) {
-            $satirlar = $satirlar->whereStrict('gonderilmedi', true)->values();
-        }
-
-        return compact('satirlar', 'sayilar', 'geciken', 'cevapsiz', 'kurumlar', 'gonderilmemis');
+        return compact('satirlar', 'sayilar', 'geciken', 'cevapsiz', 'kurumlar', 'gonderilmemis', 'kayit', 'kurumSayisi', 'sinirli');
     }
 
     /** Kurumun sitedeki durumu: üye / deneme / sahipli / anlaşmalı / ön kayıtlı. */
+    // 28 Aralık 2026 (kullanıcının uyarısı): kayıtlardaki İngilizce durum kodları ekranda Türkçe yazılır.
+    public static function durumYazisi(?string $d): string
+    {
+        $d = trim((string) $d);
+        if ($d === '') {
+            return '—';
+        }
+        $sozluk = [
+            'pending' => 'Bekliyor', 'new' => 'Yeni', 'yeni' => 'Yeni', 'approved' => 'Onaylandı', 'rejected' => 'Reddedildi',
+            'contacted' => 'İletişime geçildi', 'completed' => 'Tamamlandı', 'done' => 'Tamamlandı', 'cancelled' => 'İptal edildi',
+            'canceled' => 'İptal edildi', 'confirmed' => 'Onaylandı', 'accepted' => 'Kabul edildi', 'declined' => 'Reddedildi',
+            'closed' => 'Kapatıldı', 'scheduled' => 'Planlandı', 'visited' => 'Ziyaret edildi', 'in_progress' => 'İşlemde',
+            'called' => 'Arandı', 'reviewed' => 'İncelendi', 'hired' => 'İşe alındı', 'shortlisted' => 'Ön değerlendirmeyi geçti',
+            'expired' => 'Süresi doldu', 'answered' => 'Cevaplandı', 'replied' => 'Cevaplandı', 'sent' => 'Gönderildi',
+            'quoted' => 'Teklif verildi', 'won' => 'Anlaşıldı', 'lost' => 'Anlaşılamadı', 'converted' => 'Üye oldu',
+            'interviewed' => 'Görüşme yapıldı', 'archived' => 'Arşivlendi', 'spam' => 'İstenmeyen kayıt', 'trial' => 'Denemede',
+            'active' => 'Etkin', 'inactive' => 'Pasif', 'paid' => 'Ödendi', 'unpaid' => 'Ödenmedi', 'open' => 'Açık',
+            'approved_trial' => 'Deneme onaylandı', 'needs_info' => 'Bilgi bekleniyor', 'waiting' => 'Bekliyor',
+            'iletisime_gecildi' => 'İletişime geçildi', 'aktif' => 'Etkin',
+        ];
+
+        return $sozluk[mb_strtolower($d)] ?? str_replace('_', ' ', $d);
+    }
+
     public static function kurumDurumu(?object $k): array
     {
         // 28 Aralık 2026: silinen (çöp kutusundaki) kurum ayrı gösterilir; ona giden talep "gönderilmedi" sayılmaz.
@@ -255,6 +302,7 @@ class EtkilesimAkisi
         if (! $this->var('messages') || ! $this->var('offer_requests')) {
             return [];
         }
+        $this->kaynakTablo = 'messages';
         $q = DB::table('messages as m')->join('offer_requests as o', 'o.id', '=', 'm.offer_request_id')
             ->where('m.created_at', '>=', $this->baslangic)
             ->select('m.id', 'm.offer_request_id', 'm.sender_type', 'm.body', 'm.created_at', 'o.facility_id', 'o.full_name', 'o.phone')
@@ -320,7 +368,7 @@ class EtkilesimAkisi
             $icerik = trim(($tur[$r->type ?? ''] ?? 'Ziyaret talebi').($tarih ? " · İstenen: {$tarih}" : '').($r->message ? "\n".$r->message : ''));
             $bekliyor = in_array((string) ($r->status ?? ''), ['', 'pending', 'new', 'yeni'], true);
 
-            return $this->satir('ziyaret', $r, $r->full_name, $r->phone, $icerik, $bekliyor ? 'Kurum henüz dönüş yapmadı' : 'Durum: '.$r->status,
+            return $this->satir('ziyaret', $r, $r->full_name, $r->phone, $icerik, $bekliyor ? 'Kurum henüz dönüş yapmadı' : 'Durum: '.self::durumYazisi($r->status ?? null),
                 ! $bekliyor, $bekliyor ? null : ($r->updated_at ?? null), $this->rota('admin.visit-requests.index'));
         })->all();
     }
@@ -335,7 +383,7 @@ class EtkilesimAkisi
         return $this->sorgu('visit_service_requests', 'patient_name', 'phone')->get()->map(fn ($r) => $this->satir('ziyaret', $r, $r->patient_name, $r->phone ?? null,
             trim('Bakım takip ziyareti talebi'.($this->deger($r, 'patient_age') ? ' · Yaş: '.$r->patient_age : '').($this->deger($r, 'desired_frequency') ? ' · Sıklık: '.$r->desired_frequency : '')
                 .($this->deger($r, 'patient_condition') ? "\n".$r->patient_condition : '')),
-            'Durum: '.($r->status ?? '—'), null, $r->admin_reviewed_at ?? null, null))->all();
+            'Durum: '.self::durumYazisi($r->status ?? null), null, $r->admin_reviewed_at ?? null, null))->all();
     }
 
     private function sorular(): array
@@ -389,7 +437,7 @@ class EtkilesimAkisi
             $bekliyor = in_array((string) ($r->status ?? ''), ['', 'pending', 'new', 'yeni'], true);
 
             return $this->satir('burs', $r, $r->guardian_name, $r->phone, 'Öğrenci: '.($r->student_name ?? '—').($r->student_class ? ' · '.$r->student_class : ''),
-                $bekliyor ? 'Kurum henüz aramadı' : 'Durum: '.$r->status, ! $bekliyor, $bekliyor ? null : ($r->updated_at ?? null), null);
+                $bekliyor ? 'Kurum henüz aramadı' : 'Durum: '.self::durumYazisi($r->status ?? null), ! $bekliyor, $bekliyor ? null : ($r->updated_at ?? null), null);
         })->all();
     }
 
@@ -411,6 +459,7 @@ class EtkilesimAkisi
     {
         foreach (['advisor_request_sends' => ['advisor_requests', 'advisor_request_id'], 'care_advisor_lead_sends' => ['care_advisor_leads', 'care_advisor_lead_id']] as $gonderim => [$ana, $anahtar]) {
             if ($this->var($gonderim) && $this->var($ana)) {
+                $this->kaynakTablo = $gonderim;
                 $q = DB::table($gonderim.' as s')->join($ana.' as a', 'a.id', '=', 's.'.$anahtar)
                     ->where('s.created_at', '>=', $this->baslangic)
                     ->select('s.id', 's.facility_id', 's.created_at', 'a.name', 'a.phone', $this->sutun($ana, 'note') ? 'a.note' : DB::raw('null as note'),
@@ -431,7 +480,7 @@ class EtkilesimAkisi
         $sonuc = [];
         if ($this->var('membership_applications')) {
             $sonuc = $this->sorgu('membership_applications', 'contact_name', 'phone')->get()->map(fn ($r) => $this->satir('basvuru', $r, $r->contact_name, $r->phone,
-                'Üyelik başvurusu'.($r->note ? ': '.$r->note : ''), 'Durum: '.($r->status ?? '—'), null, $r->contacted_at ?? null, $this->rota('admin.uyelik-basvurulari.index')))->all();
+                'Üyelik başvurusu'.($r->note ? ': '.$r->note : ''), 'Durum: '.self::durumYazisi($r->status ?? null), null, $r->contacted_at ?? null, $this->rota('admin.uyelik-basvurulari.index')))->all();
         }
         if ($this->var('facility_claims')) {
             $q = $this->sorgu('facility_claims', 'applicant_name', 'applicant_phone');
@@ -439,7 +488,7 @@ class EtkilesimAkisi
                 $q->whereNull('deleted_at');
             }
             $sonuc = array_merge($sonuc, $q->get()->map(fn ($r) => $this->satir('basvuru', $r, $r->applicant_name, $r->applicant_phone,
-                'Deneme / sahiplenme başvurusu'.($r->note ? ': '.$r->note : ''), 'Durum: '.($r->status ?? '—'), null, $r->reviewed_at ?? null, $this->rota('admin.claims.index')))->all());
+                'Deneme / sahiplenme başvurusu'.($r->note ? ': '.$r->note : ''), 'Durum: '.self::durumYazisi($r->status ?? null), null, $r->reviewed_at ?? null, $this->rota('admin.claims.index')))->all());
         }
 
         return $sonuc;
@@ -450,7 +499,9 @@ class EtkilesimAkisi
         if (! $this->var('admin_events') || $this->telefonDeseni || $this->aileId) {
             return [];
         }
-        $q = DB::table('admin_events')->where('entity_type', 'Facility')->where('created_at', '>=', $this->baslangic)
+        $this->kaynakTablo = 'admin_events';
+        // 28 Aralık 2026 (kullanıcının uyarısı): bu bölüm kurum ve aile işlemleri içindir; yöneticinin yaptığı işlemler alınmaz.
+        $q = DB::table('admin_events')->where('entity_type', 'Facility')->whereNull('admin_id')->where('created_at', '>=', $this->baslangic)
             ->orderByDesc('created_at')->limit(self::KAYNAK_SINIRI);
         if ($this->kurumIdleri !== null) {
             $q->whereIn('entity_id', $this->kurumIdleri ?: [0]);
@@ -471,8 +522,11 @@ class EtkilesimAkisi
 
     // ---------------------------------------------------------------- yardımcılar
 
+    private string $kaynakTablo = '';
+
     private function sorgu(string $tablo, ?string $adSutunu, ?string $telSutunu)
     {
+        $this->kaynakTablo = $tablo;
         $q = DB::table($tablo)->where('created_at', '>=', $this->baslangic)->orderByDesc('created_at')->limit(self::KAYNAK_SINIRI);
         $this->kisitla($q, 'facility_id', $adSutunu && $this->sutun($tablo, $adSutunu) ? $adSutunu : null,
             $telSutunu && $this->sutun($tablo, $telSutunu) ? $telSutunu : null, $this->sutun($tablo, 'family_user_id') ? 'family_user_id' : null);
@@ -578,6 +632,8 @@ class EtkilesimAkisi
     {
         return [
             'anahtar' => $tur.'-'.$r->id,
+            // Aynı türün birden çok tablosu olabilir (ör. üyelik ve deneme başvurusu); sınır her tablo için ayrı izlenir.
+            'kaynak' => $this->kaynakTablo,
             'tur' => $tur,
             'tarih' => Carbon::parse($r->created_at),
             'facility_id' => isset($r->facility_id) ? (int) $r->facility_id : null,

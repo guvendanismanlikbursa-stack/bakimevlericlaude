@@ -21,7 +21,8 @@ class FacilityClaimController extends Controller
 
     public function index(Request $request)
     {
-        $query = FacilityClaim::with('facility');
+        // 28 Aralık 2026: kurumu sonradan silinen başvurularda sayfa çökmesin; silinen kurum da adıyla görünür.
+        $query = FacilityClaim::with(['facility' => fn ($q) => $q->withTrashed()]);
 
         if ($request->filled('status')) {
             $query->where('status', $request->status);
@@ -40,7 +41,7 @@ class FacilityClaimController extends Controller
 
     public function show(FacilityClaim $claim)
     {
-        $claim->load('facility');
+        $claim->load(['facility' => fn ($q) => $q->withTrashed()]);
 
         return view('admin.claims.show', compact('claim'));
     }

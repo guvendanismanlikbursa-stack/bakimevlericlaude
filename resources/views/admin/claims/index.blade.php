@@ -19,7 +19,7 @@
     <div class="p-4 flex flex-col gap-2">
       <div class="flex items-start justify-between gap-3 flex-wrap">
         <div class="min-w-0">
-          <div class="font-bold text-gray-900 break-words">{{ $claim->facility->name }}</div>
+          <div class="font-bold text-gray-900 break-words">{{ $claim->facility?->name ?? 'Kurum kaydı bulunamadı' }} @if($claim->facility?->trashed()) <span style="font-size:11px;font-weight:600;color:#fff;background:#6b7280;border-radius:6px;padding:1px 6px;">Kurum silinmiş</span>@endif</div>
           <div class="text-xs text-gray-500 mt-0.5">{{ $claim->applicant_name }} · {{ $claim->applicant_email }} · {{ $claim->created_at->format('d.m.Y H:i') }}</div>
         </div>
         <a href="{{ route('admin.claims.show', $claim) }}" class="text-blue-600 text-sm font-semibold whitespace-nowrap">İncele</a>

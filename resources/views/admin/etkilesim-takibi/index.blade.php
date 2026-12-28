@@ -38,7 +38,7 @@
   <div style="{{ $kart }}margin-bottom:12px;border-color:#7c3aed;">
     <strong style="font-size:17px;">👤 {{ $aile->name ?? 'Kişi' }}</strong>
     <span style="color:#6b7280;font-size:14px;margin-left:6px;">{{ $f['telefon'] ?? ($aile->phone ?? '') }}</span>
-    <div style="font-size:13px;color:#374151;margin-top:4px;">Bu kişinin {{ $kurumlar->count() }} kurumla toplam {{ $toplam }} kaydı var.</div>
+    <div style="font-size:13px;color:#374151;margin-top:4px;">Bu kişinin {{ $kurumSayisi }} kurumla toplam {{ $toplam }} kaydı var.</div>
     <div style="margin-top:8px;"><a href="{{ $link(['telefon' => null, 'family_user_id' => null]) }}" style="{{ $btn }}">✕ Kişi süzgecini kaldır</a></div>
   </div>
 @endif
@@ -49,13 +49,13 @@
   $hepsiSecili = ! $f['cevapsiz'] && ! $f['geciken'] && ! $f['gonderilmedi'] && ! $kurumGorunumu;
 @endphp
 <div style="display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));margin-bottom:12px;">
-  <a href="{{ $link(['cevapsiz' => null, 'geciken' => null, 'gonderilmedi' => null, 'gorunum' => null]) }}" style="{{ $kart }}text-decoration:none;{{ $secili($hepsiSecili, '#0d6e6a') }}"><span style="display:block;font-size:24px;font-weight:900;">{{ number_format($toplam, 0, ',', '.') }}</span><span style="font-size:12.5px;font-weight:700;color:#6b7280;">Kayıt</span></a>
+  <a href="{{ $link(['cevapsiz' => null, 'geciken' => null, 'gonderilmedi' => null, 'gorunum' => null]) }}" style="{{ $kart }}text-decoration:none;{{ $secili($hepsiSecili, '#0d6e6a') }}"><span style="display:block;font-size:24px;font-weight:900;">{{ number_format($kayitSayisi, 0, ',', '.') }}</span><span style="font-size:12.5px;font-weight:700;color:#6b7280;">Kayıt</span></a>
   <a href="{{ $link(['cevapsiz' => 1, 'geciken' => null, 'gonderilmedi' => null, 'gorunum' => null]) }}" style="{{ $kart }}text-decoration:none;{{ $secili($f['cevapsiz'] && ! $kurumGorunumu, '#b45309') }}"><span style="display:block;font-size:24px;font-weight:900;color:#b45309;">{{ number_format($cevapsiz, 0, ',', '.') }}</span><span style="font-size:12.5px;font-weight:700;color:#6b7280;">Cevap bekleyen</span>
     <span style="display:block;font-size:11.5px;color:#6b7280;margin-top:3px;">Üye, deneme ve sahipli kurumlar</span></a>
   <a href="{{ $link(['geciken' => 1, 'cevapsiz' => null, 'gonderilmedi' => null, 'gorunum' => null]) }}" style="{{ $kart }}text-decoration:none;{{ $geciken ? 'background:#fef2f2;' : '' }}{{ $secili($f['geciken'] && ! $kurumGorunumu, '#dc2626') }}"><span style="display:block;font-size:24px;font-weight:900;color:#dc2626;">{{ number_format($geciken, 0, ',', '.') }}</span><span style="font-size:12.5px;font-weight:700;color:#6b7280;">{{ \App\Support\EtkilesimAkisi::GECIKME_SAAT }} saati geçen cevapsız</span></a>
   <a href="{{ $link(['gonderilmedi' => 1, 'cevapsiz' => null, 'geciken' => null, 'gorunum' => null]) }}" style="{{ $kart }}text-decoration:none;{{ $secili($f['gonderilmedi'] && ! $kurumGorunumu, '#7c2d12') }}"><span style="display:block;font-size:24px;font-weight:900;color:#7c2d12;">{{ number_format($gonderilmemis, 0, ',', '.') }}</span><span style="font-size:12.5px;font-weight:700;color:#6b7280;">Kuruma gönderilmemiş</span>
     <span style="display:block;font-size:11.5px;color:#6b7280;margin-top:3px;">Anlaşmalı ve ön kayıtlı kurumlar</span></a>
-  <a href="{{ $link(['gorunum' => $kurumGorunumu ? null : 'kurumlar']) }}" style="{{ $kart }}text-decoration:none;{{ $secili($kurumGorunumu, '#1d4ed8') }}"><span style="display:block;font-size:24px;font-weight:900;color:#1d4ed8;">{{ number_format($kurumlar->count(), 0, ',', '.') }}</span><span style="font-size:12.5px;font-weight:700;color:#6b7280;">Kurum {{ $kurumGorunumu ? '(liste açık)' : '' }}</span></a>
+  <a href="{{ $link(['gorunum' => $kurumGorunumu ? null : 'kurumlar']) }}" style="{{ $kart }}text-decoration:none;{{ $secili($kurumGorunumu, '#1d4ed8') }}"><span style="display:block;font-size:24px;font-weight:900;color:#1d4ed8;">{{ number_format($kurumSayisi, 0, ',', '.') }}</span><span style="font-size:12.5px;font-weight:700;color:#6b7280;">Kurum {{ $kurumGorunumu ? '(liste açık)' : '' }}</span></a>
 </div>
 @if($f['cevapsiz'] || $f['geciken'] || $f['gonderilmedi'] || $kurumGorunumu)
   <p style="font-size:13px;color:#374151;margin:-4px 0 10px;">
@@ -108,9 +108,6 @@
       <a href="{{ $link(['tur' => $k]) }}" style="{{ $f['tur'] === $k ? $btnAktif : $btn }}">{{ $e }} <span style="opacity:.75;">{{ $sayilar[$k] }}</span></a>
     @endif
   @endforeach
-  @if(! $f['facility_id'] && $f['tur'] !== 'kurum')
-    <a href="{{ $link(['tur' => 'kurum']) }}" style="{{ $btn }}" title="Kurumların ve yöneticinin kurum kayıtlarında yaptığı değişiklikler">{{ $turler['kurum'] }}</a>
-  @endif
 </div>
 
 @if($kurumGorunumu)

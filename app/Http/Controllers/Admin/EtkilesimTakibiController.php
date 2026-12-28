@@ -67,6 +67,9 @@ class EtkilesimTakibiController extends Controller
             'toplam' => $sonuc['satirlar']->count(),
             'kurumGorunumu' => $kurumGorunumu,
             'gonderilmemis' => $sonuc['gonderilmemis'],
+            'kayitSayisi' => $sonuc['kayit'],
+            'kurumSayisi' => $sonuc['kurumSayisi'],
+            'sinirli' => $sonuc['sinirli'],
         ]);
     }
 }

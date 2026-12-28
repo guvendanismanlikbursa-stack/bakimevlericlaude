@@ -69,10 +69,10 @@ class EtkilesimTakibiTest extends TestCase
         DB::table('facility_interest_leads')->update(['admin_whatsapp_at' => now(), 'sent_to_facility_at' => now(), 'kurum_mail_hata' => 'kurumun maili yok']);
         $this->sayfa(['kurum_turu' => 'hepsi', 'kanal' => 'wa_mail_hata'])->assertSee('WhatsApp ile gönderildi')->assertSee('Mail gitmedi (kurumun maili yok)');
         $this->sayfa(['kurum_turu' => 'hepsi', 'kanal' => 'telefon'])->assertDontSee('Etkilesim Onkayit Huzurevi</a>', false);
-        // Silinen kuruma giden kopya: "gönderilmedi" sayılmaz.
+        // Silinen kurumun kayıtları bu bölümde hiç görünmez.
         DB::table('facility_interest_leads')->update(['admin_whatsapp_at' => null, 'sent_to_facility_at' => null, 'kurum_mail_hata' => null]);
         $this->onKayitli->delete();
-        $this->sayfa(['kurum_turu' => 'hepsi'])->assertSee('Kurum silindiği için bu kuruma gönderilmedi');
+        $this->sayfa(['kurum_turu' => 'hepsi'])->assertDontSee('Kurum silindiği için')->assertDontSee('Etkilesim Onkayit Huzurevi</a>', false);
         $this->sayfa(['kurum_turu' => 'hepsi', 'gonderilmedi' => 1])->assertDontSee('Kurum silindiği için');
         $this->sayfa(['gorunum' => 'kurumlar', 'kurum_turu' => 'hepsi'])->assertSee('Kurumlar listeleniyor')->assertSee('tanesi 48 saati geçti')
             ->assertSee('onchange="this.form.submit()"', false)->assertDontSee('>Süz</button>', false);
