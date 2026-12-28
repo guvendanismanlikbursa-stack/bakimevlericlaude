@@ -30,7 +30,12 @@
   // 2 Aralık 2026 (SEO fırsatları): adı uzun kurumlarda hiçbir ek sığmıyordu (ör. "Mini Mavi Akademi (Çocuk Etkinlik
   // ve Oyun Evi) – Kartal": sırada 7 ama tıklanma %0,7). Ek sığmazsa adın parantez içi kısmı başlıktan atılıp yeniden
   // denenir (sayfadaki ad ve açıklama değişmez).
-  $__ekler = $seoPuan ? [': Yorum, Fiyat, Telefon', ': Yorum ve Fiyat', ': Yorumlar'] : [': Fiyat ve Telefon', ': Fiyat'];
+  // 28 Aralık 2026 (SEO fırsatları "görünüyoruz ama tıklanmıyoruz", kullanıcı "hepsini yap"): "… yorumları" aramalarında
+  // ilk 5'teyiz ama tıklanmıyoruz (ör. 527 gösterim / 2 tıklama). Puan ve gerçek yorum sayısı başlıkta - sığmazsa eski ekler.
+  $__yorumSayi = $seoPuan ? $facility->totalReviewCount() : 0;
+  $__ekler = $seoPuan
+      ? array_merge($__yorumSayi > 0 ? [': ★'.$seoPuan.', '.$__yorumSayi.' Yorum ve Fiyat', ': ★'.$seoPuan.', '.$__yorumSayi.' Yorum'] : [], [': Yorum, Fiyat, Telefon', ': Yorum ve Fiyat', ': Yorumlar'])
+      : [': Fiyat ve Telefon', ': Fiyat'];
   $__kisaAd = trim(preg_replace('/\s*\([^)]*\)\s*/u', ' ', $seoAd));
   // 15 Aralık 2026 (SEO fırsatları): ilçeyle hiçbir ek sığmıyorsa ilçesiz denenir - bu kurumlar adıyla aranıyor,
   // "Yorumlar/Fiyat" eki tıklamayı ilçeden daha çok getirir (ör. Cebeci Özel Eğitim... 150 gösterim / 0 tıklama).

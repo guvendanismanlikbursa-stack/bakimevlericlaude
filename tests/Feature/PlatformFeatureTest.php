@@ -9782,7 +9782,8 @@ Metin {standart_fiyat}"])->assertRedirect();
         // İl sayfası: başlıkta yıl + kurum sayısı, ilçe dağılımı, son güncelleme, ülke geneli sayfaya bağlantı
         $il = $this->get("/site/{$site}/fiyat-rehberi/{$bolum}/".$sehir->slug)->assertOk()->getContent();
         // 10 Aralık 2026: kreş il sayfası başlığı "0-2 Yaş ve İlçe İlçe Ücretler" (diğer bölümler eski biçimde).
-        $this->assertMatchesRegularExpression('/<title>[^<]*Fiyatları '.$yil.': (\d+ Kurum, Ücretler ve Yorumlar|0-2 Yaş ve İlçe İlçe Ücretler)/u', $il);
+        // 28 Aralık 2026: başlıkta rakam (kreşte aralık + 0-3 yaş, diğerlerinde ortalama veya resmi aralık) - veri yoksa eski biçim.
+        $this->assertMatchesRegularExpression('/<title>[^<]*Fiyatları '.$yil.': (\d+ Kurum, Ücretler ve Yorumlar|0-2 Yaş ve İlçe İlçe Ücretler|Aylık [\d.]+–[\d.]+ TL, 0-3 Yaş|Ort\. [\d.]+ TL, \d+ Kurum)/u', $il);
         $this->assertStringContainsString('İlçelere Göre', $il);
         $this->assertStringContainsString('/fiyat-rehberi/'.$bolum.'/'.$sehir->slug.'/nilufer', $il);
         $this->assertStringContainsString('Son güncelleme:', $il);
@@ -9860,7 +9861,11 @@ Metin {standart_fiyat}"])->assertRedirect();
         $il = $this->get('/site/bakimevibul/fiyat-rehberi/yasli-bakim/'.$sehir->slug)->assertOk()->getContent();
         $this->assertMatchesRegularExpression('/<title>'.preg_quote($sehir->name, '/').' Huzurevi Fiyatları \d{4}: /u', $il);
         $this->get('/site/bakimevibul/fiyat-rehberi/yasli-bakim/'.$sehir->slug.'/kategori/huzurevi')->assertOk()
-            ->assertSee('<link rel="canonical" href="https://bakimevibul.com/fiyat-rehberi/yasli-bakim/'.$sehir->slug.'">', false);
+            ->assertSee('<link rel="canonical" href="https://bakimevibul.com/fiyat-rehberi/yasli-bakim/'.$sehir->slug.'">', false)
+            // 28 Aralık 2026: kopya kategori sayfası asıl sayfayla yarışmasın - noindex,follow; asıl il sayfası dizinde.
+            ->assertSee('<meta name="robots" content="noindex,follow">', false);
+        $this->assertStringContainsString('<meta name="robots" content="index,follow">', $il);
+        $this->assertStringContainsString('Türkiye geneli huzurevi ve yaşlı bakımevi fiyatları', $il);
         $this->get('/site/bakimevibul/fiyat-rehberi/yasli-bakim/kategori/huzurevi')->assertOk()
             ->assertSee('<link rel="canonical" href="https://bakimevibul.com/fiyat-rehberi/yasli-bakim">', false);
         $this->get('/site/bakimevibul/fiyat-rehberi/yasli-bakim')->assertOk()->assertSee('<title>Huzurevi Fiyatları', false);
@@ -10020,7 +10025,8 @@ Metin {standart_fiyat}"])->assertRedirect();
 
         $il = $this->get('/site/bakimevleri/fiyat-rehberi/cocuk/'.$sehir->slug)->assertOk()->getContent();
         // 10 Aralık 2026: başlıkta ortalama yerine aranan ifadeler; ortalama sayfada, aralık açıklamada.
-        $this->assertMatchesRegularExpression('/<title>[^<]*Kreş Fiyatları '.$yil.': 0-2 Yaş ve İlçe İlçe Ücretler/u', $il);
+        // 28 Aralık 2026: başlıkta aralık + 0-3 yaş.
+        $this->assertMatchesRegularExpression('/<title>[^<]*Kreş Fiyatları '.$yil.': Aylık 20\.000–28\.000 TL, 0-3 Yaş/u', $il);
         $this->assertStringContainsString('Ortalama 24.500 TL', $il);
         $this->assertMatchesRegularExpression('/<meta name="description" content="[^"]*ilçe ilçe; çoğu 20\.000 TL – 28\.000 TL arası\. 0-2 ve 0-3 yaş kreş ücretleri/u', $il);
         $this->assertStringContainsString('Size En Yakın Kreşleri Gösterin', $il);
@@ -10029,7 +10035,7 @@ Metin {standart_fiyat}"])->assertRedirect();
         $this->assertStringContainsString('"FAQPage"', $il);
         $this->assertStringNotContainsString('henüz fiyat bilgisi girilmiş kurum yok', $il);
         // İlçe sayfası: ilçenin kendi özeti; özeti olmayan ilçede il geneli
-        $this->get('/site/bakimevleri/fiyat-rehberi/cocuk/'.$sehir->slug.'/'.\Illuminate\Support\Str::slug($ilce))->assertOk()->assertSee('Ortalama 27.500 TL', false)->assertSee('0-2 Yaş ve', false);
+        $this->get('/site/bakimevleri/fiyat-rehberi/cocuk/'.$sehir->slug.'/'.\Illuminate\Support\Str::slug($ilce))->assertOk()->assertSee('Ortalama 27.500 TL', false)->assertSee($ilce.' Kreşleri ve Fiyatları '.$yil.': ', false)->assertSee('Aylık 24.000–31.000 TL', false);
         // Ülke geneli sayfa
         $this->get('/site/bakimevleri/fiyat-rehberi/cocuk')->assertOk()->assertSee('Ort. 27.000 TL', false)->assertSee('24.500 TL/ay', false);
         // Başka bölümde (yaşlı bakım) ve verisi olmayan ilde gösterilmez

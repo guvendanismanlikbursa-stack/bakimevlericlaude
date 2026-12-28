@@ -254,6 +254,8 @@ if (! function_exists('kurum_turu_cogul')) {
             'Nörolojik Rehabilitasyon Merkezi' => 'Nörolojik Rehabilitasyon Merkezleri', 'Özel Eğitim ve Gelişim Merkezi' => 'Özel Eğitim ve Gelişim Merkezleri',
             'Fizik Tedavi ve Rehabilitasyon' => 'Fizik Tedavi ve Rehabilitasyon Merkezleri', 'Bireysel Fizyoterapist' => 'Bireysel Fizyoterapistler',
             'Yaşlı Bakım Evi' => 'Yaşlı Bakım Evleri', 'Huzurevi' => 'Huzurevleri',
+            // 28 Aralık 2026: fiyat sayfası ilçe başlıkları ("{İlçe} Gündüz Bakımevleri ve Fiyatları").
+            'Gündüz Bakımevi' => 'Gündüz Bakımevleri', 'Anaokulu' => 'Anaokulları', 'Yaşlı Bakım' => 'Yaşlı Bakım Merkezleri',
         ][$tur] ?? $tur.' Kurumları';
     }
 }

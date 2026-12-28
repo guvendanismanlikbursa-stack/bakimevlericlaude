@@ -82,7 +82,17 @@
   // rakamlar sayfada aynen durur. Ülke geneli sayfa (iyi tıklanıyor) değişmedi. Sonuç 2-3 hafta sonra ölçülecek.
   if ($yasBolumu) {
       $__ilce = (bool) ($districtName ?? null);
-      $__kreBaslik = $placeTitle.' '.$topicTitle.' Fiyatları '.$fYil.': 0-2 Yaş ve '.($__ilce ? $fSayi.' Kurumun Ücreti' : 'İlçe İlçe Ücretler');
+      // 28 Aralık 2026 (SEO fırsatları, kullanıcı "hepsini yap"): il başlığında rakam yoktu; "istanbul kreş fiyatları" 8. sırada 0 tıklama.
+      // Ülke geneli sayfa (başlıkta rakam var) en çok tıklanan sayfa. 10 Aralık'taki "ortalama" yerine aralık + 0-3 yaş birlikte.
+      // İlçe: "zeytinburnu kreş", "yenimahalle kreş" gibi liste aramaları 18-34. sıradaydı - başlık "{İlçe} Kreşleri ve Fiyatları".
+      // İlçede yalnız ilçeye ait piyasa verisi varsa aralık yazılır (il geneli rakam ilçe başlığına yazılmaz).
+      $__aralik = $piyasa ? number_format((float) $piyasa['alt'], 0, ',', '.').'–'.number_format((float) $piyasa['ust'], 0, ',', '.').' TL' : null;
+      $__ilceAralik = $__ilce && $piyasa && $piyasa['kapsam'] !== 'il' ? $__aralik : null;
+      $__kreBaslik = $__ilce
+          ? $districtName.' '.kurum_turu_cogul($topicTitle).' ve Fiyatları '.$fYil.': '.$fSayi.' Kurum'.($__ilceAralik ? ', Aylık '.$__ilceAralik : '')
+          : ($__aralik
+              ? $placeTitle.' '.$topicTitle.' Fiyatları '.$fYil.': Aylık '.$__aralik.', 0-3 Yaş'
+              : $placeTitle.' '.$topicTitle.' Fiyatları '.$fYil.': 0-2 Yaş ve İlçe İlçe Ücretler');
       // Şablon açıklamayı 158 karakterde keser: önemli bilgi başta.
       $__kreAciklama = $placeTitle.' '.mb_strtolower($topicTitle).' fiyatları '.$fYil.': '.$fSayi.' kurumun aylık ücreti'.($__ilce ? '' : ' ilçe ilçe')
           .($piyasa ? '; çoğu '.$pTl($piyasa['alt']).' – '.$pTl($piyasa['ust']).' arası' : '')
@@ -94,9 +104,20 @@
   $__resmi = ($section['slug'] ?? null) === 'yasli-bakim' ? config('resmi_ucretler.yasli_bakim.'.$city->slug) : null;
   // 15 Aralık 2026 (SEO fırsatları): bkz. config/brands.php fiyat_kisa_baslik - kategorisiz il/ilçe sayfasında kısa başlık.
   $__kisa = ! $category ? ($section['fiyat_kisa_baslik'] ?? null) : null;
-  $__baslik = $__kisa
-      ? $placeTitle.' '.$__kisa.' Fiyatları '.$fYil.($__resmi ? ': Resmi Ücret ve '.$fSayi.' Kurum' : ($stats['total'] > 0 ? ': '.$fSayi.' Kurum ve Ücretler' : ''))
-      : $placeTitle.' '.$topicTitle.' Fiyatları '.$fYil.($piyasa ? ': Aylık Ortalama '.$pTl($piyasa['ort']) : ($stats['total'] > 0 ? ': '.$fSayi.' Kurum, Ücretler ve Yorumlar' : ''));
+  // 28 Aralık 2026 (SEO fırsatları, kullanıcı "hepsini yap"): başlıkta rakam - huzurevinde resmi tarife aralığı, diğerlerinde
+  // ücretini giren en az 3 kurumun ortalaması. İlçe sayfası "{İlçe} Huzurevleri ve Fiyatları" ("etimesgut huzurevi" gibi aramalar).
+  $__rakam = $__resmi
+      ? 'Aylık '.number_format($__resmi['taban'], 0, ',', '.').'–'.number_format($__resmi['tavan'], 0, ',', '.').' TL'
+      : ($stats['priced_count'] >= 3 ? 'Ort. '.$pTl($stats['avg_min']) : null);
+  $__konuKisa = $__kisa ?: $topicTitle;
+  if ($districtName ?? null) {
+      $__baslik = $districtName.' '.kurum_turu_cogul($__konuKisa).' ve Fiyatları '.$fYil.($stats['total'] > 0 ? ': '.$fSayi.' Kurum' : '');
+  } else {
+      $__baslik = $placeTitle.' '.$__konuKisa.' Fiyatları '.$fYil
+          .($piyasa ? ': Aylık Ortalama '.$pTl($piyasa['ort'])
+              : ($__rakam ? ': '.$__rakam.($stats['total'] > 0 ? ', '.$fSayi.' Kurum' : '')
+                  : ($stats['total'] > 0 ? ': '.$fSayi.' Kurum, Ücretler ve Yorumlar' : '')));
+  }
 @endphp
 {{-- 28 Aralık 2026 (Search Console): ?page=2… liste sayfaları ilk sayfayla aynı başlıkla dizine giriyor, aynı aramada
      onlarca kopya olarak asıl sayfayla yarışıyordu (ör. "bursa kreş fiyatları": 36 sayfa). 2. sayfadan itibaren noindex,follow
@@ -105,7 +126,10 @@
   $__sayfaNo = max(1, (int) request()->query('page', 1));
 @endphp
 @section('title', ($yasBolumu ? $__kreBaslik : $__baslik).($__sayfaNo > 1 ? ' – Sayfa '.$__sayfaNo : ''))
-@if($__sayfaNo > 1)
+{{-- 28 Aralık 2026 (SEO fırsatları): bölümün kopyası sayılan kategori sayfası (asıl adres il/ilçe sayfası) Google'da
+     asıl sayfayla aynı aramada ayrı ayrı çıkıyordu ("huzurevi fiyatları" İstanbul: iki sayfa 11-16. sırada, "ayaş fizik
+     tedavi ücretleri": iki sayfa). Canonical tek başına dinlenmediği için noindex,follow; sayfa açık, bağlantılar izlenir. --}}
+@if($__sayfaNo > 1 || ($category && fiyat_kategori_kopyasi($section, $category->slug)))
   @section('robots_meta', 'noindex,follow')
 @endif
 @section('og_title', $placeTitle.' '.$topicTitle.' Fiyatları '.$fYil)
@@ -148,7 +172,11 @@
 @section('content')
 <div class="max-w-6xl mx-auto px-4 py-10">
   <div class="text-xs font-black text-primary mb-2">Ücret Rehberi</div>
-  <h1 class="text-3xl font-black text-gray-950 mb-2">{{ $placeTitle }} {{ $topicTitle }} Fiyatları {{ $fYil }}</h1>
+  {{-- 28 Aralık 2026 (SEO fırsatları): ilçe sayfası "{İlçe} Kreşleri" gibi liste aramalarını da karşılasın. --}}
+  <h1 class="text-3xl font-black text-gray-950 mb-2">@if($districtName ?? null){{ $placeTitle }} {{ kurum_turu_cogul($yasBolumu ? $topicTitle : $__konuKisa) }} ve Fiyatları {{ $fYil }}@else{{ $placeTitle }} {{ $topicTitle }} Fiyatları {{ $fYil }}@endif</h1>
+  {{-- 28 Aralık 2026 (SEO fırsatları): en çok tıklanan "kreş fiyatları" araması il sayfalarına dağılıyor; ülke geneli sayfa
+       10. sıradaydı. Her il/ilçe sayfasından ülke geneli sayfaya açık metinli bağlantı. --}}
+  <p class="text-sm mb-3"><a href="{{ brand_route('price-guide.national', ['sectionSlug' => $section['slug']]) }}" class="text-primary font-bold underline">Türkiye geneli {{ mb_strtolower($bolumKonu) }} fiyatları {{ $fYil }} →</a></p>
   <p class="text-sm text-gray-500 mb-3">Son güncelleme: {{ now()->locale('tr')->translatedFormat('j F Y') }}@if($stats['ort_puan'] ?? null) · {{ $stats['puanli'] }} kurumun aile puanı ortalaması ★ {{ number_format($stats['ort_puan'], 1, ',', '.') }}@endif</p>
   <p class="text-sm text-gray-500 mb-3">{{ $placeTitle }} bölgesinde yayında olan {{ $stats['total'] }} {{ $topicTitle }} kurumunun fiyat özeti. Fiyatlar kurumlar tarafından girilir, kesin ücret için kuruma teklif talebi gönderin.</p>
   @php
