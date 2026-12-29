@@ -17,9 +17,9 @@
     <p style="margin-bottom:0;">Kurum sayfanızla ilgili diğer rakamlar:</p>
     @include('emails._aylik-rakamlar')
   @endif
-  <p>Bu tür talepleri ailenin adı ve telefonuyla doğrudan panelinizde görmek ve ailelere hemen dönmek için kurumunuzu sahiplenip üyeliğinizi başlatabilirsiniz. Sahiplendiğinizde 7 gün ücretsiz deneme başlar.</p>
+  <p>Bu tür talepleri ailenin adı ve telefonuyla doğrudan panelinizde görmek ve ailelere hemen dönmek için üye olabilirsiniz. İlk 7 gün ücretsizdir.</p>
   <p style="margin:22px 0;">
-    <a href="{{ $sahiplenBaglantisi }}" style="background:#1e6f5c;color:#fff;padding:12px 20px;border-radius:8px;text-decoration:none;font-weight:bold;">Sahiplen / Üye Ol</a>
+    <a href="{{ $sahiplenBaglantisi }}" style="background:#1e6f5c;color:#fff;padding:12px 20px;border-radius:8px;text-decoration:none;font-weight:bold;">Üye Ol</a>
   </p>
   @include('emails._sanal-tur-davet', ['turKaynak' => 'kurum-aylik-ilgi'])
   <p style="color:#6b7280;font-size:12px;margin-top:28px;">Bu e-postaları almak istemiyorsanız <a href="{{ $iptalBaglantisi }}" style="color:#6b7280;">buradan</a> kapatabilirsiniz.</p>

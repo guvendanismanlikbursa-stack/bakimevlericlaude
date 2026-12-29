@@ -12,8 +12,8 @@
       <p style="margin:8px 0 0;color:#374151;">{{ $review->body }}</p>
     @endif
   </div>
-  <p>Değerlendirmeye <strong>kurum olarak cevap verebilir</strong>, sayfanızdaki bilgileri ve fotoğrafları kendiniz güncelleyebilirsiniz. Bunun için kurumunuzu ücretsiz olarak sahiplenmeniz yeterli.</p>
-  <p style="margin:22px 0;"><a href="{{ $baglanti }}" style="background:#1e6f5c;color:#fff;padding:12px 20px;border-radius:8px;text-decoration:none;font-weight:bold;">Kurumumu Sahiplen ve Cevap Ver</a></p>
+  <p>Değerlendirmeye <strong>kurum olarak cevap verebilir</strong>, sayfanızdaki bilgileri ve fotoğrafları kendiniz güncelleyebilirsiniz. Bunun için üye olmanız yeterli; ilk 7 gün ücretsizdir.</p>
+  <p style="margin:22px 0;"><a href="{{ $baglanti }}" style="background:#1e6f5c;color:#fff;padding:12px 20px;border-radius:8px;text-decoration:none;font-weight:bold;">Üye Ol ve Cevap Ver</a></p>
   @include('emails._sanal-tur-davet', ['turKaynak' => 'kurum-yeni-yorum'])
   <p style="color:#6b7280;font-size:12px;margin-top:28px;">Bu e-posta {{ $site }} sayfanıza yeni bir değerlendirme eklendiği için gönderilmiştir. Bu tür bildirimleri almak istemiyorsanız <a href="{{ $iptalBaglantisi }}" style="color:#6b7280;">buraya tıklayın</a>.</p>
   <img src="{{ $piksel }}" width="1" height="1" alt="" style="display:block;border:0;">

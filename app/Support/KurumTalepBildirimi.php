@@ -90,7 +90,7 @@ class KurumTalepBildirimi
         $satir[] = 'Aileyi hemen arayabilirsiniz. Talepleri panelinizden takip etmek ve yenilerini kaçırmamak için: '.$baglanti;
         if (! static::panelHesabi($f) && ! $f->is_claimed) {
             $satir[] = '';
-            $satir[] = "Bu tür taleplerin size düzenli gelmesi için kurumunuzu bulup \"Sahiplen / Üye Ol\" diyebilirsiniz: ".static::adres($lead, '/kurumlar/'.$f->slug.'/sahiplen');
+            $satir[] = "Bu tür taleplerin size düzenli gelmesi için üye olabilirsiniz (ilk 7 gün ücretsiz): ".static::adres($lead, '/kurumlar/'.$f->slug.'/sahiplen');
         }
         // 29 Aralık 2026 (kullanıcının talebi): maillerdeki gibi 360° sanal tur çekimine davet (şartlar SanalTurCekimController'da).
         return implode("\n", $satir).\App\Http\Controllers\Public\SanalTurCekimController::whatsappEki($f, 'whatsapp-talep');

@@ -16,7 +16,7 @@ class KurumMailController extends Controller
     public const FILTRELER = [
         'gonderilen' => 'Gönderilen',
         'acan' => 'Açan (yaklaşık)',
-        'tiklayan' => '"Sahiplen / Üye Ol"a tıklayan',
+        'tiklayan' => '"Üye Ol"a tıklayan',
         'basvuran' => 'Sonra sahiplenme başvurusu yapan',
         'hata' => 'Gönderilemeyen',
     ];

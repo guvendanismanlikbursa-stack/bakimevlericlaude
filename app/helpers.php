@@ -1055,12 +1055,17 @@ if (! function_exists('facility_invitation_message_default')) {
     {
         // 9 Aralık 2026: süresi dolmuş "... tarihine kadar sahiplenirseniz Öne Çıkan" kampanya cümlesi kaldırıldı; tek akış Sahiplen / Üye Ol.
 
-        return "Merhaba, {kurum_adi} için bakimevibul.com / bakimeviara.com / bakimevleri.com üzerinde ücretsiz kurum profiliniz oluşturuldu.\n\n"
-            .'Kurumunuz şu ana kadar {goruntulenme} kez görüntülendi, ama profilinizi henüz siz yönetmediğiniz için ailelerden gelen fiyat/ziyaret taleplerini göremiyorsunuz.'
-            ."
-
-Bilgilerinizi kontrol etmek, fotoğraf eklemek, kurumunuzu sahiplenmek ya da üye olmak için bakimevleri.com'da kurum sayfanızdaki \"Sahiplen / Üye Ol\" düğmesine basmanız yeterli. Sahiplendiğinizde 7 gün ücretsiz deneme başlar."
-            ."\n\nBu mesajı almak istemiyorsanız lütfen \"istemiyorum\" yazmanız yeterlidir.";
+        // 29 Aralık 2026 (kullanıcının onayladığı metin): sahiplenme yok, yalnız "Üye Ol"; üyelikte ne yapılabildiği madde madde.
+        return "Merhaba, {kurum_adi} için bakimevleri.com'da ücretsiz bir kurum sayfası oluşturuldu. Sayfanız şu ana kadar {goruntulenme} kez görüntülendi.\n"
+            ."\n"
+            ."Üye olduğunuzda:\n"
+            ."• Kurumunuzun fotoğraflarını, hizmetlerini ve bilgilerini kendiniz güncelleyebilirsiniz.\n"
+            ."• Sayfanızdan gelen aile taleplerini panelinizde görüp ailelere hemen dönebilirsiniz.\n"
+            ."• Telefon ve WhatsApp düğmeleriniz sayfanızda görünür.\n"
+            ."\n"
+            ."İlk 7 gün ücretsizdir. Üye olmak için bakimevleri.com'daki kurum sayfanızda \"Üye Ol\" düğmesine basmanız yeterli.\n"
+            ."\n"
+            ."Bu mesajı almak istemiyorsanız \"istemiyorum\" yazmanız yeterlidir.";
     }
 }
 

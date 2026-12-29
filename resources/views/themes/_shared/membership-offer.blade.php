@@ -210,7 +210,7 @@
       <a href="{{ brand_route('facility.login') }}" class="inline-block bg-white font-black px-6 py-3 rounded-xl" style="color:#701a75;">Kurum Panelime Giriş Yap</a>
     @else
       <p class="text-white/90 mb-6">Sahiplenme formunda paketinizi seçin ve yetki belgenizi yükleyin (birkaç dakika sürer). Başvurunuz onaylanınca 7 günlük ücretsiz deneme başlar; kurum panelinizden dekontunuzu yükleyip üyeliğinizi başlatırsınız.</p>
-      <a href="{{ brand_route('facility-claim.create', ['slug' => $facility->slug]) }}" class="inline-block bg-white font-black px-6 py-3 rounded-xl" style="color:#701a75;">Sahiplen / Üye Ol</a>
+      <a href="{{ brand_route('facility-claim.create', ['slug' => $facility->slug]) }}" class="inline-block bg-white font-black px-6 py-3 rounded-xl" style="color:#701a75;">Üye Ol</a>
     @endif
     @if($platformWhatsapp)
       <div class="mt-4"><a href="https://wa.me/{{ $platformWhatsapp }}?text={{ $waText }}" target="_blank" rel="noopener" class="inline-block border font-bold px-5 py-2 rounded-xl text-sm" style="border-color:rgba(255,255,255,.4);">💬 Üyelik için WhatsApp'tan yazın</a></div>

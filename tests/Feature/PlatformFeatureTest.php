@@ -4099,7 +4099,7 @@ class PlatformFeatureTest extends TestCase
         $this->assertFalse((bool) $this->rehabFacility->is_broker_managed);
         $this->get('/site/bakimevleri/kurumlar/'.$this->rehabFacility->slug)
             ->assertOk()
-            ->assertSee('Sahiplen / Üye Ol')
+            ->assertSee('transition">Üye Ol</a>', false)
             ->assertDontSee('Bu kurumu seçerseniz');
 
         // Ayni kurum anlasmali (ama hala sahiplenilmemis) yapilinca claim
@@ -4110,7 +4110,7 @@ class PlatformFeatureTest extends TestCase
         $this->rehabFacility->update(['is_broker_managed' => true]);
         $this->get('/site/bakimevleri/kurumlar/'.$this->rehabFacility->slug)
             ->assertOk()
-            ->assertDontSee('Sahiplen / Üye Ol')
+            ->assertDontSee('transition">Üye Ol</a>', false)
             ->assertDontSee('Bu kurumu seçerseniz');
 
         // Yasli bakim kategorisindeki anlasmali bir kurumda ise kart
@@ -7393,7 +7393,7 @@ class PlatformFeatureTest extends TestCase
 
         \App\Models\Setting::set('membership_live', '1');
         $this->flushSession();
-        $this->get('/site/bakimevleri/kurum-teklifi/'.$token)->assertOk()->assertSee('Sahiplen / Üye Ol', false);
+        $this->get('/site/bakimevleri/kurum-teklifi/'.$token)->assertOk()->assertSee('style="color:#701a75;">Üye Ol</a>', false);
         $this->assertSame(1, (int) $facility->fresh()->offer_link_open_count);
         $this->assertNotNull($facility->fresh()->offer_link_opened_at);
 
@@ -10681,7 +10681,7 @@ Metin {standart_fiyat}"])->assertRedirect();
         $metin2 = \App\Support\KurumTalepBildirimi::whatsappMetni($diger, 'https://ornek.test/b');
         $this->assertStringContainsString('yeni bir aile talebi var', $metin2);
         $this->assertStringContainsString('Telefon: 05001112244', $metin2);
-        $this->assertStringContainsString('Sahiplen / Üye Ol', $metin2);
+        $this->assertStringContainsString('üye olabilirsiniz (ilk 7 gün ücretsiz)', $metin2);
         $this->assertStringContainsString('/kurumlar/'.$this->rehabFacility->slug.'/sahiplen', $metin2);
 
         // Üyelik yenilenince kilit kalkar.

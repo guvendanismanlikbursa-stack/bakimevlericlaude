@@ -1,5 +1,5 @@
 @extends('layouts.brand')
-@section('title', '"'.$facility->name.'" Sahiplen / Üye Ol')
+@section('title', '"'.$facility->name.'" Üye Ol')
 {{--
   24 Agustos 2026: kullanicinin "sahiplenme basvurusu gelmiyor" sikayeti
   uzerine erisim loglari incelendi - son ~10 gunde bu formu 992 FARKLI
@@ -160,7 +160,7 @@
       </div>
 
       <div class="flex flex-wrap items-center gap-2 mb-3">
-        <div class="inline-flex items-center gap-2 rounded-full px-3 py-1 text-xs font-black" style="background: {{ $colors['soft'] }}; color: {{ $colors['primary'] }};">Sahiplen / Üye Ol</div>
+        <div class="inline-flex items-center gap-2 rounded-full px-3 py-1 text-xs font-black" style="background: {{ $colors['soft'] }}; color: {{ $colors['primary'] }};">Üye Ol</div>
         <div class="inline-flex items-center gap-1 rounded-full bg-green-100 text-green-800 px-3 py-1 text-xs font-black">🎉 Sahiplenmek ücretsiz · 7 gün deneme</div>
       </div>
       <h1 class="text-2xl md:text-3xl font-black text-gray-950 mb-2">"{{ $facility->name }}" kurumunu sahiplenerek profilin kontrolünü alın</h1>
@@ -269,7 +269,7 @@
     </div>
 
     <div class="bg-white p-6 rounded-2xl shadow-sm border border-gray-100 lg:sticky lg:top-24">
-      <h2 class="font-black text-gray-950 text-lg mb-1">Sahiplen / Üye Ol</h2>
+      <h2 class="font-black text-gray-950 text-lg mb-1">Üye Ol</h2>
       {{-- 15 Ekim 2026: kullanicinin bildirdigi gercek hata - bu metin "evrak
            olmadan da baslatabilirsiniz" diyordu ama asagidaki form alani
            ZORUNLU (bkz. 2 Eylul 2026 yorumu - spam basvuru sorunu yuzunden
