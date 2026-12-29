@@ -717,6 +717,7 @@ if (! function_exists('notification_preference_groups')) {
                     'claim_submitted', 'registration_submitted', 'visit_service_request_submitted',
                     'contact_message_submitted', 'job_application_submitted', 'facility_interest_lead',
                     'care_advisor_lead', 'review_submitted',
+                    'tur_cekim_talebi', // 29 Aralık 2026: kurumun maildeki düğmeyle 360° tur çekimi istemesi
                 ]],
                 // 18 Ekim 2026: kullanıcının talebi - yeni aile üyeliği bildirimi.
                 'families' => ['label' => 'Yeni aile üye olduğunda', 'types' => ['family_registered']],
@@ -803,6 +804,7 @@ if (! function_exists('notification_action_url')) {
                 'job_application_submitted' => route('admin.job-applications.index'),
                 'review_submitted' => route('admin.reviews.index', ['status' => 'pending']),
                 'family_registered' => route('admin.users.families'),
+                'tur_cekim_talebi' => route('admin.tur-talepleri.index').'#cekim-talepleri', // 29 Aralık 2026
                 // 1 Kasım 2026: bot uyarısı - şüpheli ağlar ve engelleme düğmeleri.
                 'bot_alarm' => route('admin.site-stats.index').'#supheli-aglar',
                 'owner_activity' => isset($data['offer_request_id'])

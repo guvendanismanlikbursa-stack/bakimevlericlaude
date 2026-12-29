@@ -9,6 +9,7 @@
     @include('emails._talep_bilgileri', ['lead' => $t])
   @endforeach
   <p style="margin:22px 0;"><a href="{{ $panelBaglantisi }}" style="background:#1e6f5c;color:#fff;padding:12px 20px;border-radius:8px;text-decoration:none;font-weight:bold;">Talepleri Panelde Gör</a></p>
+  @include('emails._sanal-tur-davet', ['turKaynak' => 'kurum-talep-ozet'])
   <p style="color:#6b7280;font-size:12px;margin-top:28px;">Bu tür bildirimleri almak istemiyorsanız <a href="{{ $iptalBaglantisi }}" style="color:#6b7280;">buraya tıklayın</a>.</p>
 </body>
 </html>

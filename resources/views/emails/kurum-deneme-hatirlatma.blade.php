@@ -36,6 +36,7 @@
     <a href="{{ $paketBaglantisi }}" style="background:#1e6f5c;color:#fff;padding:12px 20px;border-radius:8px;text-decoration:none;font-weight:bold;">Üyelik Paketlerini Gör</a>
     &nbsp; <a href="{{ $panelBaglantisi }}" style="color:#1e6f5c;font-weight:bold;">Aile taleplerim</a>
   </p>
+  @include('emails._sanal-tur-davet', ['turKaynak' => 'kurum-deneme-hatirlatma'])
   <p style="color:#6b7280;font-size:12px;margin-top:28px;">Bu e-posta kurum panelinizdeki ücretsiz deneme nedeniyle gönderilmiştir.</p>
 </body>
 </html>

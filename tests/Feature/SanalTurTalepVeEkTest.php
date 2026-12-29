@@ -38,6 +38,7 @@ class SanalTurTalepVeEkTest extends TestCase
         @mkdir($k, 0777, true);
         file_put_contents($k.'/index.html', '<html></html>');
         file_put_contents($k.'/tur-verisi.js', "window.TUR_VERISI = {\n \"points\": [{\"id\": \"001\", \"name\": \"Bahçe\", \"floor\": \"z\"}, {\"id\": \"002\", \"name\": \"Oda 1\", \"floor\": \"1\"}]\n};\n");
+        Facility::sanalTurSluglariniSifirla(); // önceki testlerden bellekte kalan tur listesi bu kurumu görmezden gelmesin
     }
 
     protected function tearDown(): void

@@ -9,6 +9,7 @@
   <p style="font-size:13px;color:#6b7280;margin-bottom:14px;">{{ $facility->name }}</p>
   <div style="white-space:pre-line;font-size:15px;">{{ $mesaj }}</div>
   <p style="margin-top:24px;">Saygılarımızla,<br><strong>{{ $site }}</strong></p>
+  @include('emails._sanal-tur-davet', ['turKaynak' => 'kurum-mesaj'])
   <p style="color:#6b7280;font-size:12px;margin-top:28px;">Bu e-posta <a href="{{ $siteUrl }}" style="color:#6b7280;">{{ $site }}</a> ekibi tarafından kurumunuza gönderilmiştir.</p>
 </body>
 </html>

@@ -27,6 +27,10 @@ class SanalTurTalepController extends Controller
             'bu_ay' => (int) DB::table('sanal_tur_talepleri')->where('created_at', '>=', now()->startOfMonth())->count(),
         ];
 
-        return view('admin.tur-talepleri.index', compact('gruplar', 'okullar', 'telefonlar', 'ozet'));
+        // 29 Aralık 2026: kurumların maildeki düğmeyle gönderdiği 360° tur çekimi talepleri (en yeni başta).
+        $cekimler = DB::table('sanal_tur_cekim_talepleri')->orderByDesc('created_at')->limit(300)->get();
+        $cekimKurumlari = Facility::query()->with('city')->whereIn('id', $cekimler->pluck('facility_id'))->get()->keyBy('id');
+
+        return view('admin.tur-talepleri.index', compact('gruplar', 'okullar', 'telefonlar', 'ozet', 'cekimler', 'cekimKurumlari'));
     }
 }

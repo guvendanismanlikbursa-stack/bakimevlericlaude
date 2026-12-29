@@ -22,6 +22,41 @@
   <div style="{{ $kart }}"><span style="{{ $sayi }}">{{ number_format($ozet['bu_ay'], 0, ',', '.') }}</span><span style="{{ $etk }}">Bu ay gelen talep</span></div>
 </div>
 
+{{-- 29 Aralık 2026 (kullanıcının talebi): kuruma giden maillerdeki "Kurumuma 360° sanal tur çektirmek istiyorum" düğmesine basan kurumlar. --}}
+<div id="cekim-talepleri" style="{{ $kart }}margin-bottom:16px;border-color:#fbbf24;background:#fffbeb;">
+  <div style="font-weight:900;font-size:17px;">🎥 Tur çektirmek isteyen kurumlar <span style="color:#b45309;">({{ $cekimler->count() }})</span></div>
+  <div style="font-size:13px;color:#6b7280;margin-top:2px;">Kuruma giden maillerdeki "Kurumuma 360° sanal tur çektirmek istiyorum" düğmesine basan kurumlar. Kurumu arayıp çekim gününü planlayın.</div>
+  @forelse($cekimler as $c)
+    @php
+      $ck = $cekimKurumlari[$c->facility_id] ?? null;
+      $ckTur = $ck && is_file(public_path('sanal-tur/'.$ck->slug.'/index.html'));
+      $kaynakAd = [
+          'kurum-talep-davet' => 'Talep davet maili', 'kurum-yeni-talep' => 'Yeni talep maili', 'kurum-kilitli-talep' => 'Kilitli talep maili',
+          'kurum-talep-ozet' => 'Talep özeti maili', 'kurum-aylik-ilgi' => 'Aylık ilgi maili', 'kurum-aylik-ziyaret' => 'Aylık ziyaret maili',
+          'kurum-deneme-hatirlatma' => 'Deneme hatırlatma maili', 'kurum-mesaj' => 'Yönetici mesajı', 'kurum-yeni-yorum' => 'Yeni yorum maili', 'whatsapp-talep' => 'WhatsApp talep mesajı',
+      ][$c->kaynak] ?? 'Mail';
+    @endphp
+    <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;border-top:1px solid #fde68a;margin-top:10px;padding-top:10px;">
+      <div style="min-width:0;">
+        <div style="font-weight:900;font-size:15px;overflow-wrap:anywhere;">{{ $ck?->name ?? 'Silinmiş kurum #'.$c->facility_id }}</div>
+        <div style="font-size:13px;color:#6b7280;">{{ $ck?->city?->name }}{{ $ck?->district ? ' / '.$ck->district : '' }} · {{ \Illuminate\Support\Carbon::parse($c->created_at)->format('d.m.Y H:i') }} · {{ $kaynakAd }}@if($c->tiklama > 1) · {{ $c->tiklama }} kez bastı@endif</div>
+      </div>
+      <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;">
+        @if($ckTur)<span style="font-size:13px;font-weight:800;color:#166534;background:#dcfce7;border-radius:999px;padding:3px 10px;">Tur eklendi</span>@endif
+        @if($ck?->phone)<a href="tel:{{ $ck->phone }}" style="{{ $btn }}">📞 {{ $ck->phone }}</a>@endif
+        @if($ck)
+          <a href="{{ brand_route('facilities.show', ['slug' => $ck->slug]) }}" target="_blank" rel="noopener" style="{{ $btn }}">Sayfa</a>
+          <a href="{{ route('admin.facilities.edit', $ck) }}" style="{{ $btn }}">Düzenle</a>
+          <a href="{{ route('admin.basit-tur.index', $ck) }}" style="{{ $btn }}">🌐 Tur Yükle</a>
+        @endif
+      </div>
+    </div>
+  @empty
+    <div style="font-size:14px;color:#6b7280;margin-top:8px;">Henüz tur çekimi isteyen kurum yok.</div>
+  @endforelse
+</div>
+
+<div style="font-weight:900;font-size:17px;margin:4px 0 10px;">🙋 Turu görmek isteyen aileler</div>
 @forelse($gruplar as $g)
   @php
     $okul = $okullar[$g->facility_id] ?? null;

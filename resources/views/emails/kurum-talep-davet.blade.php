@@ -15,6 +15,7 @@
   <p><strong>Aileyi hemen arayabilirsiniz.</strong> Size gelen talepleri panelinizden takip etmek ve yenilerini kaçırmamak için kurumunuza özel bağlantıdan <strong>7 günlük ücretsiz denemeyi</strong> başlatın. Ödeme bilgisi istenmez.</p>
   <p style="margin:22px 0;"><a href="{{ $baglanti }}" style="background:#1e6f5c;color:#fff;padding:12px 20px;border-radius:8px;text-decoration:none;font-weight:bold;">Ücretsiz Denemeyi Başlat</a></p>
   <p style="font-size:13px;color:#4b5563;">Bu bağlantı yalnız kurumunuza özeldir; lütfen paylaşmayın.</p>
+  @include('emails._sanal-tur-davet', ['turKaynak' => 'kurum-talep-davet'])
   <p style="color:#6b7280;font-size:12px;margin-top:28px;">Bu e-posta {{ $site }} tarafından kurumunuza gelen bir aile talebi nedeniyle gönderilmiştir. Bu tür bildirimleri almak istemiyorsanız <a href="{{ $iptalBaglantisi }}" style="color:#6b7280;">buraya tıklayın</a>.</p>
 </body>
 </html>

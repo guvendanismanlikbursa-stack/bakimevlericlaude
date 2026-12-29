@@ -92,6 +92,16 @@ class KurumTalepBildirimi
             $satir[] = '';
             $satir[] = "Bu tür taleplerin size düzenli gelmesi için kurumunuzu bulup \"Sahiplen / Üye Ol\" diyebilirsiniz: ".static::adres($lead, '/kurumlar/'.$f->slug.'/sahiplen');
         }
+        // 29 Aralık 2026 (kullanıcının talebi): maillerdeki gibi 360° sanal tur çekimine davet; turu olan, sağlık kurumu/uzman
+        // olan ya da çekim talebini zaten göndermiş kuruma yazılmaz. Aile sayısı gerçektir, sıfırsa yazılmaz.
+        if (\App\Http\Controllers\Public\SanalTurCekimController::davetGosterilsin($f)) {
+            $aile = \App\Http\Controllers\Public\SanalTurTalepController::sayi($f->id);
+            $satir[] = '';
+            $satir[] = '360° sanal tur: Aileler kurumunuzu ziyarete gelmeden oda oda gezebilsin.'
+                .($aile > 0 ? " Kurum sayfanızda {$aile} aile \"Bu kurumu 360° gezmek istiyorum\" dedi." : '');
+            $satir[] = 'Kurumunuza tur çektirmek için: '.\App\Http\Controllers\Public\SanalTurCekimController::baglanti($f, 'whatsapp-talep');
+            $satir[] = 'Örnek tur: '.url('/sanal-tur/kalamis-yasli-bakim-dinlenme-evi-4/');
+        }
 
         return implode("\n", $satir);
     }

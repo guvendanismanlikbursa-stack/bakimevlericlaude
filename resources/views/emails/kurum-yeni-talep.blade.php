@@ -13,6 +13,7 @@
   @if($facility->isTrialActive() && ! $facility->denemeIlkTalebiBekliyor())
     <p style="font-size:13px;color:#4b5563;">Ücretsiz denemeniz {{ $facility->trial_ends_at->locale('tr')->translatedFormat('j F') }} tarihinde bitiyor. Üye olursanız yeni aile talepleri size gelmeye devam eder.</p>
   @endif
+  @include('emails._sanal-tur-davet', ['turKaynak' => 'kurum-yeni-talep'])
   <p style="color:#6b7280;font-size:12px;margin-top:28px;">Bu e-posta {{ $site }} tarafından gönderilmiştir. Bu tür bildirimleri almak istemiyorsanız <a href="{{ $iptalBaglantisi }}" style="color:#6b7280;">buraya tıklayın</a>.</p>
 </body>
 </html>
