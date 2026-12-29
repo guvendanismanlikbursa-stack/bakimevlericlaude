@@ -59,10 +59,12 @@ class SanalTurCekimController extends Controller
         }
         $aile = SanalTurTalepController::sayi($facility->id);
 
-        return "\n\n360° sanal tur: Aileler kurumunuzu ziyarete gelmeden oda oda gezebilsin."
-            .($aile > 0 ? " Kurum sayfanızda {$aile} aile \"Bu kurumu 360° gezmek istiyorum\" dedi." : '')
-            ."\nKurumunuza tur çektirmek için: ".self::baglanti($facility)
-            ."\nÖrnek tur: ".url('/sanal-tur/kalamis-yasli-bakim-dinlenme-evi-4').'/';
+        // 29 Aralık 2026 (kullanıcının talebi): kurum ne yapacağını açıkça anlasın - bağlantıya tıklayıp "Evet"e basacak, biz arayacağız.
+        return "\n\n360° sanal tur: Ekibimiz kurumunuza gelip odalarınızı, bahçenizi ve ortak alanlarınızı 360° çeker; aileler kurum sayfanızda kurumunuzu ziyarete gelmeden oda oda gezer."
+            .($aile > 0 ? " Kurum sayfanızda şimdiden {$aile} aile \"Bu kurumu 360° gezmek istiyorum\" dedi." : '')
+            ."\nSanal tur çektirmek istiyorsanız aşağıdaki bağlantıya tıklayıp \"Evet\" düğmesine basın; sizi arayıp çekim gününü birlikte planlayalım:\n"
+            .self::baglanti($facility)
+            ."\nÖrnek bir turu buradan gezebilirsiniz: ".url('/sanal-tur/kalamis-yasli-bakim-dinlenme-evi-4').'/';
     }
 
     public function gosterKisa(Request $request, string $yol)
