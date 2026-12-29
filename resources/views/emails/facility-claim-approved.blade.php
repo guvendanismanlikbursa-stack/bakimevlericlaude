@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="tr">
 <body style="font-family: Arial, sans-serif; color:#1f2937;">
-  <h2>Tebrikler, "{{ $facility->name }}" sahiplenme başvurunuz onaylandı!</h2>
+  <h2>Tebrikler, "{{ $facility->name }}" üyelik başvurunuz onaylandı!</h2>
   <p>Kurum panelinize aşağıdaki bilgilerle giriş yapabilirsiniz:</p>
   <table style="margin:16px 0;">
     <tr><td style="padding:4px 12px 4px 0;"><strong>E-posta:</strong></td><td>{{ $email }}</td></tr>

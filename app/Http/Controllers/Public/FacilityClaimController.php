@@ -29,7 +29,7 @@ class FacilityClaimController extends Controller
 
         $facility = $this->facilityForRequest($request, $brand['category_scope']);
 
-        abort_if($facility->is_claimed, 404, 'Bu kurum zaten sahiplenilmis.');
+        abort_if($facility->is_claimed, 404, 'Bu kurumun zaten bir yetkili hesabı var.');
 
         // 13 Agustos 2026: kullanicinin talebi - sahiplenme sayfasi artik
         // soyut vaatler yerine bu KURUMUN kendi gercek rakamini (kac kez
@@ -61,7 +61,7 @@ class FacilityClaimController extends Controller
         $brand = current_brand();
         $facility = $this->facilityForRequest($request, $brand['category_scope']);
 
-        abort_if($facility->is_claimed, 404, 'Bu kurum zaten sahiplenilmis.');
+        abort_if($facility->is_claimed, 404, 'Bu kurumun zaten bir yetkili hesabı var.');
 
         $data = $request->validate([
             'applicant_name' => 'required|string|max:120',
@@ -178,8 +178,8 @@ class FacilityClaimController extends Controller
         \App\Models\Admin::all()->each(fn ($admin) => notify_user(
             $admin,
             'claim_submitted',
-            'Yeni sahiplenme başvurusu',
-            $facility->name.' için yeni bir sahiplenme başvurusu geldi.',
+            'Yeni üyelik başvurusu',
+            $facility->name.' için yeni bir üyelik başvurusu geldi.',
         ));
 
         return redirect(brand_route('facilities.show', ['slug' => $facility->slug]))

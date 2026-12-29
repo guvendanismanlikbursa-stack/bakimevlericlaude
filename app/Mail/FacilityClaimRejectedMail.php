@@ -18,7 +18,7 @@ class FacilityClaimRejectedMail extends Mailable implements ShouldQueue
 
     public function build()
     {
-        return $this->subject('Sahiplenme Başvurunuz Hakkında - '.$this->claim->facility->name)
+        return $this->subject('Üyelik Başvurunuz Hakkında - '.$this->claim->facility->name)
             ->view('emails.facility-claim-rejected');
     }
 }

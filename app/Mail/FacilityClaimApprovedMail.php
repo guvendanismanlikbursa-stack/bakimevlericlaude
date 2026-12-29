@@ -24,7 +24,7 @@ class FacilityClaimApprovedMail extends Mailable implements ShouldQueue
 
     public function build()
     {
-        return $this->subject('Kurum Sahiplenme Başvurunuz Onaylandı - '.$this->facility->name)
+        return $this->subject('Kurum Üyelik Başvurunuz Onaylandı - '.$this->facility->name)
             ->view('emails.facility-claim-approved');
     }
 }

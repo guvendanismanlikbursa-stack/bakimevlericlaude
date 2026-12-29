@@ -13,7 +13,7 @@ if (! function_exists('email_taken_by_other_account_type')) {
     function email_taken_by_other_account_type(string $email): ?string
     {
         if (\App\Models\FamilyUser::where('email', $email)->exists()) {
-            return 'Bu e-posta zaten bir aile hesabına ait. Aynı e-posta ile kurum hesabı/sahiplenme yapılamaz.';
+            return 'Bu e-posta zaten bir aile hesabına ait. Aynı e-posta ile kurum hesabı açılamaz.';
         }
 
         if (\App\Models\FacilityUser::where('email', $email)->exists()) {

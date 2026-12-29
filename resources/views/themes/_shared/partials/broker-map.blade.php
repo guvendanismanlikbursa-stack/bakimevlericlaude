@@ -63,7 +63,7 @@
         </p>
         <div class="flex flex-wrap items-center gap-4 mt-3 text-xs font-semibold text-gray-600">
           <span class="inline-flex items-center gap-1.5"><span class="inline-block w-3 h-3 rounded-full" style="background:#16a34a;"></span> Anlaşmalı</span>
-          <span class="inline-flex items-center gap-1.5"><span class="inline-block w-3 h-3 rounded-full" style="background:#2563eb;"></span> Sahiplenilmiş</span>
+          <span class="inline-flex items-center gap-1.5"><span class="inline-block w-3 h-3 rounded-full" style="background:#2563eb;"></span> Üye kurum</span>
           <span class="inline-flex items-center gap-1.5"><span class="inline-block w-3 h-3 rounded-full" style="background:#f97316;"></span> Kurumlar</span>
         </div>
       @else

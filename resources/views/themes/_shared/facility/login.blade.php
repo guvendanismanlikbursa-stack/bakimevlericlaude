@@ -15,12 +15,12 @@
   @if($hesapYok)
   <div class="mb-6 rounded-xl border-2 border-amber-300 bg-amber-50 p-5">
     <div class="font-black text-gray-900">Bu Google hesabıyla henüz kurum hesabı yok</div>
-    <p class="mt-1 text-sm text-gray-600"><strong>{{ $hesapYok['email'] }}</strong> adresiyle açılmış bir kurum hesabı bulamadık. Kurumunuzu bulup sahiplenin; e-posta adresiniz forma hazır gelecek.</p>
+    <p class="mt-1 text-sm text-gray-600"><strong>{{ $hesapYok['email'] }}</strong> adresiyle açılmış bir kurum hesabı bulamadık. Kurumunuzu bulup "Üye Ol" deyin; e-posta adresiniz forma hazır gelecek.</p>
     @if($onerilenKurum)
       <a href="{{ brand_route('facility-claim.create', ['slug' => $onerilenKurum->slug]) }}" class="mt-3 block rounded-lg bg-white border border-gray-200 px-3 py-2.5 hover:border-gray-400">
         <span class="block text-xs text-gray-500">Kurumunuz bu mu?</span>
         <span class="block text-sm font-black text-gray-900">{{ $onerilenKurum->name }}@if($onerilenKurum->city) <span class="font-normal text-gray-500">· {{ $onerilenKurum->city->name }}</span>@endif</span>
-        <span class="block text-xs font-black text-primary mt-1">Bu kurumu sahiplen →</span>
+        <span class="block text-xs font-black text-primary mt-1">Bu kurum için üye ol →</span>
       </a>
     @endif
     <div class="mt-4">@include('themes._shared.facility.partials.kurum-bul')</div>
@@ -49,7 +49,7 @@
 
     @unless($hesapYok)
     <div>
-      <p class="text-sm text-gray-600 mb-2">Kurumunuz sistemde <strong>zaten kayıtlıysa</strong> aşağıdan bulup sahiplenerek hesap oluşturabilirsiniz.</p>
+      <p class="text-sm text-gray-600 mb-2">Kurumunuz sistemde <strong>zaten kayıtlıysa</strong> aşağıdan bulup üye olarak hesap oluşturabilirsiniz.</p>
       @include('themes._shared.facility.partials.kurum-bul')
     </div>
     @endunless

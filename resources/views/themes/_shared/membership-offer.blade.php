@@ -209,7 +209,7 @@
       <p class="text-white/90 mb-6">Kurum panelinize giriş yapın, <strong>Paketler</strong> bölümünden üyeliğinizi seçip havale/EFT dekontunuzu yükleyin. Onaylandığı anda üyeliğiniz başlar.</p>
       <a href="{{ brand_route('facility.login') }}" class="inline-block bg-white font-black px-6 py-3 rounded-xl" style="color:#701a75;">Kurum Panelime Giriş Yap</a>
     @else
-      <p class="text-white/90 mb-6">Sahiplenme formunda paketinizi seçin ve yetki belgenizi yükleyin (birkaç dakika sürer). Başvurunuz onaylanınca 7 günlük ücretsiz deneme başlar; kurum panelinizden dekontunuzu yükleyip üyeliğinizi başlatırsınız.</p>
+      <p class="text-white/90 mb-6">Üye ol formunda paketinizi seçin ve yetki belgenizi yükleyin (birkaç dakika sürer). Başvurunuz onaylanınca 7 günlük ücretsiz deneme başlar; kurum panelinizden dekontunuzu yükleyip üyeliğinizi başlatırsınız.</p>
       <a href="{{ brand_route('facility-claim.create', ['slug' => $facility->slug]) }}" class="inline-block bg-white font-black px-6 py-3 rounded-xl" style="color:#701a75;">Üye Ol</a>
     @endif
     @if($platformWhatsapp)

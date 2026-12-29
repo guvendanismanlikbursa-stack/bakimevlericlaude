@@ -28,13 +28,13 @@
   // BILEREK dokunulmadan birakildi - sadece bu sayfadaki tanitim metni
   // silindi.
   $benefits = [
-    ['title' => 'Profilinizi siz yönetin', 'text' => 'Görsel, açıklama, hizmet ve fiyat bilgilerini istediğiniz zaman güncelleyin — yanlış bilgi varsa da düzeltme yetkisi sadece sahiplenince size geçer.'],
+    ['title' => 'Profilinizi siz yönetin', 'text' => 'Görsel, açıklama, hizmet ve fiyat bilgilerini istediğiniz zaman güncelleyin — yanlış bilgi varsa da düzeltme yetkisi üye olunca size geçer.'],
     ['title' => 'Ailelerden doğrudan talep alın, aramanıza gerek kalmaz', 'text' => 'Google\'da sadece görünürsünüz; burada aileler fiyat/ziyaret talebini doğrudan panelinize bırakır, siz de doğrudan panelden yanıtlarsınız. Aile talepleri üye kurumlara iletilir; onaydan sonra 7 gün ücretsiz deneyebilirsiniz.'],
-    ['title' => 'Doğrulanmış rozeti kazanın', 'text' => 'Sahiplenilen kurumlar ziyaretçilere "Onaylı" rozetiyle gösterilir, güven artar.'],
+    ['title' => 'Doğrulanmış rozeti kazanın', 'text' => 'Üye kurumlar ziyaretçilere "Onaylı" rozetiyle gösterilir, güven artar.'],
   ];
 
   // 9 Aralık 2026 (kullanıcı kararı): hediye teklif hakkı yerine 7 günlük ücretsiz deneme; talepler yalnız üyelere.
-  $benefits[] = ['title' => 'Sahiplenmek ücretsiz, 7 gün ücretsiz deneme', 'text' => 'Sahiplenince profilinizi ücretsiz yönetirsiniz. Onaydan sonra 7 gün boyunca gelen aile taleplerini ücretsiz görürsünüz; devam etmek isterseniz panelinizden yıllık üyeliğinizi başlatırsınız.'];
+  $benefits[] = ['title' => 'Üye olmak ücretsiz, 7 gün ücretsiz deneme', 'text' => 'Üye olunca profilinizi ücretsiz yönetirsiniz. Onaydan sonra 7 gün boyunca gelen aile taleplerini ücretsiz görürsünüz; devam etmek isterseniz panelinizden yıllık üyeliğinizi başlatırsınız.'];
   $benefits[] = ['title' => 'Telefonunuzdan da rahatça yönetin', 'text' => 'Panelinizi bilgisayardan olduğu kadar telefonunuzdan da kullanabilirsiniz — sahada olsanız bile talepleri kaçırmazsınız.'];
   $benefits[] = ['title' => 'Hiçbir taahhüt yok', 'text' => 'Sözleşme veya kilitlenme söz konusu değil, istediğiniz zaman kullanmayı bırakabilirsiniz.'];
   // 15 Ekim 2026: kullanicinin talebi - "sinirsiz gorsel/sinirsiz yanit/
@@ -112,25 +112,25 @@
 
   $membershipPoints = match ($section['slug'] ?? null) {
     'cocuk' => [
-      ['label' => '🎯 Nokta Atışı Aile Eşleştirmesi', 'text' => 'Ekibimiz, ihtiyacını ve bütçesini belirten aileleri inceler; kurumunuzun öne çıkan özellikleriyle gerçekten örtüşenleri doğrudan sizinle buluşturur — üye kurumlarımız bu sayede sahiplenilmemiş kurumlara göre ortalama 3 kata kadar daha fazla görüntülenir ve çok daha fazla aileye ulaşır.'],
+      ['label' => '🎯 Nokta Atışı Aile Eşleştirmesi', 'text' => 'Ekibimiz, ihtiyacını ve bütçesini belirten aileleri inceler; kurumunuzun öne çıkan özellikleriyle gerçekten örtüşenleri doğrudan sizinle buluşturur — üye kurumlarımız bu sayede üye olmayan kurumlara göre ortalama 3 kata kadar daha fazla görüntülenir ve çok daha fazla aileye ulaşır.'],
       ['label' => '⚡ WhatsApp Bildirimi', 'text' => 'Bölgenizden kurumunuza uygun yeni bir talep geldiği an, bilgi anında WhatsApp hattınıza ulaşır — aile başka kurumları incelemeden ilk iletişimi siz kurarsınız.'],
       ['label' => '🛡️ Ücretsiz Ferdi Kaza Sigortası', 'text' => 'Üye kuruluşlarımıza özel: platformumuz üzerinden kesin kayıt yaptıran her çocuğun 1 yıllık Ferdi Kaza Sigortasını, kurumunuza hiçbir mali yük getirmeden biz karşılıyoruz.'],
       $sinirsizMadde,
     ],
     'rehabilitasyon' => [
-      ['label' => '🎯 Doğru Yönlendirme', 'text' => 'Hangi terapiye ihtiyacı olduğunu bilmeyen aileleri ekibimiz yönlendirir; kurumunuzun uzmanlık alanıyla gerçekten örtüşen danışanları doğrudan sizinle buluşturur — üye kurumlarımız bu sayede sahiplenilmemiş kurumlara göre ortalama 3 kata kadar daha fazla görüntülenir ve çok daha fazla aileye ulaşır.'],
+      ['label' => '🎯 Doğru Yönlendirme', 'text' => 'Hangi terapiye ihtiyacı olduğunu bilmeyen aileleri ekibimiz yönlendirir; kurumunuzun uzmanlık alanıyla gerçekten örtüşen danışanları doğrudan sizinle buluşturur — üye kurumlarımız bu sayede üye olmayan kurumlara göre ortalama 3 kata kadar daha fazla görüntülenir ve çok daha fazla aileye ulaşır.'],
       ['label' => '⚡ WhatsApp Bildirimi', 'text' => 'Bölgenizden kurumunuza uygun yeni bir talep geldiği an, bilgi anında WhatsApp hattınıza ulaşır — aile başka merkezleri incelemeden ilk iletişimi siz kurarsınız.'],
       ['label' => '👥 Uzman Kadro ve Donanım Vitrini', 'text' => 'Uzman kadronuzun deneyimini, seans odalarınızı ve kurumunuzun donanımını profilinizde öne çıkararak ailelerin güvenini kazanın.'],
       $sinirsizMadde,
     ],
     'yasli-bakim' => [
-      ['label' => '📍 Bölgesel Öncelikli Eşleştirme', 'text' => 'Ekibimiz, konum ve bakım ihtiyacına göre arayan hasta yakınlarını inceler; kurumunuzun sunduğu imkanlarla gerçekten örtüşenleri doğrudan sizinle buluşturur — üye kurumlarımız bu sayede sahiplenilmemiş kurumlara göre ortalama 3 kata kadar daha fazla görüntülenir ve çok daha fazla aileye ulaşır.'],
+      ['label' => '📍 Bölgesel Öncelikli Eşleştirme', 'text' => 'Ekibimiz, konum ve bakım ihtiyacına göre arayan hasta yakınlarını inceler; kurumunuzun sunduğu imkanlarla gerçekten örtüşenleri doğrudan sizinle buluşturur — üye kurumlarımız bu sayede üye olmayan kurumlara göre ortalama 3 kata kadar daha fazla görüntülenir ve çok daha fazla aileye ulaşır.'],
       ['label' => '⚡ WhatsApp Bildirimi', 'text' => 'Bölgenizden kurumunuza uygun yeni bir talep geldiği an, bilgi anında WhatsApp hattınıza ulaşır — aile başka kurumları incelemeden ilk iletişimi siz kurarsınız.'],
       ['label' => '🛏️ Donanım ve Hizmet Vitrini', 'text' => 'Hemşire/doktor desteği, oda ve tesis donanımınız ile sunduğunuz bakım hizmetlerini profilinizde öne çıkararak hasta yakınlarının güvenini kazanın.'],
       $sinirsizMadde,
     ],
     default => [
-      ['label' => '🎯 Nokta Atışı Aile Eşleştirmesi', 'text' => 'Ekibimiz, ihtiyacını ve bütçesini belirten aileleri inceler; kurumunuzun öne çıkan özellikleriyle gerçekten örtüşenleri doğrudan sizinle buluşturur — üye kurumlarımız bu sayede sahiplenilmemiş kurumlara göre ortalama 3 kata kadar daha fazla görüntülenir ve çok daha fazla aileye ulaşır.'],
+      ['label' => '🎯 Nokta Atışı Aile Eşleştirmesi', 'text' => 'Ekibimiz, ihtiyacını ve bütçesini belirten aileleri inceler; kurumunuzun öne çıkan özellikleriyle gerçekten örtüşenleri doğrudan sizinle buluşturur — üye kurumlarımız bu sayede üye olmayan kurumlara göre ortalama 3 kata kadar daha fazla görüntülenir ve çok daha fazla aileye ulaşır.'],
       ['label' => '⚡ WhatsApp Bildirimi', 'text' => 'Bölgenizden kurumunuza uygun yeni bir talep geldiği an, bilgi anında WhatsApp hattınıza ulaşır — aile başka kurumları incelemeden ilk iletişimi siz kurarsınız.'],
       $sinirsizMadde,
     ],
@@ -161,9 +161,9 @@
 
       <div class="flex flex-wrap items-center gap-2 mb-3">
         <div class="inline-flex items-center gap-2 rounded-full px-3 py-1 text-xs font-black" style="background: {{ $colors['soft'] }}; color: {{ $colors['primary'] }};">Üye Ol</div>
-        <div class="inline-flex items-center gap-1 rounded-full bg-green-100 text-green-800 px-3 py-1 text-xs font-black">🎉 Sahiplenmek ücretsiz · 7 gün deneme</div>
+        <div class="inline-flex items-center gap-1 rounded-full bg-green-100 text-green-800 px-3 py-1 text-xs font-black">🎉 Üye olmak ücretsiz · 7 gün deneme</div>
       </div>
-      <h1 class="text-2xl md:text-3xl font-black text-gray-950 mb-2">"{{ $facility->name }}" kurumunu sahiplenerek profilin kontrolünü alın</h1>
+      <h1 class="text-2xl md:text-3xl font-black text-gray-950 mb-2">"{{ $facility->name }}" için üye olun, kurum sayfanızı siz yönetin</h1>
       <p class="text-base font-bold leading-snug mb-4" style="color: {{ $colors['primary'] }};">{{ $categoryPitch['hook'] }}</p>
 
       {{-- 13 Agustos 2026: kullanicinin talebi - "kurumu goren mutlaka
@@ -174,13 +174,13 @@
         <div class="rounded-xl border p-4 mb-5" style="background: {{ $colors['soft'] }}; border-color: {{ $colors['primary'] }}33;">
           @if($facility->views_count > 0)
             <p class="text-sm font-bold" style="color: {{ $colors['primary'] }};">
-              👀 Kurumunuz şu ana kadar <span class="text-lg">{{ number_format($facility->views_count, 0, ',', '.') }}</span> kez görüntülendi — ama sahiplenmediğiniz için ailelerden gelen fiyat/ziyaret taleplerini göremiyorsunuz.
+              👀 Kurumunuz şu ana kadar <span class="text-lg">{{ number_format($facility->views_count, 0, ',', '.') }}</span> kez görüntülendi — ama üye olmadığınız için ailelerden gelen fiyat/ziyaret taleplerini göremiyorsunuz.
             </p>
           @endif
           @if($nearbyClaimedCount > 0)
-            <p class="text-sm text-gray-600 mt-1.5">📍 {{ $facility->city->name ?? 'Bölgenizde' }}'de aynı kategoride <strong>{{ $nearbyClaimedCount }}</strong> kurum sahiplenildi ve aktif teklif alıyor.</p>
+            <p class="text-sm text-gray-600 mt-1.5">📍 {{ $facility->city->name ?? 'Bölgenizde' }}'de aynı kategoride <strong>{{ $nearbyClaimedCount }}</strong> kurum üye oldu ve aktif teklif alıyor.</p>
           @elseif($categoryClaimedCount > 0)
-            <p class="text-sm text-gray-600 mt-1.5">📍 Aynı kategoride Türkiye genelinde <strong>{{ $categoryClaimedCount }}</strong> kurum sahiplenildi ve aktif teklif alıyor.</p>
+            <p class="text-sm text-gray-600 mt-1.5">📍 Aynı kategoride Türkiye genelinde <strong>{{ $categoryClaimedCount }}</strong> kurum üye oldu ve aktif teklif alıyor.</p>
           @endif
         </div>
       @endif
@@ -204,7 +204,7 @@
            gercekci bir onizlemesi (gercek ekran goruntusu degil, ayni
            gorsel dili tasiyan bir maket). --}}
       <div class="mt-6 rounded-2xl border border-gray-100 bg-white p-4 shadow-sm">
-        <p class="text-xs font-black uppercase tracking-wide text-gray-400 mb-3">Sahiplenince Panelinizde Göreceğiniz Bazı Şeyler</p>
+        <p class="text-xs font-black uppercase tracking-wide text-gray-400 mb-3">Üye Olunca Panelinizde Göreceğiniz Bazı Şeyler</p>
         <div class="rounded-xl border border-gray-100 bg-gray-50 p-4">
           <div class="grid grid-cols-3 gap-2 mb-3">
             <div class="bg-white rounded-lg p-2.5 text-center border border-gray-100">
@@ -251,7 +251,7 @@
       <div class="mt-6 rounded-2xl border-2 p-5" style="border-color: {{ $colors['primary'] }}33; background: {{ $colors['soft'] }};">
         <p class="text-xs font-black uppercase tracking-wide mb-2" style="color: {{ $colors['primary'] }};">{{ $categoryPitch['kicker'] }}: Kurumsal İş Ortaklığı</p>
         <p class="text-sm text-gray-700 leading-relaxed mb-3">
-          Platformumuzda kurumunuz adına oluşturulan profili sahiplenmek her zaman <strong>ücretsizdir</strong>: profil bilgilerinizi, görsellerinizi ve hizmetlerinizi siz güncellersiniz. Ailelerden gelen talepler ise <strong>üye kurumlara</strong> iletilir.
+          Platformumuzda kurumunuz adına oluşturulan profili yönetmek için üye olmak her zaman <strong>ücretsizdir</strong>: profil bilgilerinizi, görsellerinizi ve hizmetlerinizi siz güncellersiniz. Ailelerden gelen talepler ise <strong>üye kurumlara</strong> iletilir.
         </p>
         <p class="text-sm text-gray-700 leading-relaxed mb-3">
           Kontenjanlarınızı daha hızlı doldurmak ve bölgenizde arayan ailelere ulaşmak için yıllık <strong>üyelik</strong> avantajları:
@@ -309,7 +309,7 @@
         {{-- 9 Aralık 2026: başvuranın tercihi - yöneticiye nota yazılır, ödeme bu formda alınmaz. --}}
         <fieldset class="rounded-lg border border-gray-200 p-3">
           <legend class="text-sm font-semibold px-1">Ne yapmak istiyorsunuz?</legend>
-          @php $__istekler = array_merge(['7 gün ücretsiz deneme, sonra karar vereceğim', 'Yalnız sahiplenmek istiyorum (ücretsiz)'], $uyelikPaketleri->map(fn ($p) => $p->sahiplenmeSecimMetni())->all()); @endphp
+          @php $__istekler = array_merge(['7 gün ücretsiz deneme, sonra karar vereceğim', 'Şimdilik yalnız sayfamı yönetmek istiyorum (ücretsiz)'], $uyelikPaketleri->map(fn ($p) => $p->sahiplenmeSecimMetni())->all()); @endphp
           @foreach($__istekler as $__i => $__secenek)
             <label class="flex items-start gap-2 text-sm text-gray-700 mt-1.5 cursor-pointer">
               <input type="radio" name="istek" value="{{ $__secenek }}" @checked(old('istek', $__istekler[0]) === $__secenek) class="mt-1">

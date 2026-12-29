@@ -33,7 +33,7 @@
         @if($package->tagline)<p class="text-sm text-gray-600 mb-3">{{ $package->tagline }}</p>@endif
         <ul class="text-sm text-gray-600 space-y-1 mb-3">
           <li>✓ {{ $package->months == 12 ? '1 yıl' : $package->months.' ay' }} boyunca ücretsiz ve sınırsız teklif</li>
-          <li>✓ Sahipli kurumların tüm panel özellikleri</li>
+          <li>✓ Kurum panelinin tüm özellikleri</li>
           <li>✓ {{ $package->photo_limit ? $package->photo_limit.' fotoğraf' : 'Sınırsız fotoğraf' }}</li>
           @if($package->can_upload_video)<li>✓ Kurum panelinden tanıtım videosu yükleme</li>@endif
         </ul>

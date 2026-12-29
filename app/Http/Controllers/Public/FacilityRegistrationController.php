@@ -55,7 +55,7 @@ class FacilityRegistrationController extends Controller
             }
 
             return redirect(brand_route('facility-claim.create', $duplicate->slug))
-                ->with('info', 'Kurumunuz "'.$duplicate->name.'" adıyla sistemimizde zaten ön-kayıtlı görünüyor. Yeni bir başvuru oluşturmak yerine bu kaydı sahiplenerek panelinize hemen erişebilirsiniz.');
+                ->with('info', 'Kurumunuz "'.$duplicate->name.'" adıyla sistemimizde zaten ön-kayıtlı görünüyor. Yeni bir başvuru oluşturmak yerine bu kayıt üzerinden üye olarak panelinize hemen erişebilirsiniz.');
         }
 
         // 27 Kasım 2026: aynı kişi aynı kurumu art arda (çift tık) ya da diğer sitelerimizden

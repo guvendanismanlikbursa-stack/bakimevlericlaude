@@ -314,7 +314,7 @@
         <h2 class="font-bold mb-3">Kurum Durumu</h2>
         <div class="space-y-3 text-sm">
           <div class="flex justify-between gap-4"><span class="text-gray-500">Yayın</span><span class="font-semibold">{{ $facility->is_published ? 'Yayında' : 'Pasif' }}</span></div>
-          <div class="flex justify-between gap-4"><span class="text-gray-500">Sahiplenme</span><span class="font-semibold">{{ $facility->is_claimed ? 'Onaylı' : 'Onaysız' }}</span></div>
+          <div class="flex justify-between gap-4"><span class="text-gray-500">Hesap onayı</span><span class="font-semibold">{{ $facility->is_claimed ? 'Onaylı' : 'Onaysız' }}</span></div>
           <div class="flex justify-between gap-4"><span class="text-gray-500">Kapasite</span><span class="font-semibold">{{ $facility->capacity ?: '-' }}</span></div>
           <div class="flex justify-between gap-4"><span class="text-gray-500">Fiyat Aralığı</span><span class="font-semibold text-right">@if($facility->price_min && $facility->price_max) {{ number_format($facility->price_min,0,',','.') }}₺ - {{ number_format($facility->price_max,0,',','.') }}₺ @elseif($facility->price_min) {{ number_format($facility->price_min,0,',','.') }}₺'den başlıyor @else - @endif</span></div>
         </div>

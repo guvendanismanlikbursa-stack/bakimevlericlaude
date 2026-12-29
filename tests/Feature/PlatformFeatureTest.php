@@ -1070,7 +1070,7 @@ class PlatformFeatureTest extends TestCase
         $this->get('/site/bakimevleri/kurumlar?bolum=rehabilitasyon&pre_registered=1')
             ->assertOk()
             ->assertSee('Veri Cekici Rehab Merkezi')
-            ->assertSee('Sahiplen');
+            ->assertDontSee('Sahiplen'); // 29 Aralık 2026: kuruma görünen metinde sahiplen yok
 
         // 12 Agustos 2026: kullanicinin talebi - 3 marka artik birbiriyle
         // cakismayan 3 ayri varsayilan bolume sahip (bkz. config/brands.php);
@@ -1857,7 +1857,7 @@ class PlatformFeatureTest extends TestCase
         // 4) Sahiplenme basvurusu formu acilmali (on kayitli oldugu icin 404 vermemeli).
         $this->get('/site/bakimevibul/kurumlar/uskudar-ornek-huzurevi/sahiplen')
             ->assertOk()
-            ->assertSee('Sahiplen');
+            ->assertSee('Üye Ol')->assertDontSee('Sahiplen');
 
         // 5) Basvuru gonderilir.
         $this->post('/site/bakimevibul/kurumlar/uskudar-ornek-huzurevi/sahiplen', [

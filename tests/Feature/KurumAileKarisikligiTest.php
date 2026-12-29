@@ -62,7 +62,7 @@ class KurumAileKarisikligiTest extends TestCase
         $this->kurum(['email' => 'Bilgi@SelinHuzurevi.com', 'is_claimed' => true]);
         $this->post('/site/bakimevleri/aile/kayit', $this->kayit(['email' => 'bilgi@selinhuzurevi.com']))->assertRedirect('/site/bakimevleri/aile/kurum-hesabi');
         $this->assertSame(0, FamilyUser::count());
-        $this->get('/site/bakimevleri/aile/kurum-hesabi')->assertOk()->assertSee('Kurum Girişi')->assertDontSee('Bu kurumu sahiplen');
+        $this->get('/site/bakimevleri/aile/kurum-hesabi')->assertOk()->assertSee('Kurum Girişi')->assertDontSee('Bu kurum için üye ol');
     }
 
     public function test_kurum_adi_gibi_ad_aileyim_onayi_ister_ve_admin_uyarilir(): void

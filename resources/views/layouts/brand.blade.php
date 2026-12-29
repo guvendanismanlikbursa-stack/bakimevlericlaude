@@ -640,7 +640,7 @@ if (new URLSearchParams(window.location.search).has('page')) {
         <li><a href="{{ brand_route('discovery.verified') }}" class="hover:text-primary">Doğrulanmış Kurumlar</a></li>
         <li><a href="{{ brand_route('discovery.new') }}" class="hover:text-primary">Yeni Eklenen Kurumlar</a></li>
         <li><a href="{{ brand_route('discovery.recent-updated') }}" class="hover:text-primary">Son Güncellenen Kurumlar</a></li>
-        <li><a href="{{ brand_route('discovery.recent-claimed') }}" class="hover:text-primary">Son Sahiplenilen Kurumlar</a></li>
+        <li><a href="{{ brand_route('discovery.recent-claimed') }}" class="hover:text-primary">Yeni Üye Kurumlar</a></li>
         <li><a href="{{ brand_route('discovery.most-viewed') }}" class="hover:text-primary">En Çok Görüntülenenler</a></li>
         <li><a href="{{ brand_route('discovery.most-searched') }}" class="hover:text-primary">En Çok Aranan Bölgeler</a></li>
         <li><a href="{{ brand_route('discovery.recent-photos') }}" class="hover:text-primary">Son Eklenen Fotoğraflar</a></li>

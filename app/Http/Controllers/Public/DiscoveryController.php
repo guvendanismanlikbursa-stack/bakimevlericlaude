@@ -58,7 +58,7 @@ class DiscoveryController extends Controller
 
         return view("themes.{$brand['theme']}.facilities.grid-page", [
             'title' => 'Doğrulanmış Kurumlar',
-            'subtitle' => 'Sahiplenme başvurusu admin tarafından onaylanmış, yetkilisi doğrulanmış kurumlar.',
+            'subtitle' => 'Üyelik başvurusu onaylanmış, yetkilisi doğrulanmış kurumlar.',
             'facilities' => $facilities,
             'badges' => [],
             'activeSection' => $activeSection,
@@ -123,8 +123,8 @@ class DiscoveryController extends Controller
             ->paginate(15)->withQueryString());
 
         return view("themes.{$brand['theme']}.facilities.grid-page", [
-            'title' => 'Son Sahiplenilen Kurumlar',
-            'subtitle' => 'Bugün ve son günlerde yetkilisi tarafından sahiplenilip doğrulanan kurumlar.',
+            'title' => 'Yeni Üye Kurumlar',
+            'subtitle' => 'Bugün ve son günlerde yetkilisi üye olup doğrulanan kurumlar.',
             'facilities' => $facilities,
             'badges' => [],
             'activeSection' => $activeSection,

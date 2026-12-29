@@ -44,7 +44,7 @@
       </div>
     @endforeach
     <div class="rounded-xl p-4 text-sm" style="background: {{ $primary }}0d; color: {{ $primary }};">
-      Kurumunuz sistemde zaten kayıtlıysa, kaydetmek yerine kurum sayfasından <strong>"Kurumu Sahiplen"</strong> yolunu kullanmanız daha hızlıdır.
+      Kurumunuz sistemde zaten kayıtlıysa, kaydetmek yerine kurum sayfasındaki <strong>"Üye Ol"</strong> düğmesini kullanmanız daha hızlıdır.
     </div>
   </div>
 

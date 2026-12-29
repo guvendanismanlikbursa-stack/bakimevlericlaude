@@ -35,7 +35,7 @@
           kurumlar.forEach(function (k) {
             liste.appendChild(k.sahipli
               ? satir(k.ad, k.yer + ' · hesabı var', @json(brand_route('facility.password.request')), 'Şifremi unuttum →', '#6b7280')
-              : satir(k.ad, k.yer, k.sahiplen, 'Sahiplen →', 'var(--primary, #1d4ed8)'));
+              : satir(k.ad, k.yer, k.sahiplen, 'Üye Ol →', 'var(--primary, #1d4ed8)'));
           });
         })
         .catch(function () {});

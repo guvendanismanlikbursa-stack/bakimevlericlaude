@@ -20,5 +20,5 @@
   @endif
 </ul>
 @if(($rakamlar['tiklama'] ?? 0) > 0)
-  <p>{{ $ayAdi }} ayında {{ $rakamlar['tiklama'] }} ziyaretçi sizi aramak ya da size yazmak için sayfanızdaki "Ara / WhatsApp" düğmesine bastı. Kurumunuz sahiplenilmediği için telefon numaranız ziyaretçilere gösterilmiyor; bu kişiler size doğrudan ulaşamadı.</p>
+  <p>{{ $ayAdi }} ayında {{ $rakamlar['tiklama'] }} ziyaretçi sizi aramak ya da size yazmak için sayfanızdaki "Ara / WhatsApp" düğmesine bastı. Üye olmadığınız için telefon numaranız ziyaretçilere gösterilmiyor; bu kişiler size doğrudan ulaşamadı.</p>
 @endif

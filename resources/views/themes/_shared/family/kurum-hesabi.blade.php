@@ -15,8 +15,8 @@
     </p>
 
     @if(! $kurum->is_claimed)
-      <a href="{{ brand_route('facility-claim.create', ['slug' => $kurum->slug]) }}" class="btn-primary mt-5 block text-center rounded-xl py-3 text-sm font-black">Bu kurumu sahiplen</a>
-      <p class="mt-2 text-xs text-gray-500 text-center">Bilgileriniz sahiplenme formuna hazır olarak aktarıldı.</p>
+      <a href="{{ brand_route('facility-claim.create', ['slug' => $kurum->slug]) }}" class="btn-primary mt-5 block text-center rounded-xl py-3 text-sm font-black">Bu kurum için üye ol</a>
+      <p class="mt-2 text-xs text-gray-500 text-center">Bilgileriniz üyelik formuna hazır olarak aktarıldı.</p>
     @else
       <a href="{{ brand_route('facility.login') }}" class="btn-primary mt-5 block text-center rounded-xl py-3 text-sm font-black">Kurum Girişi</a>
       <p class="mt-2 text-xs text-gray-500 text-center">Bu kurumun zaten bir hesabı var. Şifrenizi bilmiyorsanız <a href="{{ brand_route('facility.password.request') }}" class="underline">şifremi unuttum</a> ile yenileyebilirsiniz.</p>
