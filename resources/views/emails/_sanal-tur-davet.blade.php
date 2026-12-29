@@ -20,6 +20,6 @@
     <div style="margin-top:14px;">
       <a href="{{ $__turLink }}" style="display:inline-block;background:#fbbf24;color:#111827;padding:11px 18px;border-radius:8px;text-decoration:none;font-weight:bold;">Kurumuma 360° sanal tur çektirmek istiyorum</a>
     </div>
-    <div style="font-size:13px;margin-top:10px;"><a href="{{ url('/sanal-tur/kalamis-yasli-bakim-dinlenme-evi-4/') }}" style="color:#a7f3d0;">Örnek turu gezin →</a></div>
+    <div style="font-size:13px;margin-top:10px;"><a href="{{ url('/sanal-tur/kalamis-yasli-bakim-dinlenme-evi-4').'/' }}" style="color:#a7f3d0;">Örnek turu gezin →</a></div>
   </div>
 @endif

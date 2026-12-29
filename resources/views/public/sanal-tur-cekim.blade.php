@@ -22,7 +22,7 @@
           <li>Odalar, bahçe ve ortak alanlar tek turda gezilir.</li>
           <li>Turun kaç kez açıldığını ve en çok hangi odalara bakıldığını panelinizde görürsünüz.</li>
         </ul>
-        <p style="font-size:14px;margin:0 0 18px;"><a href="{{ url('/sanal-tur/kalamis-yasli-bakim-dinlenme-evi-4/') }}" target="_blank" rel="noopener" style="color:#0d6e6a;font-weight:800;">Örnek turu gezin →</a></p>
+        <p style="font-size:14px;margin:0 0 18px;"><a href="{{ url('/sanal-tur/kalamis-yasli-bakim-dinlenme-evi-4').'/' }}" target="_blank" rel="noopener" style="color:#0d6e6a;font-weight:800;">Örnek turu gezin →</a></p>
         <form method="POST" action="{{ $gonderAdresi }}">
           @csrf
           <button type="submit" style="width:100%;padding:14px 18px;border:0;border-radius:12px;background:#0d6e6a;color:#fff;font-weight:900;font-size:16px;cursor:pointer;">Evet, kurumuma 360° sanal tur çektirmek istiyorum</button>

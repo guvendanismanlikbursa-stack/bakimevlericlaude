@@ -76,6 +76,19 @@ class SanalTurCekimTalebiTest extends TestCase
         $this->assertStringNotContainsString('tur çektirmek için', \App\Support\KurumTalepBildirimi::whatsappMetni($lead->fresh('facility'), 'https://ornek/baglanti'));
     }
 
+    public function test_kurum_daveti_whatsapp_mesajinda_tur_daveti(): void
+    {
+        $m = facility_invitation_message($this->kurum->fresh());
+        $this->assertStringContainsString('tur çektirmek için: ', $m);
+        $this->assertStringContainsString('k=davet-whatsapp', $m);
+        if (($kes = mb_strpos($m, 'Bu mesajı almak istemiyorsanız')) !== false) {
+            $this->assertLessThan($kes, mb_strpos($m, 'tur çektirmek için'), 'tur daveti "istemiyorum" cümlesinden önce gelmeli');
+        }
+
+        DB::table('sanal_tur_cekim_talepleri')->insert(['facility_id' => $this->kurum->id, 'kaynak' => 'davet-whatsapp', 'created_at' => now(), 'updated_at' => now()]);
+        $this->assertStringNotContainsString('tur çektirmek için', facility_invitation_message($this->kurum->fresh()));
+    }
+
     public function test_turu_olan_ve_saglik_kurumuna_kutu_gosterilmez(): void
     {
         $k = public_path('sanal-tur/'.$this->kurum->slug);

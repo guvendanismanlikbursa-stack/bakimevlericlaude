@@ -1005,11 +1005,24 @@ if (! function_exists('facility_invitation_message')) {
         // KENDI gercek goruntulenme sayisini iceriyor ki soyut bir cagri
         // yerine somut bir kayip hissi ("bu kadar kisi seni gordu ama
         // teklif alamadin") versin.
-        return str_replace(
+        // 29 Aralık 2026 (kullanıcının talebi): sonuna kuruma özel 360° sanal tur çekim daveti eklenir
+        // (ayardaki metinden bağımsız; turu olan / sağlık kurumu / talebi gönderen kurumda eklenmez).
+        $metin = str_replace(
             ['{kurum_adi}', '{goruntulenme}'],
             [$facility->name, number_format($facility->views_count, 0, ',', '.')],
             $template
         );
+        $tur = \App\Http\Controllers\Public\SanalTurCekimController::whatsappEki($facility, 'davet-whatsapp');
+        if ($tur === '') {
+            return $metin;
+        }
+        // "Bu mesajı almak istemiyorsanız..." cümlesi en sonda kalsın; tur daveti onun önüne girer.
+        $kes = mb_strrpos($metin, 'Bu mesajı almak istemiyorsanız');
+        if ($kes !== false) {
+            return rtrim(mb_substr($metin, 0, $kes)).$tur."\n\n".mb_substr($metin, $kes);
+        }
+
+        return $metin.$tur;
     }
 }
 

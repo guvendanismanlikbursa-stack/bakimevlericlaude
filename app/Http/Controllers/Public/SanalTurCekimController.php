@@ -34,6 +34,23 @@ class SanalTurCekimController extends Controller
         return ! DB::table('sanal_tur_cekim_talepleri')->where('facility_id', $facility->id)->exists();
     }
 
+    /**
+     * WhatsApp hazır mesajlarının sonuna eklenen tur daveti (talep iletme, Kurum Davetleri ilk temas ve teklif linki).
+     * Davet gösterilmeyecek kurumda boş döner. Aile sayısı gerçektir, sıfırsa yazılmaz.
+     */
+    public static function whatsappEki(Facility $facility, string $kaynak): string
+    {
+        if (! self::davetGosterilsin($facility)) {
+            return '';
+        }
+        $aile = SanalTurTalepController::sayi($facility->id);
+
+        return "\n\n360° sanal tur: Aileler kurumunuzu ziyarete gelmeden oda oda gezebilsin."
+            .($aile > 0 ? " Kurum sayfanızda {$aile} aile \"Bu kurumu 360° gezmek istiyorum\" dedi." : '')
+            ."\nKurumunuza tur çektirmek için: ".self::baglanti($facility, $kaynak)
+            ."\nÖrnek tur: ".url('/sanal-tur/kalamis-yasli-bakim-dinlenme-evi-4').'/';
+    }
+
     public function goster(Request $request, int $facility)
     {
         $kurum = Facility::query()->findOrFail($facility);
