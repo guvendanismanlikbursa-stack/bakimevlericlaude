@@ -1012,6 +1012,8 @@ if (! function_exists('facility_invitation_message')) {
             [$facility->name, number_format($facility->views_count, 0, ',', '.')],
             $template
         );
+        // 29 Aralık 2026: satır başı/sonu boşlukları temizlenir - WhatsApp yazma kutusu bunları silip bağlantı rengini kaydırıyordu.
+        $metin = trim(preg_replace('/^[ \t]+|[ \t]+$/mu', '', $metin));
         $tur = \App\Http\Controllers\Public\SanalTurCekimController::whatsappEki($facility, 'davet-whatsapp');
         if ($tur === '') {
             return $metin;

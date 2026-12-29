@@ -64,7 +64,7 @@ class SanalTurCekimController extends Controller
             .($aile > 0 ? " Kurum sayfanızda şimdiden {$aile} aile \"Bu kurumu 360° gezmek istiyorum\" dedi." : '')
             ."\nSanal tur çektirmek istiyorsanız aşağıdaki bağlantıya tıklayıp \"Evet\" düğmesine basın; sizi arayıp çekim gününü birlikte planlayalım:\n"
             .self::baglanti($facility)
-            ."\nÖrnek bir turu buradan gezebilirsiniz: ".url('/sanal-tur/kalamis-yasli-bakim-dinlenme-evi-4').'/';
+            ."\n\nÖrnek bir turu buradan gezebilirsiniz:\n".url('/sanal-tur/kalamis-yasli-bakim-dinlenme-evi-4').'/';
     }
 
     public function gosterKisa(Request $request, string $yol)

@@ -82,6 +82,8 @@ class SanalTurCekimTalebiTest extends TestCase
 
     public function test_kurum_daveti_whatsapp_mesajinda_tur_daveti(): void
     {
+        \App\Models\Setting::set('facility_invitation_message', "Merhaba {kurum_adi}.\n   Sahiplenin.  \nBu mesajı almak istemiyorsanız \"istemiyorum\" yazın.");
+        $this->assertStringNotContainsString("\n ", facility_invitation_message($this->kurum->fresh()), 'satır başında boşluk kalmamalı');
         $m = facility_invitation_message($this->kurum->fresh());
         $this->assertStringContainsString('Sanal tur çektirmek istiyorsanız', $m);
         $this->assertStringContainsString(SanalTurCekimController::kisaYol($this->kurum), $m);
