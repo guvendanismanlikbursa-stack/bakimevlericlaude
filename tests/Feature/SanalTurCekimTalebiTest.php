@@ -46,12 +46,16 @@ class SanalTurCekimTalebiTest extends TestCase
 
         // İmzasız bağlantı açılmaz; imzalı bağlantı açılınca kayıt yazılmaz (mail programı önceden açarsa sahte talep olmasın).
         $this->get('/tur-cekimi/'.$this->kurum->id)->assertForbidden();
+        $this->get('/tur-cekimi/'.$this->kurum->slug.'-0000')->assertNotFound();
         $link = SanalTurCekimController::baglanti($this->kurum, 'kurum-mesaj');
+        // Okunur kısa bağlantı: kurum adı + 4 haneli kod, imza parametresi yok.
+        $this->assertMatchesRegularExpression('~/tur-cekimi/zz-test-cekim-[a-z]+-\d{4}$~', $link);
+        $this->assertStringNotContainsString('signature', $link);
         $this->get($link)->assertOk()->assertSee('Evet, kurumuma 360° sanal tur çektirmek istiyorum', false);
         $this->assertSame(0, DB::table('sanal_tur_cekim_talepleri')->count());
 
         $this->post($link)->assertRedirect();
-        $this->assertDatabaseHas('sanal_tur_cekim_talepleri', ['facility_id' => $this->kurum->id, 'kaynak' => 'kurum-mesaj', 'tiklama' => 1]);
+        $this->assertDatabaseHas('sanal_tur_cekim_talepleri', ['facility_id' => $this->kurum->id, 'tiklama' => 1]);
         $this->assertDatabaseHas('platform_notifications', ['type' => 'tur_cekim_talebi']);
         $this->get($link)->assertOk()->assertSee('Talebiniz alındı', false);
 
@@ -70,7 +74,7 @@ class SanalTurCekimTalebiTest extends TestCase
         $lead = \App\Models\FacilityInterestLead::create(['facility_id' => $this->kurum->id, 'brand' => 'bakimevleri', 'full_name' => 'Ayşe Yılmaz', 'phone' => '0533 444 55 66', 'source' => 'form', 'status' => 'yeni']);
         $wa = \App\Support\KurumTalepBildirimi::whatsappMetni($lead->fresh('facility'), 'https://ornek/baglanti');
         $this->assertStringContainsString('Kurumunuza tur çektirmek için: ', $wa);
-        $this->assertStringContainsString('k=whatsapp-talep', $wa);
+        $this->assertStringContainsString(SanalTurCekimController::kisaYol($this->kurum), $wa);
 
         DB::table('sanal_tur_cekim_talepleri')->insert(['facility_id' => $this->kurum->id, 'kaynak' => 'whatsapp-talep', 'created_at' => now(), 'updated_at' => now()]);
         $this->assertStringNotContainsString('tur çektirmek için', \App\Support\KurumTalepBildirimi::whatsappMetni($lead->fresh('facility'), 'https://ornek/baglanti'));
@@ -80,7 +84,8 @@ class SanalTurCekimTalebiTest extends TestCase
     {
         $m = facility_invitation_message($this->kurum->fresh());
         $this->assertStringContainsString('tur çektirmek için: ', $m);
-        $this->assertStringContainsString('k=davet-whatsapp', $m);
+        $this->assertStringContainsString(SanalTurCekimController::kisaYol($this->kurum), $m);
+        $this->assertStringNotContainsString('signature', $m);
         if (($kes = mb_strpos($m, 'Bu mesajı almak istemiyorsanız')) !== false) {
             $this->assertLessThan($kes, mb_strpos($m, 'tur çektirmek için'), 'tur daveti "istemiyorum" cümlesinden önce gelmeli');
         }

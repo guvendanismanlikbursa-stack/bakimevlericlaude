@@ -34,7 +34,7 @@
           'kurum-talep-davet' => 'Talep davet maili', 'kurum-yeni-talep' => 'Yeni talep maili', 'kurum-kilitli-talep' => 'Kilitli talep maili',
           'kurum-talep-ozet' => 'Talep özeti maili', 'kurum-aylik-ilgi' => 'Aylık ilgi maili', 'kurum-aylik-ziyaret' => 'Aylık ziyaret maili',
           'kurum-deneme-hatirlatma' => 'Deneme hatırlatma maili', 'kurum-mesaj' => 'Yönetici mesajı', 'kurum-yeni-yorum' => 'Yeni yorum maili', 'whatsapp-talep' => 'WhatsApp talep mesajı', 'davet-whatsapp' => 'Kurum daveti (WhatsApp)', 'teklif-whatsapp' => 'Teklif linki (WhatsApp)',
-      ][$c->kaynak] ?? 'Mail';
+      ][$c->kaynak] ?? 'Mail / WhatsApp';
     @endphp
     <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;border-top:1px solid #fde68a;margin-top:10px;padding-top:10px;">
       <div style="min-width:0;">

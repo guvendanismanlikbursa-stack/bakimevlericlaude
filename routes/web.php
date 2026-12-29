@@ -231,6 +231,9 @@ $siteRoutes = function () {
     // 27 Aralık 2026: turu olmayan kurumun sayfasındaki "Bu kurumu 360° gezmek istiyorum" talebi (telefon isteğe bağlı).
     Route::post('/sanal-tur-talep', [\App\Http\Controllers\Public\SanalTurTalepController::class, 'store'])->middleware('throttle:10,1')->name('sanal-tur.talep');
     // 29 Aralık 2026: kuruma giden maillerdeki "Kurumuma 360° sanal tur çektirmek istiyorum" düğmesi (imzalı, kuruma özel bağlantı).
+    // Aynı gün: okunur kısa bağlantı (kurum adı + 4 haneli kod); alttaki imzalı adres eski mesajlar için kalır.
+    Route::get('/tur-cekimi/{yol}', [\App\Http\Controllers\Public\SanalTurCekimController::class, 'gosterKisa'])->where('yol', '[a-z0-9-]+-[0-9]{4}')->middleware('throttle:public-browse')->name('sanal-tur.cekim.kisa');
+    Route::post('/tur-cekimi/{yol}', [\App\Http\Controllers\Public\SanalTurCekimController::class, 'kaydetKisa'])->where('yol', '[a-z0-9-]+-[0-9]{4}')->middleware('throttle:10,1')->name('sanal-tur.cekim.kisa.kaydet');
     Route::get('/tur-cekimi/{facility}', [\App\Http\Controllers\Public\SanalTurCekimController::class, 'goster'])->whereNumber('facility')->middleware(['signed', 'throttle:public-browse'])->name('sanal-tur.cekim');
     Route::post('/tur-cekimi/{facility}', [\App\Http\Controllers\Public\SanalTurCekimController::class, 'kaydet'])->whereNumber('facility')->middleware(['signed', 'throttle:10,1'])->name('sanal-tur.cekim.kaydet');
     // 27 Aralık 2026: tur içi özellikler (iletişim düğmeleri + kurum notları, oda istatistiği).

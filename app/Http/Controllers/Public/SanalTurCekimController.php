@@ -6,19 +6,33 @@ use App\Http\Controllers\Controller;
 use App\Models\Facility;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\URL;
 
 /**
- * 29 Aralık 2026 (kullanıcının talebi): kuruma giden maillerdeki "Kurumuma 360° sanal tur çektirmek istiyorum" düğmesi.
- * Bağlantı imzalıdır (kuruma özel, giriş gerekmez). Açılan sayfada tek düğme vardır; kayıt yalnız düğmeye basınca yazılır,
- * böylece mail programlarının bağlantıyı önceden açması sahte talep oluşturmaz. Talep admin "Tur Talepleri" sayfasına düşer.
+ * 29 Aralık 2026 (kullanıcının talebi): kuruma giden maillerdeki ve WhatsApp mesajlarındaki
+ * "Kurumuma 360° sanal tur çektirmek istiyorum" bağlantısı. Bağlantı kuruma özeldir, giriş gerekmez.
+ * Açılan sayfada tek düğme vardır; kayıt yalnız düğmeye basınca yazılır, böylece mail programlarının
+ * bağlantıyı önceden açması sahte talep oluşturmaz. Talep admin "Tur Talepleri" sayfasına düşer.
  */
 class SanalTurCekimController extends Controller
 {
-    /** Maildeki düğmenin adresi: kuruma özel, süresiz imzalı bağlantı. */
-    public static function baglanti(Facility $facility, string $kaynak): string
+    /**
+     * Kuruma özel, okunur kısa bağlantı: /tur-cekimi/{kurum-adi}-{4 haneli kod} (teklif linkleri gibi).
+     * Aynı gün kullanıcı isteğiyle uzun imzalı adresten vazgeçildi (dolandırıcı linkine benziyordu);
+     * o sırada gönderilmiş eski imzalı bağlantılar da açılmaya devam eder.
+     */
+    public static function baglanti(Facility $facility, string $kaynak = ''): string
     {
-        return URL::signedRoute('sanal-tur.cekim', ['facility' => $facility->id, 'k' => substr(preg_replace('/[^a-z0-9-]/', '', $kaynak), 0, 40)]);
+        return route('sanal-tur.cekim.kisa', ['yol' => self::kisaYol($facility)]);
+    }
+
+    public static function kod(Facility $facility): string
+    {
+        return sprintf('%04d', crc32('tur-cekim|'.$facility->id.'|'.config('app.key')) % 10000);
+    }
+
+    public static function kisaYol(Facility $facility): string
+    {
+        return $facility->slug.'-'.self::kod($facility);
     }
 
     /** Mailde davet kutusu gösterilsin mi: turu yok, sağlık kurumu/uzman değil, daha önce çekim istememiş. */
@@ -38,7 +52,7 @@ class SanalTurCekimController extends Controller
      * WhatsApp hazır mesajlarının sonuna eklenen tur daveti (talep iletme, Kurum Davetleri ilk temas ve teklif linki).
      * Davet gösterilmeyecek kurumda boş döner. Aile sayısı gerçektir, sıfırsa yazılmaz.
      */
-    public static function whatsappEki(Facility $facility, string $kaynak): string
+    public static function whatsappEki(Facility $facility, string $kaynak = ''): string
     {
         if (! self::davetGosterilsin($facility)) {
             return '';
@@ -47,26 +61,54 @@ class SanalTurCekimController extends Controller
 
         return "\n\n360° sanal tur: Aileler kurumunuzu ziyarete gelmeden oda oda gezebilsin."
             .($aile > 0 ? " Kurum sayfanızda {$aile} aile \"Bu kurumu 360° gezmek istiyorum\" dedi." : '')
-            ."\nKurumunuza tur çektirmek için: ".self::baglanti($facility, $kaynak)
+            ."\nKurumunuza tur çektirmek için: ".self::baglanti($facility)
             ."\nÖrnek tur: ".url('/sanal-tur/kalamis-yasli-bakim-dinlenme-evi-4').'/';
     }
 
+    public function gosterKisa(Request $request, string $yol)
+    {
+        return $this->sayfa($this->kisadanBul($yol), $request->url());
+    }
+
+    public function kaydetKisa(Request $request, string $yol)
+    {
+        return $this->kayit($this->kisadanBul($yol), $request->url(), null);
+    }
+
+    /** Eski imzalı bağlantı (29 Aralık 2026'da kısa bağlantıya geçilmeden önce gönderilenler). */
     public function goster(Request $request, int $facility)
     {
-        $kurum = Facility::query()->findOrFail($facility);
+        return $this->sayfa(Facility::query()->findOrFail($facility), $request->fullUrl());
+    }
 
+    public function kaydet(Request $request, int $facility)
+    {
+        $kaynak = substr(preg_replace('/[^a-z0-9-]/', '', (string) $request->query('k', '')), 0, 40) ?: null;
+
+        return $this->kayit(Facility::query()->findOrFail($facility), $request->fullUrl(), $kaynak);
+    }
+
+    private function kisadanBul(string $yol): Facility
+    {
+        abort_unless(preg_match('/^(.+)-(\d{4})$/', $yol, $m), 404);
+        $kurum = Facility::query()->where('slug', $m[1])->firstOrFail();
+        abort_unless(hash_equals(self::kod($kurum), $m[2]), 404);
+
+        return $kurum;
+    }
+
+    private function sayfa(Facility $kurum, string $adres)
+    {
         return view('public.sanal-tur-cekim', [
             'kurum' => $kurum,
-            'gonderAdresi' => $request->fullUrl(),
+            'gonderAdresi' => $adres,
             'alindi' => (bool) session('tur_cekim_ok'),
             'oncedenVar' => DB::table('sanal_tur_cekim_talepleri')->where('facility_id', $kurum->id)->exists(),
         ]);
     }
 
-    public function kaydet(Request $request, int $facility)
+    private function kayit(Facility $kurum, string $adres, ?string $kaynak)
     {
-        $kurum = Facility::query()->findOrFail($facility);
-        $kaynak = substr(preg_replace('/[^a-z0-9-]/', '', (string) $request->query('k', '')), 0, 40) ?: null;
         $simdi = now();
         $eski = DB::table('sanal_tur_cekim_talepleri')->where('facility_id', $kurum->id)->first();
 
@@ -80,7 +122,7 @@ class SanalTurCekimController extends Controller
             \App\Models\Admin::all()->each(function ($admin) use ($kurum, $yer) {
                 try {
                     notify_user($admin, 'tur_cekim_talebi', '360° sanal tur çekim talebi · '.$kurum->name,
-                        $kurum->name.($yer ? ' ('.$yer.')' : '').' kurumu maildeki düğmeyle 360° sanal tur çektirmek istediğini bildirdi.'
+                        $kurum->name.($yer ? ' ('.$yer.')' : '').' kurumu 360° sanal tur çektirmek istediğini bildirdi.'
                         .($kurum->phone ? ' Telefon: '.$kurum->phone : ''),
                         ['facility_id' => $kurum->id]);
                 } catch (\Throwable $e) {
@@ -89,6 +131,6 @@ class SanalTurCekimController extends Controller
             });
         }
 
-        return redirect()->to($request->fullUrl())->with('tur_cekim_ok', true);
+        return redirect()->to($adres)->with('tur_cekim_ok', true);
     }
 }
