@@ -134,9 +134,6 @@
   if ($facility->hasFastResponseBadge()) {
       $ustEtiketler[] = '<span class="text-xs font-semibold px-2 py-1 rounded-full" style="background:#dbeafe;color:#1d4ed8;">⚡ Hızlı Yanıt</span>';
   }
-  if ($facility->hasFreeChildAccidentInsurance()) {
-      $ustEtiketler[] = '<span class="text-xs font-black px-2 py-1 rounded-full" style="background:#0f766e;color:#ffffff;">🛡️ Ücretsiz Ferdi Kaza Sigortası</span>';
-  }
   if ($facility->site_visited_at) {
       $ustEtiketler[] = '<span class="text-xs font-semibold px-2 py-1 rounded-full" style="background:#d1fae5;color:#065f46;">✓ Yerinde Ziyaret Edildi</span>';
   }
@@ -827,28 +824,7 @@
     @endif
 
 
-    {{-- 2 Aralık 2026: sigorta kutusu fotoğraflardan önce geliyordu; galeri ve yemek listesinden sonraya alındı. --}}
-    {{-- 10 Eylul 2026: kullanicinin talebi - anlasmali kres/anaokullarina
-         kayit yaptiran cocuk icin bakimevleri.com'un UCRETSIZ yaptirdigi
-         1 yillik ferdi kaza sigortasini dikkat cekici sekilde anlatan
-         kutu. Kosul: Facility::hasFreeChildAccidentInsurance() (SADECE
-         anlasmali + 'kres-ve-anaokulu' kategorisi). --}}
-    @if($facility->hasFreeChildAccidentInsurance())
-      <div class="mt-5 rounded-2xl border-2 p-5 shadow-sm" style="border-color:#5eead4;background:#f0fdfa;">
-        <div class="flex items-start gap-3">
-          <span class="text-3xl leading-none">🛡️</span>
-          <div>
-            <h3 class="font-black text-lg" style="color:#134e4a;">Çocuğunuza 1 Yıl Ücretsiz Ferdi Kaza Sigortası</h3>
-            {{-- 28 Ekim 2026: kullanıcının talebi - uzun açıklama metni kaldırıldı (ana sayfadaki kutuda olduğu gibi). --}}
-            <p class="text-xs mt-2" style="color:#0f766e;">
-              Bu ayrıcalıktan yararlanabilmeniz için kurumla doğrudan değil, platformumuz üzerinden iletişime geçmeniz gerekir;
-              sigorta süreci yalnızca bu şekilde tamamlanan kayıtlar için bakimevleri.com tarafından başlatılır.
-              Yalnızca anlaşmalı kreş ve anaokullarında geçerlidir.
-            </p>
-          </div>
-        </div>
-      </div>
-    @endif
+    {{-- 30 Aralık 2026: kullanıcının talebi - anlaşmalı kreş/anaokullarındaki "1 yıl ücretsiz ferdi kaza sigortası" kutusu ve rozeti tamamen kaldırıldı. --}}
 
     {{-- 17 Agustos 2026: kullanicinin talebi - Kurum Performansi karti
          galerinin hemen altina tasindi. Herkese acik alanda SADECE

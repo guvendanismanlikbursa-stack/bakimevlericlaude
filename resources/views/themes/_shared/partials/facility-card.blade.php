@@ -199,9 +199,6 @@
         if ($facility->hasFastResponseBadge()) {
             $kartEtiketleri[] = '<span class="bg-blue-100 text-blue-700 text-xs font-semibold px-2 py-0.5 rounded-full">⚡ Hızlı Yanıt</span>';
         }
-        if ($facility->hasFreeChildAccidentInsurance()) {
-            $kartEtiketleri[] = '<span class="text-xs font-black px-2 py-0.5 rounded-full" style="background:#0f766e;color:#ffffff;">🛡️ Ücretsiz Ferdi Kaza Sigortası</span>';
-        }
         if ($facility->site_visited_at) {
             $kartEtiketleri[] = '<span class="bg-emerald-100 text-emerald-700 text-xs font-bold px-2 py-0.5 rounded-full">✓ Yerinde Ziyaret</span>';
         }

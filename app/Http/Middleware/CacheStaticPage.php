@@ -66,7 +66,8 @@ class CacheStaticPage
     /** Önbellek anahtarı (handle() ile aynı formül). */
     public static function anahtar(string $host, string $uri, bool $ajax = false): string
     {
-        return 'static-page:v7:'.(membership_live() ? 'm1:' : 'm0:').(doctors_live() ? 'd1:' : '').substr(md5(implode(',', hidden_category_ids())), 0, 6).':'.md5($host.'|'.$uri.'|'.($ajax ? 'ajax' : ''));
+        // 30 Aralık 2026: v8 - ferdi kaza sigortası kutusu/rozetleri kaldırıldı, çocuk bölümüne Okul Yaşı kartı geldi.
+        return 'static-page:v8:'.(membership_live() ? 'm1:' : 'm0:').(doctors_live() ? 'd1:' : '').substr(md5(implode(',', hidden_category_ids())), 0, 6).':'.md5($host.'|'.$uri.'|'.($ajax ? 'ajax' : ''));
     }
 
     /**

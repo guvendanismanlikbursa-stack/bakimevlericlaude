@@ -91,7 +91,7 @@
 
   // 15 Ekim 2026: kullanicinin talebi - uyelik avantaj kutusundaki 3 madde
   // bolume gore GERCEKTEN farkli (kres/anaokulunda gercek bir ozellik olan
-  // ucretsiz sigorta, rehabilitasyonda dogru terapi yonlendirmesi, yasli
+  // (30 Aralık 2026: ücretsiz sigorta maddesi kaldırıldı), rehabilitasyonda dogru terapi yonlendirmesi, yasli
   // bakimda donanim/hizmet vitrini) VE her bolumde ilk madde artik acikca
   // "uye kurumlar daha fazla aileye ulasir" vurgusunu tasiyor - kullanicinin
   // acik talebi: UYDURMA rakam/fiyat/dogrulama iddiasi YOK. Tek sayisal
@@ -114,7 +114,6 @@
     'cocuk' => [
       ['label' => '🎯 Nokta Atışı Aile Eşleştirmesi', 'text' => 'Ekibimiz, ihtiyacını ve bütçesini belirten aileleri inceler; kurumunuzun öne çıkan özellikleriyle gerçekten örtüşenleri doğrudan sizinle buluşturur — üye kurumlarımız bu sayede üye olmayan kurumlara göre ortalama 3 kata kadar daha fazla görüntülenir ve çok daha fazla aileye ulaşır.'],
       ['label' => '⚡ WhatsApp Bildirimi', 'text' => 'Bölgenizden kurumunuza uygun yeni bir talep geldiği an, bilgi anında WhatsApp hattınıza ulaşır — aile başka kurumları incelemeden ilk iletişimi siz kurarsınız.'],
-      ['label' => '🛡️ Ücretsiz Ferdi Kaza Sigortası', 'text' => 'Üye kuruluşlarımıza özel: platformumuz üzerinden kesin kayıt yaptıran her çocuğun 1 yıllık Ferdi Kaza Sigortasını, kurumunuza hiçbir mali yük getirmeden biz karşılıyoruz.'],
       $sinirsizMadde,
     ],
     'rehabilitasyon' => [

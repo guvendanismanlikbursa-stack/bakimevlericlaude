@@ -9,13 +9,7 @@
 --}}
 @php
   $brokerBanner = match($section['slug'] ?? null) {
-    'cocuk' => [
-      'icon' => '🛡️',
-      'title' => 'Anlaşmalı Kreş/Anaokullarından Birini Seçin, 1 Yıl Ferdi Kaza Sigortası Bizden!',
-      // 25 Ekim 2026: kullanıcının talebi - açıklama metni çok yer kaplıyordu, kaldırıldı.
-      'body' => '',
-      'cta' => 'Bu hediyeden yalnızca kurumla doğrudan değil, önce sitemiz üzerinden bize ulaşan aileler faydalanabilir — sigorta sürecinizi sizin için biz başlatalım.',
-    ],
+    // 30 Aralık 2026: kullanıcının talebi - "1 Yıl Ferdi Kaza Sigortası" kutusu kaldırıldı, yerine Okul Yaşı Hesaplama kartı (aşağıda).
     'yasli-bakim' => [
       'icon' => '🤝',
       'title' => 'Anlaşmalı Kurumlarımıza Yerleştirin, Takibini Biz Üstlenelim',
@@ -26,6 +20,12 @@
     default => null,
   };
 @endphp
+@if(($section['slug'] ?? null) === 'cocuk')
+  <a href="{{ brand_route('school-age.calculator') }}" style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;margin-bottom:24px;border-radius:12px;padding:16px 20px;background:#faf5ff;border:2px solid #e9d5ff;text-decoration:none;">
+    <span><span style="display:block;font-size:17px;font-weight:900;color:#111827;">🎒 Çocuğunuz bu yıl hangi sınıfa başlar?</span><span style="display:block;font-size:13px;color:#4b5563;margin-top:3px;">Doğum tarihini girin, kreş, anaokulu, ana sınıfı ya da 1. sınıf durumunu MEB kurallarına göre görün.</span></span>
+    <span style="flex-shrink:0;border-radius:8px;padding:10px 16px;font-size:14px;font-weight:900;color:#fff;background:var(--primary);">Okul Yaşı Hesapla</span>
+  </a>
+@endif
 @if($brokerBanner)
   <div class="rounded-xl border-2 p-4 sm:p-5 mb-6" style="background:#f0fdfa;border-color:#5eead4;">
     <div class="flex items-start gap-3">
