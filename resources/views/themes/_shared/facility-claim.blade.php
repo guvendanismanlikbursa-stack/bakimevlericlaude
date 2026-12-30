@@ -169,11 +169,11 @@
            sahiplenmek istemeli" - soyut vaat yerine bu kurumun KENDI
            gercek goruntulenme rakamini ve bolgesindeki sosyal kaniti
            (kac benzer kurum zaten sahiplenildi) on plana cikarir. --}}
-      @if($facility->views_count > 0 || $nearbyClaimedCount > 0 || $categoryClaimedCount > 0)
+      @if($facility->lifetimeDisplayViewsCount() > 0 || $nearbyClaimedCount > 0 || $categoryClaimedCount > 0)
         <div class="rounded-xl border p-4 mb-5" style="background: {{ $colors['soft'] }}; border-color: {{ $colors['primary'] }}33;">
-          @if($facility->views_count > 0)
+          @if($facility->lifetimeDisplayViewsCount() > 0)
             <p class="text-sm font-bold" style="color: {{ $colors['primary'] }};">
-              👀 Kurumunuz şu ana kadar <span class="text-lg">{{ number_format($facility->views_count, 0, ',', '.') }}</span> kez görüntülendi — ama üye olmadığınız için ailelerden gelen fiyat/ziyaret taleplerini göremiyorsunuz.
+              👀 Kurumunuz şu ana kadar <span class="text-lg">{{ number_format($facility->lifetimeDisplayViewsCount(), 0, ',', '.') }}</span> kez görüntülendi — ama üye olmadığınız için ailelerden gelen fiyat/ziyaret taleplerini göremiyorsunuz.
             </p>
           @endif
           @if($nearbyClaimedCount > 0)
@@ -198,6 +198,29 @@
         @endforeach
       </div>
 
+      {{-- 30 Aralık 2026 (kullanıcının talebi): üye ol sayfasında 360° sanal tur çekimine teşvik. Mail davetiyle aynı şartlar
+           (turu olan, sağlık kurumu olan ya da çekim talebi göndermiş kuruma çıkmaz); düğme aynı tur çekimi talep sayfasına gider. --}}
+      @if(\App\Http\Controllers\Public\SanalTurCekimController::davetGosterilsin($facility))
+        @php $__turAile = \App\Http\Controllers\Public\SanalTurTalepController::sayi($facility->id); @endphp
+        <div style="margin-top:18px;border-radius:18px;padding:20px 22px;background:linear-gradient(135deg,#0f3d3a,#0f172a);color:#fff;box-shadow:0 10px 28px rgba(15,23,42,.18);">
+          <span style="display:inline-flex;align-items:center;gap:6px;padding:5px 11px;border-radius:999px;background:rgba(255,255,255,.14);font-weight:900;font-size:12px;letter-spacing:.04em;">🎥 360° SANAL TUR</span>
+          <div style="font-weight:900;font-size:20px;line-height:1.25;margin-top:10px;">Aileler kurumunuzu gelmeden gezsin</div>
+          @if($__turAile > 0)
+            <div style="font-size:15px;font-weight:900;color:#fde68a;margin-top:8px;">Kurum sayfanızda {{ $__turAile }} aile "Bu kurumu 360° gezmek istiyorum" dedi.</div>
+          @endif
+          <div style="font-size:14px;opacity:.92;margin-top:6px;line-height:1.5;">Odalarınızı, ortak alanlarınızı ve bahçenizi aileler telefonundan bölüm bölüm gezer. Kurumunuzu tanıyarak arar, ziyarete karar vermeleri kolaylaşır.</div>
+          <ul style="margin:12px 0 0;padding:0;list-style:none;font-size:14px;line-height:1.6;">
+            <li>✅ Turu olan kurumlar listelerde aynı türdeki kurumların önünde çıkar.</li>
+            <li>✅ Tur kurum sayfanızda öne çıkar; bağlantısını ailelerle paylaşabilirsiniz.</li>
+            <li>✅ Çekimi ekibimiz kurumunuza gelerek yapar, yaklaşık 1–2 saat sürer.</li>
+          </ul>
+          <div style="display:flex;flex-wrap:wrap;gap:10px;margin-top:14px;">
+            <a href="{{ \App\Http\Controllers\Public\SanalTurCekimController::baglanti($facility, 'uye-ol') }}" style="display:inline-flex;align-items:center;padding:11px 18px;border-radius:999px;background:#fbbf24;color:#111827;font-weight:900;font-size:15px;text-decoration:none;">Kurumuma 360° sanal tur çektirmek istiyorum</a>
+            <a href="{{ url('/sanal-tur/kalamis-yasli-bakim-dinlenme-evi-4').'/' }}" target="_blank" rel="noopener" style="display:inline-flex;align-items:center;padding:11px 18px;border-radius:999px;background:rgba(255,255,255,.14);color:#fff;font-weight:800;font-size:15px;text-decoration:none;">▶ Örnek turu gezin</a>
+          </div>
+        </div>
+      @endif
+
       {{-- 13 Agustos 2026: kullanicinin talebi - "panelin nasil gorunecegini
            gormeden karar veriyorum" - gercek dashboard'un sadelestirilmis,
            gercekci bir onizlemesi (gercek ekran goruntusu degil, ayni
@@ -207,7 +230,7 @@
         <div class="rounded-xl border border-gray-100 bg-gray-50 p-4">
           <div class="grid grid-cols-3 gap-2 mb-3">
             <div class="bg-white rounded-lg p-2.5 text-center border border-gray-100">
-              <div class="text-lg font-black" style="color: {{ $colors['primary'] }};">{{ max($facility->views_count, 42) }}</div>
+              <div class="text-lg font-black" style="color: {{ $colors['primary'] }};">{{ max($facility->lifetimeDisplayViewsCount(), 42) }}</div>
               <div class="text-[10px] text-gray-400 font-semibold">Görüntülenme</div>
             </div>
             <div class="bg-white rounded-lg p-2.5 text-center border border-gray-100">

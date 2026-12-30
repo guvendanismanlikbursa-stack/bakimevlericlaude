@@ -198,7 +198,7 @@ class AramaKarti
             'ay' => $ilgi30,
             'uc_ay' => $ilgi90,
             'gosterilen_ay' => $f->monthlyDisplayViewsCount(),
-            'toplam_goruntulenme' => (int) $f->views_count,
+            'toplam_goruntulenme' => $f->lifetimeDisplayViewsCount(),
             'favori' => (int) $f->favorites_count,
             'teklif_istegi' => $teklifIstegi,
             'teklif_istegi_90' => $f->offerRequests()->where('created_at', '>=', now()->subDays(90))->count(),
