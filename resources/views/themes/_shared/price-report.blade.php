@@ -111,6 +111,8 @@
   'spatialCoverage' => ['@type' => 'Place', 'name' => 'Türkiye'],
   'creator' => ['@type' => 'Organization', 'name' => $brand['name'], 'url' => $site],
   'isAccessibleForFree' => true,
+  // 30 Aralık 2026: Search Console "license alanı eksik" uyarısı - sitenin kullanım şartları sayfası gösterilir.
+  'license' => $site.'/sayfa/kullanim-sartlari',
 ], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) !!}
 </script>
 @endsection
