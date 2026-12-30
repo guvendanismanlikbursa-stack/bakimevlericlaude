@@ -909,7 +909,9 @@ class Facility extends Model
 
         // 27 Aralık 2026 (kullanıcı kararı, KALICI KURAL): tür sırası Premium üye > Anlaşmalı > Standart üye >
         // Ekonomik üye > Sahipli > Ön kayıtlı. Üye katmanında paketler fiyata göre (Standart, Ekonomik'ten önce).
-        // Admin'in "öne çıkan" işareti türü aşamaz, yalnız kendi türü içinde öne alır.
+        // 30 Aralık 2026 (kullanıcının talebi, KESİN KURAL): "Öne Çıkan" rozetli kurum HER ZAMAN HER YERDE "Önerilen"
+        // (sahipli) kurumlardan önce gelir. Admin'in öne çıkardığı üye olmayan kurum bu yüzden 3. katmandadır:
+        // üyelerin ve anlaşmalının altında, sahipli / ön kayıtlının üstünde (27 Aralık'taki "türü aşamaz" kuralı bu kadar değişti).
         $bugun = now()->toDateString();
         $aktifUye = '(facilities.is_subscribed = 1 AND facilities.subscription_paid_until >= ?)';
 
@@ -918,6 +920,7 @@ class Facility extends Model
                 WHEN {$aktifUye} AND EXISTS (SELECT 1 FROM subscription_packages sp WHERE sp.id = facilities.subscription_package_id AND sp.is_premium = 1) THEN 6
                 WHEN facilities.is_broker_managed = 1 THEN 5
                 WHEN {$aktifUye} THEN 4
+                WHEN facilities.is_featured = 1 THEN 3
                 WHEN facilities.is_claimed = 1 THEN 2
                 ELSE 1 END DESC", [$bugun, $bugun])
             ->orderByRaw("(SELECT sp.price FROM subscription_packages sp WHERE sp.id = facilities.subscription_package_id AND {$aktifUye}) DESC", [$bugun])
