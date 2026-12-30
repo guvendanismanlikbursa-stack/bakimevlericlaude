@@ -123,9 +123,12 @@
   // 2 Aralık 2026 (detay sayfası sadeleştirme, kullanıcı onayı): üstte 11'e varan etiket vardı (fiyat seviyeleri,
   // görüntülenme, yanıt süresi, bölüm adı dahil). Artık 1 durum rozeti + önem sırasıyla en fazla 3 etiket; ad düzgün
   // yazımla ($seoAd, bkz. dosya başı); puan ve yorum sayısı adın hemen altında (bkz. partials/ust-bilgi).
-  $ustDurum = $facility->is_broker_managed ? ['🤝 Anlaşmalı kurum', 'background:#2563eb;color:#ffffff;']
-      : (($facility->is_featured || $facility->isActiveSubscriber()) && ! $facility->isHealthProvider() ? ['⭐ Öne Çıkan Kurum', 'background:#f59e0b;color:#451a03;']
-      : ($facility->is_claimed ? ['✓ Onaylı kurum', 'background:#16a34a;color:#ffffff;'] : null));
+  // 30 Aralık 2026: üye kurumda üyelik tipi rozeti (Premium / Standart / Üye Kurum); "Öne Çıkan" yalnız admin'in öne çıkardığı üye olmayana.
+  $ustUyelik = $facility->isHealthProvider() ? null : $facility->uyelikTipi();
+  $ustDurum = $ustUyelik ? [\App\Models\Facility::UYELIK_ROZETLERI[$ustUyelik][0], \App\Models\Facility::UYELIK_ROZETLERI[$ustUyelik][1]]
+      : ($facility->is_broker_managed ? ['🤝 Anlaşmalı kurum', 'background:#2563eb;color:#ffffff;']
+      : ($facility->is_featured && ! $facility->isHealthProvider() ? ['⭐ Öne Çıkan Kurum', 'background:#f59e0b;color:#451a03;']
+      : ($facility->is_claimed ? ['✓ Onaylı kurum', 'background:#16a34a;color:#ffffff;'] : null)));
   $ustEtiketler = [];
   if ($ministryBadge = $facility->ministryVerificationBadge()) {
       $ustEtiketler[] = '<span class="'.e($ministryBadge['classes']).' text-xs font-semibold px-2 py-1 rounded-full">'.e($ministryBadge['label']).'</span>';
@@ -1600,7 +1603,8 @@
           <div class="min-w-0">
             <div class="text-sm font-black text-gray-950 line-clamp-1">{{ $r->name }}</div>
             <div class="text-xs text-gray-500 line-clamp-1">{{ $r->city->name }} · {{ $r->district }}</div>
-            @if($r->is_featured)<span class="inline-block mt-0.5 text-[10px] font-black text-amber-700">⭐ Öne Çıkan</span>@endif
+            @php $rTip = $r->isHealthProvider() ? null : $r->uyelikTipi(); @endphp
+            @if($rTip)<span class="inline-block mt-0.5 text-[10px] font-black" style="color:#6d28d9;">{{ \App\Models\Facility::UYELIK_ROZETLERI[$rTip][0] }}</span>@elseif($r->is_featured)<span class="inline-block mt-0.5 text-[10px] font-black text-amber-700">⭐ Öne Çıkan</span>@endif
             @if($r->is_broker_managed)<span class="inline-block mt-0.5 text-[10px] font-black text-blue-700">🤝 Anlaşmalı</span>@endif
           </div>
         </a>

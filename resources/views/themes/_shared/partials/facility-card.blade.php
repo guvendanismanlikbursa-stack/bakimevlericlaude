@@ -18,8 +18,12 @@
   $isBrokerManaged = $facility->is_broker_managed;
   // 28 Ekim 2026: TTB kılavuzu - sağlık kuruluşlarında "Öne Çıkan"/"Önerilen" yok, yalnızca "Onaylı".
   $saglikKarti = $facility->isHealthProvider();
-  $isFeaturedCard = ! $saglikKarti && ! $isBrokerManaged && ($facility->is_featured || $isActiveSubscriberCard);
-  $isRecommendedCard = ! $saglikKarti && ! $isBrokerManaged && ! $isFeaturedCard && $facility->is_claimed;
+  // 30 Aralık 2026 (kullanıcının talebi): üyeler artık "Öne Çıkan" değil, üyelik tipi rozeti alır (Premium / Standart / Üye Kurum).
+  // "Öne Çıkan" yalnız admin'in elle öne çıkardığı, üye olmayan kuruma kalır.
+  $uyelikTipi = $saglikKarti ? null : $facility->uyelikTipi();
+  $uyelikRozet = $uyelikTipi ? \App\Models\Facility::UYELIK_ROZETLERI[$uyelikTipi] : null;
+  $isFeaturedCard = ! $saglikKarti && ! $isBrokerManaged && ! $uyelikTipi && $facility->is_featured;
+  $isRecommendedCard = ! $saglikKarti && ! $isBrokerManaged && ! $uyelikTipi && ! $isFeaturedCard && $facility->is_claimed;
 @endphp
 {{-- 2 Aralık 2026 (kullanıcının talebi): telefonda 2 sütunlu dar kartlar yazıları bölüyor ("Karşılaştı-r"), tek sütun ise
      sayfayı çok uzatıyordu. 640 pikselden dar ekranda YATAY kompakt kart: solda küçük kare fotoğraf, sağda ad / yer / puan /
@@ -66,7 +70,7 @@
   etiketin anlami farkli (biri "vitrin", digeri "bizimle ticari anlasmasi
   var"), gorsel olarak da ayirt edilebilir kalmali.
 --}}
-<article data-kurum-kart="1" data-lg="{{ $facility->id }}" @if($isRecommendedCard) style="border:2px solid #34d399;box-shadow:0 10px 25px -5px rgba(16,185,129,.35);background:linear-gradient(to bottom,#ecfdf5,#ffffff 45%,#ffffff);" @endif class="bg-white rounded-xl overflow-hidden group relative transition
+<article data-kurum-kart="1" data-lg="{{ $facility->id }}" @if($uyelikRozet) style="{{ $uyelikRozet[2] }}" @elseif($isRecommendedCard) style="border:2px solid #34d399;box-shadow:0 10px 25px -5px rgba(16,185,129,.35);background:linear-gradient(to bottom,#ecfdf5,#ffffff 45%,#ffffff);" @endif class="bg-white rounded-xl overflow-hidden group relative transition
   {{ $isFeaturedCard
       ? 'border-2 border-amber-300 shadow-lg shadow-amber-200/50 hover:shadow-xl hover:shadow-amber-300/50'
       : ($isBrokerManaged
@@ -79,6 +83,9 @@
        degil satir ici style (bkz. asagidaki eski yorum - FTP deploy'da CSS
        yeniden derlenmiyor, kesin calismasi icin). --}}
   <div class="kk-rozet absolute top-2 left-2 z-10 flex flex-col items-start gap-1 pointer-events-none">
+    @if($uyelikRozet)
+      <span class="text-[10px] font-black px-2 py-1 rounded-md shadow" style="{{ $uyelikRozet[1] }}">{{ $uyelikRozet[0] }}</span>
+    @endif
     @if($isBrokerManaged)
       <span class="text-[10px] font-black px-2 py-1 rounded-md shadow" style="background:linear-gradient(to right,#2563eb,#0ea5e9);color:#ffffff;">🤝 Anlaşmalı</span>
     @elseif($isFeaturedCard)

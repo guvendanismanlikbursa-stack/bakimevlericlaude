@@ -382,6 +382,33 @@ class Facility extends Model
             && ! $this->subscription_paid_until->copy()->endOfDay()->isPast();
     }
 
+    /**
+     * 30 Aralık 2026 (kullanıcının talebi): ziyaretçiye görünen üyelik tipi - kartta ve kurum sayfasında ayrı rozet.
+     * premium | standart | uye (Ekonomik ve diğer paketler "Üye Kurum") | null (aktif üye değil). Sıralama ile aynı ayrım.
+     */
+    public function uyelikTipi(): ?string
+    {
+        if (! $this->isActiveSubscriber()) {
+            return null;
+        }
+        $paket = $this->subscriptionPackage;
+        if ($paket && $paket->is_premium) {
+            return 'premium';
+        }
+
+        return $paket && str_contains(mb_strtolower((string) $paket->name), 'standart') ? 'standart' : 'uye';
+    }
+
+    /** Üyelik tipi rozetleri: [yazı, rozet biçimi, kart çerçevesi]. Biçimler satır içi (CSS yeniden derlenmeden çalışsın). */
+    public const UYELIK_ROZETLERI = [
+        'premium' => ['👑 PREMIUM ÜYE', 'background:linear-gradient(to right,#6d28d9,#f59e0b);color:#ffffff;',
+            'border:3px solid #f59e0b;box-shadow:0 12px 28px -6px rgba(109,40,217,.45);background:linear-gradient(to bottom,#faf5ff,#ffffff 45%,#ffffff);'],
+        'standart' => ['💎 STANDART ÜYE', 'background:linear-gradient(to right,#1e3a8a,#334155);color:#ffffff;',
+            'border:2px solid #94a3b8;box-shadow:0 10px 25px -5px rgba(30,58,138,.30);background:linear-gradient(to bottom,#f1f5f9,#ffffff 45%,#ffffff);'],
+        'uye' => ['✔ ÜYE KURUM', 'background:linear-gradient(to right,#0d9488,#14b8a6);color:#ffffff;',
+            'border:2px solid #2dd4bf;box-shadow:0 10px 25px -5px rgba(13,148,136,.30);background:linear-gradient(to bottom,#f0fdfa,#ffffff 45%,#ffffff);'],
+    ];
+
     public function subscriptionPackage()
     {
         return $this->belongsTo(SubscriptionPackage::class);
