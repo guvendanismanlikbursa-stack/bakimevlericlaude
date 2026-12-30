@@ -9,6 +9,16 @@
   </div>
 @endif
 
+{{-- 30 Aralık 2026: kullanıcının talebi - Okul Yaşı Hesaplama kartı YALNIZ çocuk bölümü seçiliyken görünür.
+     Filtre değişince bu dosya yeniden çizildiği için başka bölüme geçince kart kendiliğinden kaybolur.
+     Satır içi stil: yeni Tailwind sınıfları FTP/scp yüklemede derlenmiyor. --}}
+@if(($activeSection['slug'] ?? null) === 'cocuk')
+  <a href="{{ brand_route('school-age.calculator') }}" style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;margin-bottom:16px;border-radius:16px;padding:14px 18px;background:#faf5ff;border:1px solid #e9d5ff;text-decoration:none;">
+    <span><span style="display:block;font-size:16px;font-weight:800;color:#111827;">Çocuğunuz bu yıl hangi sınıfa başlar?</span><span style="display:block;font-size:13px;color:#4b5563;margin-top:2px;">Doğum tarihini girin, kreş, anaokulu, ana sınıfı ya da 1. sınıf durumunu MEB kurallarına göre görün.</span></span>
+    <span style="flex-shrink:0;border-radius:8px;padding:9px 14px;font-size:14px;font-weight:900;color:#fff;background:var(--primary);">Okul Yaşı Hesapla</span>
+  </a>
+@endif
+
 @if($facilities->isEmpty())
   <div class="text-center py-16 text-gray-500 bg-white rounded-xl border border-dashed">
     <div class="text-4xl font-black mb-4">0</div>

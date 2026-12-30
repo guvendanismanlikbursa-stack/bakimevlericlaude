@@ -259,6 +259,9 @@ $siteRoutes = function () {
     Route::get('/fiyat-rehberi/{sectionSlug}/{citySlug}/kategori/{categorySlug}/{districtSlug?}', [PriceGuideController::class, 'showCategory'])->middleware('static.cache')->name('price-guide.category');
     Route::get('/fiyat-rehberi/{sectionSlug}/{citySlug}/{districtSlug?}', [PriceGuideController::class, 'show'])->middleware('static.cache')->name('price-guide.show');
 
+    // 30 Aralık 2026: Okul Yaşı Hesaplama (çocuk bölümü; bağlantısı yalnız çocuk bölümü listesinde).
+    Route::get('/okul-yasi-hesaplama', [\App\Http\Controllers\Public\OkulYasiController::class, 'show'])->middleware('throttle:public-light')->name('school-age.calculator');
+
     // Turkiye istatistikleri
     Route::get('/istatistikler', [StatsController::class, 'index'])->middleware('static.cache')->name('stats.index');
 

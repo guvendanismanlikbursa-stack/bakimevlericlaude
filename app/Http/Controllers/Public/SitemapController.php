@@ -113,6 +113,10 @@ class SitemapController extends Controller
             $urls->push($this->url($prefix.'/fiyat-rehberi/'.$section['slug'], 'weekly', '0.8'));
             // 16 Aralık 2026: yıllık fiyat raporu (bkz. PriceGuideController::rapor).
             $urls->push($this->url($prefix.'/fiyat-raporu/'.$section['slug'], 'weekly', '0.8'));
+            // 30 Aralık 2026: Okul Yaşı Hesaplama yalnız çocuk bölümünün sahibi olan sitenin haritasında.
+            if ($section['slug'] === 'cocuk') {
+                $urls->push($this->url($prefix.'/okul-yasi-hesaplama', 'monthly', '0.7'));
+            }
             foreach ($categories as $category) {
                 // 2 Aralık 2026: ana kategorinin fiyat sayfası bölüm sayfasının kopyası (asıl adresi bölüm sayfası) - haritada yok.
                 if (fiyat_kategori_kopyasi($section, $category->slug)) {
