@@ -111,4 +111,24 @@ class SanalTurCekimTalebiTest extends TestCase
         }
         $this->assertTrue(SanalTurCekimController::davetGosterilsin($this->kurum));
     }
+
+    // 31 Aralık 2026: kurum panelinde 360° Tur İstatistikleri; turu olmayan kurum örnek görünümü ve çekim talep düğmesini görür.
+    public function test_panel_tur_istatistikleri_turu_olmayan_kurum_talep_eder(): void
+    {
+        Mail::fake();
+        Admin::create(['name' => 'Admin', 'email' => 'admin@test.local', 'password' => Hash::make('Admin12345!'), 'role' => 'superadmin']);
+        DB::table('sanal_tur_talepleri')->insert(['facility_id' => $this->kurum->id, 'iz' => 'a', 'created_at' => now(), 'updated_at' => now()]);
+        $u = \App\Models\FacilityUser::create(['facility_id' => $this->kurum->id, 'name' => 'Yetkili', 'email' => 'yetkili@ornekkurum.com.tr',
+            'phone' => '05552223344', 'password' => bcrypt('Kurum12345!'), 'must_change_password' => false, 'status' => 'active', 'email_verified_at' => now()]);
+        $this->withSession(['facility_user_id' => $u->id]);
+
+        $this->get('/kurum-panel/panel')->assertOk()->assertSee('360° Tur İstatistikleri', false);
+        $this->get('/kurum-panel/tur-istatistikleri')->assertOk()
+            ->assertSee('ÖRNEK GÖRÜNÜM', false)->assertSee('360° Tur Çekimi Talep Et', false)->assertSee('1 aile', false);
+
+        $this->post('/kurum-panel/tur-istatistikleri/cekim-talebi')->assertRedirect();
+        $this->assertDatabaseHas('sanal_tur_cekim_talepleri', ['facility_id' => $this->kurum->id, 'kaynak' => 'panel-tur-istatistik', 'tiklama' => 1]);
+        $this->assertDatabaseHas('platform_notifications', ['type' => 'tur_cekim_talebi']);
+        $this->get('/kurum-panel/tur-istatistikleri')->assertOk()->assertSee('Çekim talebiniz alındı', false)->assertDontSee('360° Tur Çekimi Talep Et', false);
+    }
 }

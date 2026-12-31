@@ -399,6 +399,9 @@ $siteRoutes = function () {
             Route::get('/panel', [FacilityDashboardController::class, 'index'])->name('dashboard');
             // 27 Aralık 2026: kurumun sanal turdaki oda açıklamaları (turda "kurum beyanı").
             Route::post('/sanal-tur-notlari', [\App\Http\Controllers\Facility\SanalTurNotController::class, 'store'])->name('sanal-tur.notlar');
+            // 31 Aralık 2026: kurum panelinde 360° tur istatistikleri; turu olmayan kurum buradan çekim talep eder.
+            Route::get('/tur-istatistikleri', [\App\Http\Controllers\Facility\TurIstatistikController::class, 'index'])->name('tur-istatistik');
+            Route::post('/tur-istatistikleri/cekim-talebi', [\App\Http\Controllers\Facility\TurIstatistikController::class, 'talep'])->middleware('throttle:public-sensitive')->name('tur-istatistik.talep');
             Route::post('/talep/{offerRequest}/teklif-ver', [FacilityQuoteController::class, 'store'])->name('quotes.store');
             Route::get('/talep/{offerRequest}/mesajlar', [FacilityMessageController::class, 'index'])->name('thread');
             Route::post('/talep/{offerRequest}/mesajlar', [FacilityMessageController::class, 'store'])->name('thread.store');

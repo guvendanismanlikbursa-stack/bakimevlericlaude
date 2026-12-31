@@ -111,28 +111,40 @@ class SanalTurCekimController extends Controller
 
     private function kayit(Facility $kurum, string $adres, ?string $kaynak)
     {
+        self::talepKaydet($kurum, $kaynak);
+
+        return redirect()->to($adres)->with('tur_cekim_ok', true);
+    }
+
+    /**
+     * Çekim talebini yazar; ilk talepte adminlere bildirim gider, tekrarında yalnız tıklama sayısı artar.
+     * 31 Aralık 2026: kurum panelindeki "360° Tur Çekimi Talep Et" düğmesi de bunu kullanır. İlk talepse true döner.
+     */
+    public static function talepKaydet(Facility $kurum, ?string $kaynak): bool
+    {
         $simdi = now();
         $eski = DB::table('sanal_tur_cekim_talepleri')->where('facility_id', $kurum->id)->first();
 
         if ($eski) {
             DB::table('sanal_tur_cekim_talepleri')->where('id', $eski->id)->update(['tiklama' => $eski->tiklama + 1, 'updated_at' => $simdi]);
-        } else {
-            DB::table('sanal_tur_cekim_talepleri')->insert([
-                'facility_id' => $kurum->id, 'kaynak' => $kaynak, 'tiklama' => 1, 'created_at' => $simdi, 'updated_at' => $simdi,
-            ]);
-            $yer = trim(($kurum->city?->name ?? '').($kurum->district ? ' / '.$kurum->district : ''), ' /');
-            \App\Models\Admin::all()->each(function ($admin) use ($kurum, $yer) {
-                try {
-                    notify_user($admin, 'tur_cekim_talebi', '360° sanal tur çekim talebi · '.$kurum->name,
-                        $kurum->name.($yer ? ' ('.$yer.')' : '').' kurumu 360° sanal tur çektirmek istediğini bildirdi.'
-                        .($kurum->phone ? ' Telefon: '.$kurum->phone : ''),
-                        ['facility_id' => $kurum->id]);
-                } catch (\Throwable $e) {
-                    \Illuminate\Support\Facades\Log::warning('Tur çekim talebi bildirimi gönderilemedi: '.$e->getMessage(), ['facility_id' => $kurum->id]);
-                }
-            });
-        }
 
-        return redirect()->to($adres)->with('tur_cekim_ok', true);
+            return false;
+        }
+        DB::table('sanal_tur_cekim_talepleri')->insert([
+            'facility_id' => $kurum->id, 'kaynak' => $kaynak, 'tiklama' => 1, 'created_at' => $simdi, 'updated_at' => $simdi,
+        ]);
+        $yer = trim(($kurum->city?->name ?? '').($kurum->district ? ' / '.$kurum->district : ''), ' /');
+        \App\Models\Admin::all()->each(function ($admin) use ($kurum, $yer) {
+            try {
+                notify_user($admin, 'tur_cekim_talebi', '360° sanal tur çekim talebi · '.$kurum->name,
+                    $kurum->name.($yer ? ' ('.$yer.')' : '').' kurumu 360° sanal tur çektirmek istediğini bildirdi.'
+                    .($kurum->phone ? ' Telefon: '.$kurum->phone : ''),
+                    ['facility_id' => $kurum->id]);
+            } catch (\Throwable $e) {
+                \Illuminate\Support\Facades\Log::warning('Tur çekim talebi bildirimi gönderilemedi: '.$e->getMessage(), ['facility_id' => $kurum->id]);
+            }
+        });
+
+        return true;
     }
 }

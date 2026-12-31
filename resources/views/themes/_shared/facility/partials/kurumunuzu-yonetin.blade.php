@@ -9,6 +9,10 @@
     ['❓', 'Aile Soruları', 'Ailelerin sorduğu sorular ve cevaplarınız', brand_route('facility.questions.index')],
     ['⭐', 'Yorumlar', 'Ailelerin yorumları ve cevaplarınız', brand_route('facility.reviews.index')],
   ];
+  // 31 Aralık 2026: 360° Tur İstatistikleri; sağlık kurumu / uzman hesaplarında gösterilmez.
+  if (! $facility->isHealthProvider()) {
+    $ana[] = ['📊', '360° Tur İstatistikleri', 'Ailelerin turunuzda en çok baktığı bölümler', brand_route('facility.tur-istatistik')];
+  }
   $diger = array_filter([
     ['💳', $facility->isActiveSubscriber() ? 'Üyeliğim' : 'Üye Ol', brand_route('facility.packages.index')],
     ['🌐', 'Web Sitem', brand_route('facility.website.index')],
