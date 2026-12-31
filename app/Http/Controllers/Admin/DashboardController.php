@@ -98,7 +98,7 @@ class DashboardController extends Controller
         $realClickSection = $request->filled('bolum') ? (string) $request->query('bolum') : null;
         $realClickDemand = $this->agirOzet('tiklama:'.($realClickCityId ?? 'tr').':'.($realClickSection ?? 'hepsi'),
             fn () => $this->categoryRealClickSummary($realClickCityId, $realClickSection));
-        $realClickCities = City::orderBy('name')->get(['id', 'name']);
+        $realClickCities = City::alfabetik()->get(['id', 'name']);
         $realClickSections = service_sections();
         // 29 Eylul 2026: kullanicinin talebi - pazarlamaci satis surecini
         // ("arandi -> yetkiliyle gorustu -> detay dinledi -> fiyat istedi ->

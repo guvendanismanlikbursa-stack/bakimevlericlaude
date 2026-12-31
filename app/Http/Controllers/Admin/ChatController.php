@@ -41,7 +41,7 @@ class ChatController extends Controller
             return $redirect;
         }
 
-        $cities = ChatThread::whereNotNull('city_name')->distinct()->orderBy('city_name')->pluck('city_name');
+        $cities = ChatThread::whereNotNull('city_name')->distinct()->pluck('city_name')->trSirala()->values();
         $brands = ChatThread::distinct()->orderBy('brand')->pluck('brand');
         $kisaSayisi = ChatThread::where('bildirildi', false)->where('created_at', '>=', now()->subDays(30))->count();
         $engelliTokenlar = ChatBlock::whereIn('guest_token', $threads->pluck('guest_token')->filter())->pluck('guest_token')->all();
@@ -107,7 +107,7 @@ class ChatController extends Controller
     /** "Kurumlara ilet" kutusunun verileri: seçili il/ilçe/tür, aday kurumlar ve daha önce iletilenler. */
     protected function iletVerisi(Request $request, ChatThread $thread): array
     {
-        $iller = \App\Models\City::orderBy('name')->get(['id', 'name']);
+        $iller = \App\Models\City::alfabetik()->get(['id', 'name']);
         $sohbetIli = trim((string) $thread->city_name);
         $varsayilanIl = $sohbetIli !== ''
             ? $iller->first(fn ($c) => mb_strtolower($c->name, 'UTF-8') === mb_strtolower($sohbetIli, 'UTF-8'))

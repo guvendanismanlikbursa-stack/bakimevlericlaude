@@ -23,7 +23,7 @@ class FamilyNeedSurveyController extends Controller
 
     public function create()
     {
-        $cities = City::orderBy('name')->get();
+        $cities = City::alfabetik()->get();
         // bkz. Admin\DataExtractorController::index() ayni tarihli yorum - il/ilce/mahalle secmeli form, AYNI JS/AJAX deseni.
         $districtMap = $cities->mapWithKeys(fn ($city) => [$city->id => districts_for_city($city->name)]);
 

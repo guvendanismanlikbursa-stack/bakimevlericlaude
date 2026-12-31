@@ -36,7 +36,7 @@ class OrganizationController extends Controller
 
     public function index(Request $request)
     {
-        $cities = City::orderBy('name')->get();
+        $cities = City::alfabetik()->get();
         $districtMap = $cities->mapWithKeys(fn ($city) => [$city->slug => districts_for_city($city->name)]);
         $serviceTypes = self::SERVICE_TYPES;
         $activeOrgSlug = $request->query('firma');

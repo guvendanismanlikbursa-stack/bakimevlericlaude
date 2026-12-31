@@ -39,7 +39,7 @@ class StatsController extends Controller
         // illeri icerir, INNER JOIN oldugu icin). Harita SVG'sindeki <g id>
         // degerleri zaten City::slug ile birebir ayni (bkz. DatabaseSeeder),
         // bu yuzden ekstra bir eslestirme tablosu gerekmiyor.
-        $allCities = City::orderBy('name')->get();
+        $allCities = City::alfabetik()->get();
         $mapCounts = $allCities->mapWithKeys(function ($city) use ($rows) {
             $row = $rows->firstWhere('city_slug', $city->slug);
             return [$city->slug => $row->total ?? 0];

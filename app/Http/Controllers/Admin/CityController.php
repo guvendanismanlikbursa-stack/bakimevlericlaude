@@ -13,7 +13,7 @@ class CityController extends Controller
 {
     public function index()
     {
-        $cities = City::withCount('facilities')->orderBy('name')->get();
+        $cities = City::withCount('facilities')->alfabetik()->get();
 
         $categories = FacilityCategory::orderBy('id')->pluck('name', 'id');
 

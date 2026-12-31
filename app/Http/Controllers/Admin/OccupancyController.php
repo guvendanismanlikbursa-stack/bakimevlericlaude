@@ -40,7 +40,7 @@ class OccupancyController extends Controller
             return $redirect;
         }
 
-        $cities = City::orderBy('name')->get();
+        $cities = City::alfabetik()->get();
 
         return view('admin.occupancy.index', compact('facilities', 'q', 'cityId', 'cities'));
     }

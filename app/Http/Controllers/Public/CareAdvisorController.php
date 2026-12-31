@@ -20,7 +20,7 @@ class CareAdvisorController extends Controller
         $brand = current_brand();
         $sections = service_sections();
         $activeSection = active_service_section($request->query('bolum'), $brand);
-        $cities = City::orderBy('name')->get();
+        $cities = City::alfabetik()->get();
         $categories = FacilityCategory::cachedPublic()->whereIn('brand_scope', $activeSection['scopes'])->values();
 
         $defaults = config('platform.default_price_tiers');

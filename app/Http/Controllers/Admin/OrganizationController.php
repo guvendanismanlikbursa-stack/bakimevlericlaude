@@ -61,7 +61,7 @@ class OrganizationController extends Controller
         }
 
         $organizations = $query->orderByDesc('id')->paginate(30)->withQueryString();
-        $cities = City::orderBy('name')->get();
+        $cities = City::alfabetik()->get();
         $serviceTypes = self::SERVICE_TYPES;
         $totalCount = Organization::count();
         $publishedCount = Organization::where('is_published', true)->count();
@@ -71,7 +71,7 @@ class OrganizationController extends Controller
 
     public function create()
     {
-        $cities = City::orderBy('name')->get();
+        $cities = City::alfabetik()->get();
         $serviceTypes = self::SERVICE_TYPES;
         $organization = new Organization();
 
@@ -91,7 +91,7 @@ class OrganizationController extends Controller
 
     public function edit(Organization $organization)
     {
-        $cities = City::orderBy('name')->get();
+        $cities = City::alfabetik()->get();
         $serviceTypes = self::SERVICE_TYPES;
 
         return view('admin.organizations.form', compact('organization', 'cities', 'serviceTypes'));

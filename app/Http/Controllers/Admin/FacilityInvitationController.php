@@ -128,7 +128,7 @@ class FacilityInvitationController extends Controller
 
         $mobileCount = $baseQuery()->where('phone_type', 'mobile')->count();
 
-        $cities = City::orderBy('name')->get();
+        $cities = City::alfabetik()->get();
         $categories = FacilityCategory::orderBy('name')->get();
         $districtMap = $cities->mapWithKeys(fn ($city) => [$city->slug => districts_for_city($city->name)]);
         $statusLabels = facility_invitation_statuses();
@@ -232,7 +232,7 @@ class FacilityInvitationController extends Controller
         $facility = (clone $query)->orderBy('id')->first();
         $remaining = $query->count();
 
-        $cities = City::orderBy('name')->get();
+        $cities = City::alfabetik()->get();
         $categories = FacilityCategory::orderBy('name')->get();
 
         return view('admin.invitations.quick-send', compact('facility', 'remaining', 'cities', 'categories'));

@@ -147,7 +147,7 @@ class SiteStatsController extends Controller
         $v = app(\App\Support\AnalitikPanelVerisi::class);
         $sonuc = ['gaDonemler' => $donemler, 'gaGun' => $gun, 'gaSite' => $site, 'gaIl' => $ilId, 'gaBolum' => $bolum,
             'ga' => null, 'gaHam' => null, 'gaHata' => null, 'son24' => null, 'durum' => null, 'seo' => null, 'gaHazir' => app(\App\Services\GoogleVeriServisi::class)->hazirMi(),
-            'gaIller' => \App\Models\City::orderBy('name')->get(['id', 'name'])];
+            'gaIller' => \App\Models\City::alfabetik()->get(['id', 'name'])];
         // 22 Aralık 2026: Google'da il il gösterim (veritabanından; sayfa açılışında Google'a gidilmez).
         $sonuc['ilGosterim'] = null;
         try {

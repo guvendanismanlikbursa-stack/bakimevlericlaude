@@ -25,6 +25,18 @@ class AppServiceProvider extends ServiceProvider
 
     public function boot(): void
     {
+        // 31 Aralık 2026 (kullanıcının talebi): listeleri Türkçe alfabeyle sırala - ->trSirala() düz liste ya da
+        // ->trSirala('name') alan adına göre, ->trSiralaAnahtar() anahtara göre (ör. il adına göre gruplanmış liste).
+        \Illuminate\Support\Collection::macro('trSirala', function (?string $alan = null) {
+            return $this->sort(fn ($a, $b) => tr_karsilastir($alan ? data_get($a, $alan) : $a, $alan ? data_get($b, $alan) : $b));
+        });
+        \Illuminate\Support\Collection::macro('trSiralaAnahtar', function () {
+            $dizi = $this->all();
+            uksort($dizi, fn ($a, $b) => tr_karsilastir($a, $b));
+
+            return new static($dizi);
+        });
+
         // 15 Aralık 2026 (kullanıcı kararı): ilk talebi bekleyen (denemesi uzatılmış) kuruma aile talebi / sorusu / yorumu
         // geldiğinde deneme 5 gün sonra bitecek şekilde ayarlanır (bkz. App\Support\DenemeUzatma).
         foreach (\App\Support\DenemeUzatma::MODELLER as $model) {

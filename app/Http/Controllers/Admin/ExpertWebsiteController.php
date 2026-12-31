@@ -69,7 +69,7 @@ class ExpertWebsiteController extends Controller
             ->groupBy('expert_website_id')
             ->selectRaw('expert_website_id, SUM(ziyaret) ziyaret, SUM(whatsapp) whatsapp, SUM(arama) arama, SUM(form) form')
             ->get()->keyBy('expert_website_id');
-        $cities = \App\Models\City::orderBy('name')->get(['id', 'name']);
+        $cities = \App\Models\City::alfabetik()->get(['id', 'name']);
         $branches = Expert::query()->whereNotNull('branch')->distinct()->orderBy('branch')->pluck('branch');
 
         return view('admin.expert-websites.index', compact('experts', 'ozet', 'cities', 'branches', 'siteStat') + ['kartStat' => Expert::cardStats30($experts->pluck('id')->all())]);

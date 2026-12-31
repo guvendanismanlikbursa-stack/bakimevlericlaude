@@ -72,7 +72,7 @@ class FacilityWebsiteController extends Controller
             ->selectRaw('facility_website_id, SUM(ziyaret) ziyaret, SUM(whatsapp) whatsapp, SUM(arama) arama, SUM(form) form')
             ->get()->keyBy('facility_website_id');
         $proFiyat = \App\Models\Setting::get('kurum_sitesi_pro_fiyat', '14.900 ₺ / yıl');
-        $cities = \App\Models\City::orderBy('name')->get(['id', 'name']);
+        $cities = \App\Models\City::alfabetik()->get(['id', 'name']);
 
         return view('admin.facility-websites.index', compact('facilities', 'siteStat', 'cities', 'proFiyat'));
     }

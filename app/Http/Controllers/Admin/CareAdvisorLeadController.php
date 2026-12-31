@@ -37,7 +37,7 @@ class CareAdvisorLeadController extends Controller
             ->withQueryString();
 
         $concernLabels = $this->concernLabels();
-        $filterCities = City::orderBy('name')->get();
+        $filterCities = City::alfabetik()->get();
         $filterSections = config('brands.service_sections');
 
         return view('admin.care-advisor-leads.index', compact('leads', 'concernLabels', 'filterCities', 'filterSections'));
@@ -46,7 +46,7 @@ class CareAdvisorLeadController extends Controller
     public function show(CareAdvisorLead $careAdvisorLead)
     {
         $careAdvisorLead->load(['city', 'category']);
-        $cities = City::orderBy('name')->get();
+        $cities = City::alfabetik()->get();
         $categories = FacilityCategory::cachedAll();
 
         return view('admin.care-advisor-leads.show', [

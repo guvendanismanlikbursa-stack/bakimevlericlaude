@@ -232,7 +232,7 @@ class DataQualityService
             ->whereNull('f.deleted_at')
             ->whereRaw('LOWER(f.name) LIKE ?', ['%özel%'])
             ->select('f.id', 'f.name', 'c.name as sehir')
-            ->orderBy('c.name')
+            ->orderBy('c.sira')->orderBy('c.name')
             ->get()
             ->all();
     }

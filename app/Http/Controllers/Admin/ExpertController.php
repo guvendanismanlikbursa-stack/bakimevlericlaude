@@ -93,7 +93,7 @@ class ExpertController extends Controller
         }
 
         $experts = $query->orderByDesc('id')->paginate(30)->withQueryString();
-        $cities = City::orderBy('name')->get();
+        $cities = City::alfabetik()->get();
         $branches = self::BRANCHES;
         $totalCount = Expert::count();
         $publishedCount = Expert::where('is_published', true)->count();
@@ -105,7 +105,7 @@ class ExpertController extends Controller
 
     public function create()
     {
-        $cities = City::orderBy('name')->get();
+        $cities = City::alfabetik()->get();
         $branches = self::BRANCHES;
         $expert = new Expert();
 
@@ -125,7 +125,7 @@ class ExpertController extends Controller
 
     public function edit(Expert $expert)
     {
-        $cities = City::orderBy('name')->get();
+        $cities = City::alfabetik()->get();
         $branches = self::BRANCHES;
 
         return view('admin.experts.form', compact('expert', 'cities', 'branches'));

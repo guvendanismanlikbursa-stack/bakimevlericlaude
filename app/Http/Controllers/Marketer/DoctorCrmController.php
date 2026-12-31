@@ -84,7 +84,7 @@ class DoctorCrmController extends Controller
         }
 
         $marketer = \App\Models\Marketer::find(session('marketer_id'));
-        $cities = City::orderBy('name')->when($marketer?->assigned_city_ids, fn ($q) => $q->whereIn('id', $marketer->assigned_city_ids))->get();
+        $cities = City::alfabetik()->when($marketer?->assigned_city_ids, fn ($q) => $q->whereIn('id', $marketer->assigned_city_ids))->get();
         $districtMap = $cities->mapWithKeys(function ($city) use ($marketer) {
             $all = districts_for_city($city->name);
 

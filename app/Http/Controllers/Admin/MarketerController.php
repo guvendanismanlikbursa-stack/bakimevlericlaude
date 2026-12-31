@@ -17,7 +17,7 @@ class MarketerController extends Controller
     public function index()
     {
         $marketers = Marketer::withCount('notes')->orderBy('name')->get();
-        $cities = \App\Models\City::orderBy('name')->get();
+        $cities = \App\Models\City::alfabetik()->get();
         $categories = \App\Models\FacilityCategory::orderBy('name')->get();
         $districtMap = $cities->mapWithKeys(fn ($city) => [$city->id => districts_for_city($city->name)]);
 

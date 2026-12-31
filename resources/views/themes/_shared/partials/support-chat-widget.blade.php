@@ -13,7 +13,7 @@
   ];
   $chatIconSvg = $chatIcons[$brand['slug']] ?? $chatIcons['bakimevibul'];
   // 19 Kasım 2026: sohbet formu için il listesi ve "ne arıyorsunuz" seçenekleri.
-  $chatIller = \App\Models\City::cachedAll()->pluck('name')->sortBy(fn ($n) => \Illuminate\Support\Str::ascii($n))->values();
+  $chatIller = \App\Models\City::cachedAll()->pluck('name')->values(); // 31 Aralık 2026: cachedAll Türkçe alfabe sırasıyla gelir
   $chatArananlar = \App\Models\ChatThread::ARANANLAR;
 @endphp
 {{-- Canli destek ikonu: tek ikon, WhatsApp'a erisim asagidaki menude --}}

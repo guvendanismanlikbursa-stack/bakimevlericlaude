@@ -31,7 +31,7 @@ class ProfileController extends Controller
         )->findOrFail(session('facility_user_id'));
 
         $facility = $user->facility;
-        $cities = City::orderBy('name')->get();
+        $cities = City::alfabetik()->get();
         $serviceSection = service_section_for_scope($facility->category->brand_scope);
         $sectionDetailFields = $this->sectionDetailFields($serviceSection);
         $sectionDetails = $this->sectionDetailRecord($facility, $serviceSection['slug'] ?? null)?->details ?? [];

@@ -98,7 +98,7 @@ class SalesOpportunitiesController extends Controller
             return $f;
         });
 
-        $cities = \App\Models\City::orderBy('name')->get();
+        $cities = \App\Models\City::alfabetik()->get();
         $kategoriler = \App\Models\FacilityCategory::orderBy('name')->get(['slug', 'name']);
 
         return view('admin.sales-opportunities.index', compact('facilities', 'cities', 'period', 'kategoriler'));

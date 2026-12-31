@@ -53,7 +53,7 @@ class SubscriptionPackageController extends Controller
         // deseni uygulandi.
         $editingPackage = $request->filled('edit') ? SubscriptionPackage::find($request->query('edit')) : null;
 
-        $cities = \App\Models\City::orderBy('name')->get(['slug', 'name']);
+        $cities = \App\Models\City::alfabetik()->get(['slug', 'name']);
         $membership = [
             'live' => membership_live(),
             'impact_patients' => \App\Models\Setting::get('membership_impact_patients'),

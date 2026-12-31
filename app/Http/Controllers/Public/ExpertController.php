@@ -43,7 +43,7 @@ class ExpertController extends Controller
 
     public function sayfa(Request $request, array $seo = [])
     {
-        $cities = City::orderBy('name')->get();
+        $cities = City::alfabetik()->get();
         $districtMap = $cities->mapWithKeys(fn ($city) => [$city->slug => districts_for_city($city->name)]);
         $branches = self::BRANCHES;
         $activeExpertSlug = $request->query('uzman');

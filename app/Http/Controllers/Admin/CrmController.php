@@ -173,7 +173,7 @@ REHBER;
             'group' => $group,
             'groups' => PazarlamaciCrm::GROUPS,
             'groupCounts' => $this->grupSayilari(fn () => $this->facilityQuery($request)),
-            'cities' => City::orderBy('name')->get(),
+            'cities' => City::alfabetik()->get(),
             'categories' => FacilityCategory::orderBy('name')->get(),
             'branches' => collect(),
             'districtMap' => $this->ilceHaritasi(),
@@ -307,7 +307,7 @@ REHBER;
             'group' => $group,
             'groups' => PazarlamaciCrm::GROUPS,
             'groupCounts' => $this->grupSayilari(fn () => $this->expertQuery($request)),
-            'cities' => City::orderBy('name')->get(),
+            'cities' => City::alfabetik()->get(),
             'categories' => collect(),
             'branches' => Expert::query()->whereNotNull('branch')->distinct()->orderBy('branch')->pluck('branch'),
             'districtMap' => $this->ilceHaritasi(),
@@ -493,7 +493,7 @@ REHBER;
 
     private function ilceHaritasi()
     {
-        return City::orderBy('name')->get()->mapWithKeys(fn ($c) => [$c->slug => districts_for_city($c->name)]);
+        return City::alfabetik()->get()->mapWithKeys(fn ($c) => [$c->slug => districts_for_city($c->name)]);
     }
 
     /** Sayfa üstündeki günlük özet. */

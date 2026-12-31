@@ -137,7 +137,7 @@ class UserController extends Controller
             ])->header('Cache-Control', 'no-store, no-cache, must-revalidate, max-age=0');
         }
 
-        $cities = \App\Models\City::orderBy('name')->get();
+        $cities = \App\Models\City::alfabetik()->get();
         $categories = \App\Models\FacilityCategory::orderBy('name')->get();
 
         return view('admin.users.facility-users', compact('facilityUsers', 'cities', 'categories'));

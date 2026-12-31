@@ -69,7 +69,7 @@ class FacilityController extends Controller
         }
 
         $brands = config('brands.brands');
-        $cities = City::orderBy('name')->get();
+        $cities = City::alfabetik()->get();
         $categories = FacilityCategory::orderBy('name')->get();
         $districtMap = $cities->mapWithKeys(fn ($city) => [$city->slug => districts_for_city($city->name)]);
 
@@ -214,7 +214,7 @@ class FacilityController extends Controller
 
     public function create(Request $request)
     {
-        $cities = City::orderBy('name')->get();
+        $cities = City::alfabetik()->get();
         $categories = FacilityCategory::orderBy('name')->get();
         $serviceSections = service_sections();
 
@@ -299,7 +299,7 @@ class FacilityController extends Controller
 
     public function edit(Request $request, Facility $facility)
     {
-        $cities = City::orderBy('name')->get();
+        $cities = City::alfabetik()->get();
         $categories = FacilityCategory::orderBy('name')->get();
         $serviceSections = service_sections();
         $facility->load(['images', 'facilityUsers', 'marketingNotes', 'claims' => fn ($q) => $q->latest(), 'balanceLogs', 'category', 'roomTypes', 'ageGroups', 'programTypes']);
@@ -871,7 +871,7 @@ class FacilityController extends Controller
 
         $subscriptions = $query->orderBy('subscription_paid_until')->paginate(20)->withQueryString();
 
-        $cities = City::orderBy('name')->get();
+        $cities = City::alfabetik()->get();
         $categories = FacilityCategory::orderBy('name')->get();
         $districtMap = $cities->mapWithKeys(fn ($city) => [$city->slug => districts_for_city($city->name)]);
 

@@ -29,7 +29,7 @@ class DataExtractorController extends Controller
             'live_disabled' => File::exists($toolPath.DIRECTORY_SEPARATOR.'CANLIYA_AKTAR.py'),
         ];
 
-        $cities = City::orderBy('name')->get();
+        $cities = City::alfabetik()->get();
 
         // 10 Eylul 2026: kullanicinin talebi - il/ilce/mahalle SECMELI olsun.
         // Ilce: config/turkiye.php'den (yazim hatasi olmaz). Mahalle: yapisal

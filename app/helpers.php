@@ -1868,3 +1868,33 @@ if (! function_exists('platform_banka_bilgisi')) {
         ];
     }
 }
+
+if (! function_exists('tr_karsilastir')) {
+    /**
+     * 31 Aralık 2026 (kullanıcının talebi): Türkçe alfabe karşılaştırması (A B C Ç D ... I İ ... Ö ... Ş ... Ü ... Z).
+     * Düz sıralama Türkçe harfleri yanlış yere koyuyordu (Şanlıurfa S'lerin arasına, Kilis Kırıkkale'nin önüne düşüyordu).
+     */
+    function tr_karsilastir($a, $b): int
+    {
+        static $collator = null;
+        if ($collator === null) {
+            $collator = class_exists(\Collator::class) ? new \Collator('tr_TR') : false;
+        }
+        if ($collator) {
+            return $collator->compare((string) $a, (string) $b);
+        }
+        $harfler = 'aâbcçdefgğhıiîjklmnoöprsştuüûvyz';
+        $anahtar = function (string $s) use ($harfler) {
+            $s = mb_strtolower(str_replace(['I', 'İ'], ['ı', 'i'], $s));
+            $k = '';
+            foreach (mb_str_split($s) as $h) {
+                $p = mb_strpos($harfler, $h);
+                $k .= $p === false ? $h : chr(65 + $p);
+            }
+
+            return $k;
+        };
+
+        return strcmp($anahtar((string) $a), $anahtar((string) $b));
+    }
+}

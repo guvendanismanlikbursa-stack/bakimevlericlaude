@@ -165,7 +165,7 @@ class CrmController extends Controller
         // acilir menuleri de ATANMIS kapsamiyla sinirlanir, kapsaminin
         // disindaki il/kategoriyi secip bos liste gormesin.
         $marketer = \App\Models\Marketer::find(session('marketer_id'));
-        $cities = City::orderBy('name')
+        $cities = City::alfabetik()
             ->when($marketer?->assigned_city_ids, fn ($q) => $q->whereIn('id', $marketer->assigned_city_ids))
             ->get();
         $categories = FacilityCategory::orderBy('name')

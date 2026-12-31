@@ -9893,7 +9893,7 @@ Ailemizin gönülden teşekkürlerini iletiyoruz. İyi ki kendisini tercih etmi�
     {
         $facility = \App\Models\Facility::with('category')->whereNotNull('lat')->first();
         $user = \App\Models\FacilityUser::where('facility_id', $facility->id)->first();
-        $cities = \App\Models\City::orderBy('name')->limit(3)->get();
+        $cities = \App\Models\City::alfabetik()->limit(3)->get();
         $brand = current_brand();
         $serviceSection = service_section_for_scope($facility->category->brand_scope);
 
