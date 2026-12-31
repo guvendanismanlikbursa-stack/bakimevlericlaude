@@ -86,7 +86,10 @@ class VideoCompressionService
             // threads=1 birlikte canli testte BASARILI oldu.
             $convert = new Process([
                 $ffmpeg, '-y', '-threads', '1', '-i', $realPath,
-                '-vf', 'scale='.self::MAX_WIDTH.':-2:force_original_aspect_ratio=decrease',
+                // 31 Aralık 2026: 16:9 videoda (1920x1080) eski 'force_original_aspect_ratio' ayarı yüksekliği 405 gibi tek
+                // sayıya düşürüyor, libx264 tek sayıyı kabul etmediği için video dönüştürülemiyordu (aynı sunucuda Elitokullar'da
+                // canlı denendi). Genişlik en fazla MAX_WIDTH, küçük video büyütülmez, yükseklik her zaman çift sayı (-2).
+                '-vf', 'scale=\'min('.self::MAX_WIDTH.',iw)\':-2',
                 '-c:v', 'libx264', '-preset', 'ultrafast', '-crf', '30', '-x264-params', 'threads=1',
                 '-c:a', 'aac', '-b:a', '96k', '-ac', '2',
                 '-movflags', '+faststart',
