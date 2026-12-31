@@ -240,6 +240,13 @@ $siteRoutes = function () {
     Route::get('/sanal-tur-bilgi/{slug}', [\App\Http\Controllers\Public\SanalTurEkController::class, 'bilgi'])->where('slug', '[a-z0-9-]+')->middleware('throttle:public-browse')->name('sanal-tur.bilgi');
     Route::post('/sanal-tur-olay', [\App\Http\Controllers\Public\SanalTurEkController::class, 'olay'])->middleware('throttle:30,1')->name('sanal-tur.olay');
 
+    // 31 Aralık 2026: eski sitenin kategori/il ve fiyat adresleri + küçük simge (Search Console 404 uyarısı), bkz. EskiAdresController.
+    Route::get('/favicon.ico', [\App\Http\Controllers\Public\EskiAdresController::class, 'simge'])->name('eski.simge');
+    Route::get('/fiyatlar/{eski?}/{il?}', [\App\Http\Controllers\Public\EskiAdresController::class, 'fiyat'])->where(['eski' => '[a-z0-9-]+', 'il' => '[a-z0-9-]+'])->name('eski.fiyat');
+    Route::get('/{eski}/{il?}', [\App\Http\Controllers\Public\EskiAdresController::class, 'kategori'])->where(['eski' => implode('|', array_keys(\App\Http\Controllers\Public\EskiAdresController::KATEGORILER)), 'il' => '[a-z0-9-]+'])->name('eski.kategori');
+    Route::get('/kurum/{slug}', [\App\Http\Controllers\Public\EskiAdresController::class, 'kurum'])->where('slug', '[a-z0-9-]+')->name('eski.kurum');
+    Route::permanentRedirect('/bakim-asistani', '/bakim-danismani');
+
     // Kesif / vitrin sayfalari
     Route::get('/dogrulanmis-kurumlar', [DiscoveryController::class, 'verified'])->middleware('static.cache')->name('discovery.verified');
     Route::get('/son-guncellenen-kurumlar', [DiscoveryController::class, 'recentlyUpdated'])->middleware('static.cache')->name('discovery.recent-updated');

@@ -281,6 +281,16 @@ class FacilityController extends Controller
                 }
             }
 
+            // 31 Aralık 2026: eski adres sonuna sayı eklenmiş tek bir yayındaki kurumla eşleşiyorsa
+            // (kalamis-yasli-bakim-dinlenme-evi -> ...-4 gibi) 404 yerine o kuruma 301 olur.
+            if (preg_match('/^[a-z0-9-]{8,}$/', $slug)) {
+                $adaylar = (clone $baseQuery)->where('slug', 'like', $slug.'-%')->limit(5)->pluck('slug')
+                    ->filter(fn ($s) => preg_match('/^'.preg_quote($slug, '/').'-\d+$/', $s))->values();
+                if ($adaylar->count() === 1) {
+                    return redirect(brand_route('facilities.show', ['slug' => $adaylar->first()]), 301);
+                }
+            }
+
             // 7 Aralık 2026: kullanıcının onayı - silinmiş kurumun adresi 404 yerine 410 (kalıcı kaldırıldı) verir;
             // Google bu adresleri listesinden daha çabuk çıkarır. Ziyaretçi aynı "bulunamadı" sayfasını görür.
             abort(Facility::silinmisAdresMi($slug) ? 410 : 404);

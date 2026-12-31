@@ -331,6 +331,9 @@ class LocationGuideController extends Controller
             }
         }
 
-        abort(404);
+        // 31 Aralık 2026: tanınmayan ilçe adresi (eski/yanlış yazım) 404 yerine ilin sayfasına 301 olur.
+        throw new \Illuminate\Http\Exceptions\HttpResponseException(
+            redirect('/'.\Illuminate\Support\Str::beforeLast(request()->path(), '/'), 301)
+        );
     }
 }

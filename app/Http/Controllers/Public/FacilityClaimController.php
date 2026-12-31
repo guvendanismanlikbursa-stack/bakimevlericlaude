@@ -27,9 +27,29 @@ class FacilityClaimController extends Controller
         // 7 Aralık 2026: silinmiş kurumun sahiplenme adresi 410 (kalıcı kaldırıldı), bkz. FacilityController::show.
         abort_if(Facility::silinmisAdresMi($slug), 410);
 
+        // 31 Aralık 2026: adı (adresi) değişen ya da mükerrer olup birleştirilen kurumun eski
+        // "sahiplen" adresi Google'da 404 veriyordu; kurumun bugünkü üyelik sayfasına 301 olur.
+        if (! Facility::where('slug', $slug)->forBrand($brand['category_scope'])->exists()) {
+            $yeniSlug = Facility::where('old_slug', $slug)->forBrand($brand['category_scope'])->value('slug');
+            if (! $yeniSlug && \Illuminate\Support\Facades\Schema::hasTable('facility_slug_redirects')) {
+                $hedefId = \Illuminate\Support\Facades\DB::table('facility_slug_redirects')->where('old_slug', $slug)->value('facility_id');
+                $yeniSlug = $hedefId ? Facility::whereKey($hedefId)->forBrand($brand['category_scope'])->value('slug') : null;
+            }
+            if ($yeniSlug && $yeniSlug !== $slug) {
+                return redirect(brand_route('facility-claim.create', ['slug' => $yeniSlug]), 301);
+            }
+            // Kurum bu sitede yoksa (başka markaya ait ya da kaldırılmış) kurum sayfası doğru yere yönlendirir / 410 verir.
+            if (Facility::where('slug', $slug)->exists()) {
+                return redirect(brand_route('facilities.show', ['slug' => $slug]), 301);
+            }
+        }
+
         $facility = $this->facilityForRequest($request, $brand['category_scope']);
 
-        abort_if($facility->is_claimed, 404, 'Bu kurumun zaten bir yetkili hesabı var.');
+        // 31 Aralık 2026: zaten üye/yetkilisi olan kurumun bu sayfası 404 yerine kurum sayfasına gider.
+        if ($facility->is_claimed) {
+            return redirect(brand_route('facilities.show', ['slug' => $facility->slug]), 302);
+        }
 
         // 13 Agustos 2026: kullanicinin talebi - sahiplenme sayfasi artik
         // soyut vaatler yerine bu KURUMUN kendi gercek rakamini (kac kez
