@@ -49,6 +49,20 @@ class EskiAdresController extends Controller
         return redirect('/kurumlar/'.$request->route('slug'), 301);
     }
 
+    // 31 Aralık 2026: yalnız POST kabul eden kurum form adresleri (soru-sor, yorum...) doğrudan açılınca
+    // 405 veriyordu (Search Console "Başka bir 4xx"); kurum sayfasına 301 olur, formlar değişmez.
+    public const KURUM_ISLEMLERI = 'yorum|ziyaret-talebi|kontenjan-sor|favori-say|iletisim-tiklama|olay|soru-sor';
+
+    public function kurumFormu(Request $request)
+    {
+        return redirect('/kurumlar/'.$request->route('slug'), 301);
+    }
+
+    public function anasayfa()
+    {
+        return redirect('/', 301);
+    }
+
     public function simge()
     {
         $dosya = public_path('images/logo-'.(current_brand()['slug'] ?? 'bakimevleri').'-32.png');

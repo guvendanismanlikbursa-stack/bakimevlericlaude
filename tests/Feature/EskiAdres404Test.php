@@ -60,6 +60,14 @@ class EskiAdres404Test extends TestCase
         $this->get('/site/bakimevleri/kurumlar/iki-kurum-adi')->assertNotFound();
     }
 
+    public function test_form_adresleri_405_yerine_yonlenir(): void
+    {
+        foreach (['soru-sor', 'yorum', 'ziyaret-talebi', 'olay'] as $islem) {
+            $this->get('/site/bakimevleri/kurumlar/ornek-kurum/'.$islem)->assertStatus(301)->assertRedirectContains('/kurumlar/ornek-kurum');
+        }
+        $this->get('/site/bakimevleri/sanal-tur-olay')->assertStatus(301);
+    }
+
     public function test_simge_acilir(): void
     {
         $this->get('/favicon.ico')->assertOk()->assertHeader('Content-Type', 'image/png');

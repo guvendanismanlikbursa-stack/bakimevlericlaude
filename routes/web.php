@@ -246,6 +246,8 @@ $siteRoutes = function () {
     Route::get('/{eski}/{il?}', [\App\Http\Controllers\Public\EskiAdresController::class, 'kategori'])->where(['eski' => implode('|', array_keys(\App\Http\Controllers\Public\EskiAdresController::KATEGORILER)), 'il' => '[a-z0-9-]+'])->name('eski.kategori');
     Route::get('/kurum/{slug}', [\App\Http\Controllers\Public\EskiAdresController::class, 'kurum'])->where('slug', '[a-z0-9-]+')->name('eski.kurum');
     Route::permanentRedirect('/bakim-asistani', '/bakim-danismani');
+    Route::get('/kurumlar/{slug}/{islem}', [\App\Http\Controllers\Public\EskiAdresController::class, 'kurumFormu'])->where('islem', \App\Http\Controllers\Public\EskiAdresController::KURUM_ISLEMLERI)->name('eski.kurum-formu');
+    Route::get('/{sanal}', [\App\Http\Controllers\Public\EskiAdresController::class, 'anasayfa'])->where('sanal', 'sanal-tur-say|sanal-tur-olay|sanal-tur-talep')->name('eski.sanal-tur-formu');
 
     // Kesif / vitrin sayfalari
     Route::get('/dogrulanmis-kurumlar', [DiscoveryController::class, 'verified'])->middleware('static.cache')->name('discovery.verified');
