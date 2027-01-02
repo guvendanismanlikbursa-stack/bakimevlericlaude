@@ -137,6 +137,20 @@ class SanalTurEkController extends Controller
         $cikis = $ot()->whereNotNull('son_nokta')->selectRaw('son_nokta, COUNT(*) c')->groupBy('son_nokta')->orderByDesc('c')->limit(3)->get()
             ->filter(fn ($r) => isset($adlar[$r->son_nokta]))->map(fn ($r) => ['ad' => $adlar[$r->son_nokta], 'adet' => (int) $r->c])->values()->all();
         $gunler = DB::table('sanal_tur_sayaclari')->where('slug', $slug)->where('tarih', '>=', $bas)->pluck('toplam', 'tarih');
+        // 2 Ocak 2027 (kullanıcının talebi: "düzeltmeden önce gelen istatistikleri de eklemelisin"): ziyaret özeti olmayan
+        // günlerde (28 Aralık 2026 öncesi) süre ve bölüm, o günün oda sayaçlarından hesaplanır: toplam oda süresi ve gezilen
+        // farklı bölüm sayısı, o gün turu açan kişi sayısına bölünür. Uydurma sayı yoktur, yalnız kaydedilmiş süreler kullanılır.
+        $ozetliGunler = $ot()->distinct()->pluck('tarih')->all();
+        $eski = DB::table('sanal_tur_nokta_sayaclari')->where('slug', $slug)->where('tarih', '>=', $bas)->whereNotIn('tarih', $ozetliGunler ?: [''])
+            ->selectRaw('tarih, SUM(sure_sn) s, COUNT(DISTINCT nokta) b')->groupBy('tarih')->get()
+            ->map(fn ($r) => ['s' => (int) $r->s, 'b' => (int) $r->b, 'kisi' => max(1, (int) ($gunler[$r->tarih] ?? 1))]);
+        $eskiSn = $eski->sum('s');
+        $eskiKisi = $eski->where('s', '>', 0)->sum('kisi');
+        $sureliSay = (clone $sureli)->count();
+        $ortSn = ($sureliSay + $eskiKisi) > 0 ? (int) round(((float) (clone $sureli)->sum('sure_sn') + $eskiSn) / ($sureliSay + $eskiKisi)) : 0;
+        $bolumlu = $ot()->where('bolum', '>', 0);
+        $bolumSay = (clone $bolumlu)->count() + $eski->sum('kisi');
+        $ortBolum = $bolumSay > 0 ? round(((float) (clone $bolumlu)->sum('bolum') + $eski->sum('b')) / $bolumSay, 1) : 0;
         $seri = [];
         for ($i = $gun - 1; $i >= 0; $i--) {
             $t = now()->subDays($i)->toDateString();
@@ -145,7 +159,7 @@ class SanalTurEkController extends Controller
 
         return [
             'gun' => $gun, 'kisi' => (int) $say->t, 'dis_site' => (int) $say->d, 'ziyaret' => $ziyaret,
-            'ort_sn' => (int) round((float) $sureli->avg('sure_sn')), 'ort_bolum' => round((float) $ot()->where('bolum', '>', 0)->avg('bolum'), 1),
+            'ort_sn' => $ortSn, 'ort_bolum' => $ortBolum,
             'ara' => (int) $say->a, 'whatsapp' => (int) $say->w, 'bilgi' => (int) $say->b,
             'odalar' => $odalar, 'cikis' => $cikis, 'cihaz' => $dagilim('cihaz'), 'kaynak' => $dagilim('kaynak'), 'seri' => $seri,
         ];

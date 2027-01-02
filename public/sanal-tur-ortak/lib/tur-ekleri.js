@@ -194,8 +194,11 @@
     return /(^|\.)(google|bing|yandex|yahoo|duckduckgo)\./.test(r) ? 'arama' : 'diger';
   }
   var nereden = kaynak();
+  // 2.1.2027 düzeltme: sayfa gizlenirken (kapatma / sekme değiştirme) o anki odada geçen süre artık sayılıyor. Eskiden
+  // gönderim anında sayfa zaten "gizli" olduğu için süre atlanıyor, tek odada kalıp çıkan ziyaretçide süre hep 0 kalıyordu.
+  var gorunur = document.visibilityState !== 'hidden';
   function kapat() {
-    if (aktif && document.visibilityState !== 'hidden') {
+    if (aktif && gorunur) {
       var sn = Math.min(300, Math.round((Date.now() - basla) / 1000));
       var k = birikim[aktif] || (birikim[aktif] = [0, 0]); k[1] += sn; toplamSn += sn;
     }
@@ -213,8 +216,8 @@
     var dolu = false; for (var k in birikim) { dolu = true; break; }
     if (dolu) { olay({ n: JSON.stringify(birikim), o: oturum, s: toplamSn, b: gezilenSay, x: aktif || '', r: nereden }); birikim = {}; }
   }
-  document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'hidden') gonder(); else basla = Date.now(); });
-  window.addEventListener('pagehide', gonder);
+  document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'hidden') { gonder(); gorunur = false; } else { gorunur = true; basla = Date.now(); } });
+  window.addEventListener('pagehide', function () { gonder(); gorunur = false; });
   // Nokta için "hfov" verilmişse (ör. kamera yüksek çekilmiş oda) açılışta o kadar yakınlaştırılır.
   function yakinlik(id) { var h = byId[id] && byId[id].hfov; if (typeof h === 'number') T.viewer.setHfov(h, false); }
   T.viewer.on('scenechange', function (id) { panelKapat(); setTimeout(function () { sahne(id); yakinlik(id); }, 0); });
