@@ -15,7 +15,7 @@
   <div style="{{ $kutu }}"><div style="font-size:24px;font-weight:900;color:#0c4a6e;">{{ $sayi($r['kisi']) }}</div><div style="font-size:13px;color:#475569;">kişi turu açtı</div></div>
   <div style="{{ $kutu }}"><div style="font-size:24px;font-weight:900;color:#0c4a6e;">{{ $r['ort_sn'] ? $sure($r['ort_sn']) : '–' }}</div><div style="font-size:13px;color:#475569;">ortalama gezme süresi</div></div>
   <div style="{{ $kutu }}"><div style="font-size:24px;font-weight:900;color:#0c4a6e;">{{ $r['ort_bolum'] ? str_replace('.', ',', (string) $r['ort_bolum']) : '–' }}</div><div style="font-size:13px;color:#475569;">bölüm gezildi (ortalama)</div></div>
-  <div style="{{ $kutu }}"><div style="font-size:24px;font-weight:900;color:#166534;">{{ $sayi($iletisim) }}</div><div style="font-size:13px;color:#475569;">turdan iletişim (📞 {{ $r['ara'] }} · 💬 {{ $r['whatsapp'] }} · ✉️ {{ $r['bilgi'] }})</div></div>
+  <div style="{{ $kutu }}"><div style="font-size:24px;font-weight:900;color:#166534;">{{ $sayi($iletisim) }}</div><div style="font-size:13px;color:#475569;">turdan iletişim<br><span style="font-size:12px;">📞 Arama {{ $r['ara'] }} · 💬 WhatsApp {{ $r['whatsapp'] }} · ✉️ Bilgi isteme {{ $r['bilgi'] }}</span></div></div>
 </div>
 @if($r['ziyaret'] === 0)
   <div style="font-size:13px;color:#6b7280;margin-top:8px;">Gezme süresi, cihaz ve nereden gelindiği bilgisi 28 Aralık 2026'dan itibaren toplanıyor; ziyaret geldikçe burada görünür.</div>

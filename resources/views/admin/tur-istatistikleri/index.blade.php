@@ -24,8 +24,8 @@
       </div>
       <div style="font-size:14px;color:#0f172a;display:flex;flex-wrap:wrap;gap:12px;">
         <span><b>{{ number_format($r['kisi'], 0, ',', '.') }}</b> kişi</span>
-        <span>⏱ <b>{{ $r['ort_sn'] ? ($r['ort_sn'] >= 60 ? intdiv($r['ort_sn'], 60).' dk '.($r['ort_sn'] % 60).' sn' : $r['ort_sn'].' sn') : '–' }}</b></span>
-        <span>📞 <b>{{ $r['ara'] + $r['whatsapp'] + $r['bilgi'] }}</b> iletişim</span>
+        <span>⏱ ort. gezme <b>{{ $r['ort_sn'] ? ($r['ort_sn'] >= 60 ? intdiv($r['ort_sn'], 60).' dk '.($r['ort_sn'] % 60).' sn' : $r['ort_sn'].' sn') : '–' }}</b></span>
+        <span><b>{{ $r['ara'] + $r['whatsapp'] + $r['bilgi'] }}</b> turdan iletişim (📞 arama {{ $r['ara'] }} · 💬 WhatsApp {{ $r['whatsapp'] }} · ✉️ bilgi isteme {{ $r['bilgi'] }})</span>
       </div>
     </div>
     @if(count($r['odalar']))<div style="font-size:13px;color:#475569;margin-top:6px;overflow-wrap:anywhere;">En çok bakılan: {{ collect($r['odalar'])->take(3)->pluck('ad')->implode(', ') }}</div>@endif
