@@ -164,7 +164,9 @@ class PiyasaUcretYenile extends Command
             $parca = explode(' Karşılaştır ', $m[1][0]);
             $ilce = trim(end($parca));
             $kalan = substr($p, $m[0][1] + strlen($m[0][0]));
-            if (preg_match('/(\d{1,3}(?:\.\d{3})+) TL(?: - (\d{1,3}(?:\.\d{3})+) TL)?/u', $kalan, $f)) {
+            // 2 Ocak 2027: kaynak site yazımı "₺47.000 / ay" ve "₺28.000-35.000 / ay" oldu; eski "47.000 TL - 52.000 TL" de tanınır.
+            if (preg_match('/₺\s?(\d{1,3}(?:\.\d{3})+)(?:\s?-\s?₺?\s?(\d{1,3}(?:\.\d{3})+))?\s?\/\s?ay/u', $kalan, $f)
+                || preg_match('/(\d{1,3}(?:\.\d{3})+) TL(?: - (\d{1,3}(?:\.\d{3})+) TL)?/u', $kalan, $f)) {
                 $a = self::tl($f[1]);
                 $out[] = [$ilce, $a, ! empty($f[2]) ? self::tl($f[2]) : $a];
             } else {
